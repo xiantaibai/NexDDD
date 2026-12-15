@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>CAP 与 PostgreSQL EF Core 写事务的显式适配。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NexDDD.Provider.Cap/NexDDD.Provider.Cap.csproj" />
+    <ProjectReference Include="../NexDDD.Provider.EntityFrameworkCore/NexDDD.Provider.EntityFrameworkCore.csproj" />
+    <PackageReference Include="DotNetCore.CAP.PostgreSql" />
+  </ItemGroup>
+</Project>

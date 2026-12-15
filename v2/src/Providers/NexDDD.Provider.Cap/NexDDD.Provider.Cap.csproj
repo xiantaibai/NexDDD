@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>基于 CAP 的独立消息持久化及投递。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../NexDDD.Core/NexDDD.Core.csproj" />
+    <PackageReference Include="DotNetCore.CAP" />
+  </ItemGroup>
+</Project>

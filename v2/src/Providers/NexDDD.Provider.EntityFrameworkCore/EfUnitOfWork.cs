@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,14 @@ internal sealed class EfUnitOfWorkManager(EfSession session, IServiceProvider se
 internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transaction, IServiceProvider services,
     DomainEventQueue events, Action release) : IUnitOfWork
 {
+    private readonly List<Func<TransactionOutcome, ValueTask>> _finished = [];
+    private TransactionOutcome _outcome = TransactionOutcome.Unknown;
+    public void OnFinished(Func<TransactionOutcome, ValueTask> callback)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _finished.Add(callback);
+    }
+
     private bool _saving;
     private bool _commitStarted;
     private bool _disposed;
@@ -69,6 +78,7 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         try
         {
             await transaction.CommitAsync(ct);
+            _outcome = TransactionOutcome.Committed;
         }
         catch (Exception ex)
         {
@@ -100,7 +110,7 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
             EnsureWritable(ct);
             if (final)
             {
-                foreach (var participant in services.GetServices<IUnitOfWorkParticipant>())
+                foreach (var participant in services.GetServices<IUnitOfWorkParticipant>().OrderBy(p => p is IFinalRegistration))
                 {
                     await participant.BeforeCommitAsync(ct);
                     EnsureWritable(ct);
@@ -144,20 +154,35 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         try
         {
             if (!_commitStarted)
+            {
                 await transaction.RollbackAsync(CancellationToken.None);
+                _outcome = TransactionOutcome.RolledBack;
+            }
         }
         finally
         {
             events.Clear();
             db.ChangeTracker.Clear();
             release();
-            await transaction.DisposeAsync();
+            try { await transaction.DisposeAsync(); }
+            finally
+            {
+                foreach (var callback in _finished)
+                {
+                    try { await callback(_outcome); }
+                    catch (Exception)
+                    {
+                        services.GetService<ILogger<EfUnitOfWork>>()?.LogWarning("事务结束通知失败，事务状态 {Outcome}", _outcome);
+                    }
+                }
+            }
         }
     }
 
     /// <summary>只授权内层调用提前保存和标记回滚，外层保留事务所有权。</summary>
     private sealed class ParticipantView(EfUnitOfWork owner) : IUnitOfWorkContext
     {
+        public void OnFinished(Func<TransactionOutcome, ValueTask> callback) => owner.OnFinished(callback);
         public bool IsRollbackOnly => owner.IsRollbackOnly;
         public void MarkRollbackOnly(Exception? cause = null) => owner.MarkRollbackOnly(cause);
         public Task SaveChangesAsync(CancellationToken ct = default) => owner.SaveChangesAsync(ct);

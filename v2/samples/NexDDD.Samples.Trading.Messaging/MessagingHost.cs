@@ -1,0 +1,116 @@
+using System.Collections.Concurrent;
+using System.Data.Common;
+using System.Text.Json;
+using DotNetCore.CAP;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using NexDDD.DependencyInjection;
+using NexDDD.DomainEvents;
+using NexDDD.Integration;
+using NexDDD.Provider.Cap;
+using NexDDD.Provider.Cap.PostgreSql;
+using NexDDD.Samples.Trading.Domain;
+using NexDDD.Samples.Trading.Infrastructure;
+using Npgsql;
+
+namespace NexDDD.Samples.Trading.Messaging;
+
+/// <summary>显式定义对外到账通知，支付号与消息号承担不同的去重职责。</summary>
+[EventContract("account.posted", 1)]
+public sealed record PaymentNotice(string PaymentNo, long AccountId, decimal Amount, bool Debit) : IIntegrationEvent;
+
+/// <summary>在原始业务时刻创建跨服务快照，内部事件仍留在本地。</summary>
+public sealed class NotifyPosting(IIntegrationPublisher publisher) : IDomainEventHandler<Posted>
+{
+    public async Task HandleAsync(Posted item, CancellationToken ct) =>
+        await publisher.PublishAsync(new PaymentNotice(item.PaymentNo, item.AccountId, item.Amount, item.Debit),
+            item.OccurredAt, correlationId: item.PaymentNo, ct: ct);
+}
+
+/// <summary>仅使用本机隔离服务组合可选可靠发布，业务项目本身无需引用 CAP 和 RabbitMQ。</summary>
+public static class MessagingHost
+{
+    public static string Connection
+    {
+        get
+        {
+            if (Environment.GetEnvironmentVariable("NEXDDD_ENGINE") != "postgres")
+                throw new InvalidOperationException("请使用 eng/with-messaging.sh 分配隔离服务。");
+            return new NpgsqlConnectionStringBuilder
+            {
+                Host = "127.0.0.1", Username = "postgres", Database = "nexddd_test",
+                Port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!),
+                Password = Environment.GetEnvironmentVariable("NEXDDD_TEST_PASSWORD")
+            }.ConnectionString;
+        }
+    }
+
+    public static IHost Create(Action<INexDddBuilder>? extra = null, IInterceptor? fault = null,
+        bool interrupt = false, bool adapter = true)
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        builder.Logging.AddSimpleConsole().SetMinimumLevel(LogLevel.Warning);
+        var services = builder.Services;
+        services.AddSingleton<Deliveries>();
+        services.AddTransient<DeliveryProbe>();
+        services.AddCap(options =>
+        {
+            options.UsePostgreSql(Connection);
+            options.UseRabbitMQ(rabbit =>
+            {
+                rabbit.HostName = "127.0.0.1";
+                rabbit.Port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_AMQP_PORT")!);
+                rabbit.UserName = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_USER")!;
+                rabbit.Password = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_PASS")!;
+                rabbit.PublishConfirms = true;
+            });
+            options.FailedRetryInterval = 2;
+            options.FallbackWindowLookbackSeconds = 1;
+            options.FailedRetryCount = 5;
+        });
+        var nex = services.AddTrading(o =>
+        {
+            o.UseNpgsql(Connection);
+            if (fault != null) o.AddInterceptors(fault);
+            if (interrupt) o.AddInterceptors(new StopAfterCommit());
+        }).AddIntegrationEvents("trading", requireTransaction: adapter).AddCapTransport().AddHandler<NotifyPosting>();
+        if (adapter) nex.AddCapPostgresTransaction();
+        extra?.Invoke(nex);
+        var host = builder.Build();
+        host.Services.ValidateNexDDD();
+        return host;
+    }
+
+    /// <summary>在测试子进程内于数据库确认提交和内存投递之间中断，留给重启后的 CAP 恢复。</summary>
+    private sealed class StopAfterCommit : DbTransactionInterceptor
+    {
+        public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData data,
+            CancellationToken ct = default)
+        {
+            if (data.Context is TradingContext context && context.ChangeTracker.Entries<Ledger>().Any())
+                Environment.Exit(72);
+            return Task.CompletedTask;
+        }
+    }
+}
+
+/// <summary>通过本地等待句柄观察实际收到的信封，超时视为投递未完成。</summary>
+public sealed class Deliveries
+{
+    private readonly ConcurrentDictionary<string, TaskCompletionSource<IntegrationEnvelope>> _received = new();
+    private TaskCompletionSource<IntegrationEnvelope> Get(string key) =>
+        _received.GetOrAdd(key, _ => new(TaskCreationOptions.RunContinuationsAsynchronously));
+    internal void Accept(IntegrationEnvelope item) => Get(item.Data.Deserialize<PaymentNotice>()!.PaymentNo).TrySetResult(item);
+    public Task<IntegrationEnvelope> NextAsync(string paymentNo) => Get(paymentNo).Task.WaitAsync(TimeSpan.FromSeconds(40));
+}
+
+/// <summary>独立观察组验证 CAP 与 RabbitMQ 实际投递的消息内容。</summary>
+public sealed class DeliveryProbe(Deliveries deliveries) : ICapSubscribe
+{
+    [CapSubscribe("account.posted.v1", Group = "verification")]
+    public void Receive(IntegrationEnvelope message) => deliveries.Accept(message);
+}

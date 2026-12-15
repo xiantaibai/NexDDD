@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
+    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" />
+    <PackageReference Include="DotNetCore.CAP.RabbitMQ" />
+  </ItemGroup>
+</Project>

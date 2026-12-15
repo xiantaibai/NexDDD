@@ -1,0 +1,67 @@
+using DotNetCore.CAP;
+using DotNetCore.CAP.Persistence;
+using DotNetCore.CAP.Transport;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Options;
+using NexDDD.DependencyInjection;
+using NexDDD.Integration;
+using NexDDD.Provider.EntityFrameworkCore;
+using NexDDD.UnitOfWork;
+using Npgsql;
+
+namespace NexDDD.Provider.Cap.PostgreSql;
+
+/// <summary>把 CAP 登记绑定到已开启的业务事务，EF 保持唯一提交权，确认提交后再通知 CAP。</summary>
+internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager manager, ICapPublisher publisher,
+    IDispatcher dispatcher, IDataStorage storage, IOptions<PostgreSqlOptions> settings) : ITransactionalOutbox
+{
+    public async Task RegisterAsync(IReadOnlyList<IntegrationEnvelope> messages, CancellationToken ct)
+    {
+        var db = services.GetNexDddWriteContext();
+        var unit = manager.Current;
+        if (unit is null || unit.IsRollbackOnly || publisher.Transaction != null ||
+            storage.GetType().Assembly != typeof(PostgreSqlCapTransaction).Assembly ||
+            db.Database.CurrentTransaction?.GetDbTransaction() is not NpgsqlTransaction { Connection: { } connection } transaction)
+            throw new InvalidOperationException("CAP 要求匹配的 PostgreSQL 业务事务。");
+        var target = new NpgsqlConnectionStringBuilder(settings.Value.ConnectionString);
+        if (connection.Database != target.Database || connection.Host != target.Host || connection.Port != target.Port)
+            throw new InvalidOperationException("CAP 调度库与业务写入库不一致。");
+        var registration = new Registration(dispatcher) { DbTransaction = transaction, AutoCommit = false };
+        unit.OnFinished(registration.FinishAsync);
+        publisher.Transaction = registration;
+        try
+        {
+            foreach (var message in messages)
+                await publisher.PublishAsync(message.Topic, message, cancellationToken: ct);
+        }
+        finally
+        {
+            publisher.Transaction = null;
+        }
+    }
+
+    /// <summary>只在确认提交后刷新 CAP 内存队列，退出时解除对 EF 所有事务的引用。</summary>
+    private sealed class Registration(IDispatcher dispatcher) : PostgreSqlCapTransaction(dispatcher)
+    {
+        internal async ValueTask FinishAsync(TransactionOutcome outcome)
+        {
+            try
+            {
+                if (outcome == TransactionOutcome.Committed) await FlushAsync();
+            }
+            finally
+            {
+                DbTransaction = null;
+                Dispose();
+            }
+        }
+    }
+}
+
+/// <summary>注册 PostgreSQL 专用适配，并在启动时核实 CAP 及工作单元的必要能力。</summary>
+public static class CapPostgresExtensions
+{
+    public static INexDddBuilder AddCapPostgresTransaction(this INexDddBuilder builder) =>
+        builder.RequireProvider<ICapPublisher>().RequireProvider<IUnitOfWorkManager>()
+            .RequireProvider<IDataStorage>().RequireProvider<IDispatcher>().AddProvider<ITransactionalOutbox, CapOutbox>();
+}

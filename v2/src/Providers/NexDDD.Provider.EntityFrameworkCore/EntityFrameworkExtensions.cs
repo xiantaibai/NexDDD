@@ -40,6 +40,10 @@ public static class EntityFrameworkExtensions
         return builder;
     }
 
+    /// <summary>供 EF 跨组件适配器取得本作用域唯一登记的业务写上下文。</summary>
+    public static DbContext GetNexDddWriteContext(this IServiceProvider services) =>
+        services.GetRequiredService<EfSession>().Context;
+
     /// <summary>在业务映射之后应用标识、事件和并发约定。</summary>
     public static ModelBuilder ConfigureNexDDD(this ModelBuilder model, TenantDbContext? db = null)
     {

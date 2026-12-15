@@ -1,8 +1,12 @@
 namespace NexDDD.UnitOfWork;
 
+/// <summary>区分事务已确认提交、回滚与结果未知，供外部组件释放资源或唤醒调度。</summary>
+public enum TransactionOutcome { RolledBack, Committed, Unknown }
+
 /// <summary>供内层操作提前保存或否决提交，参与者没有独立提交权限。</summary>
 public interface IUnitOfWorkContext
 {
+    void OnFinished(Func<TransactionOutcome, ValueTask> callback);
     bool IsRollbackOnly { get; }
     void MarkRollbackOnly(Exception? cause = null);
     Task SaveChangesAsync(CancellationToken ct = default);
@@ -26,6 +30,9 @@ public interface IUnitOfWorkParticipant
 {
     Task BeforeCommitAsync(CancellationToken ct);
 }
+
+/// <summary>在普通参与者完成后登记最终消息，防止后续参与者新加入的消息被遗漏。</summary>
+public interface IFinalRegistration : IUnitOfWorkParticipant;
 
 /// <summary>事务已被否决，保留首次失败原因以便追踪。</summary>
 public sealed class RollbackOnlyException(Exception? cause) : InvalidOperationException("工作单元只能回滚。", cause);

@@ -29,7 +29,7 @@ public sealed class TradingSchema : IAsyncLifetime
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
         await TestDatabase.CreateSchemaAsync(db);
-        for (var i = 1; i <= 11; i++)
+        for (var i = 1; i <= 12; i++)
             db.Add(new Account(i, 200));
         await db.SaveChangesAsync();
     }
@@ -227,11 +227,11 @@ public sealed partial class TradingTests : IClassFixture<TradingSchema>
         services.AddTrading(TestDatabase.Configure);
         services.AddSingleton<IPermissionPolicy<PostPayment>>(permission);
         await using var host = services.BuildServiceProvider(true);
-        var request = new PostPayment(8, "P", "M", "revoke", 100);
+        var request = new PostPayment(12, "P", "M", "revoke", 100);
         Assert.Equal(300, (await Send(host, request)).Balance);
         permission.Granted = false;
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(host, request));
-        await AssertState(host, 8, 300, 1);
+        await AssertState(host, 12, 300, 1);
     }
 
     /// <summary>模拟服务端撤销同一账户的访问权，重复提交也要重新判断。</summary>
@@ -239,7 +239,7 @@ public sealed partial class TradingTests : IClassFixture<TradingSchema>
     {
         public bool Granted { get; set; } = true;
         public ValueTask<bool> AllowsAsync(PostPayment request, CancellationToken ct) =>
-            ValueTask.FromResult(Granted && request.AccountId == 8);
+            ValueTask.FromResult(Granted && request.AccountId == 12);
     }
 
     private static ServiceProvider Build(Gate? gate = null, LoseConfirmation? fault = null, bool unreadable = false)
