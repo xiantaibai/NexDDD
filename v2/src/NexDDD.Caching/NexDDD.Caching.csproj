@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>按主体、租户、数据权限及版本隔离的类型缓存。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
+    <ProjectReference Include="../NexDDD.Core/NexDDD.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -17,3 +17,4 @@
 | M2-05 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑 Basic.Database、Trading | 常规 22 通过，12 数据库用例单独在两库各通过 12，示例成功。复查修复意外保存无关变更，SQL 与影响行数见 database-matrix.md。SQL Server 需许可确认，金仓待环境。 | M3-01，可信上下文与混合路由 |
 | M3-01 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 23 通过，13 数据库用例在两库各通过 13。确认两种引擎各用两个真实数据库，异常、取消、并发与事务拒绝通过。见 tenancy.md。 | M3-02，数据隔离与写入保护 |
 | M3-02 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 23 通过，14 数据库用例在两库各通过 14。T08 复查补齐无版本物理删除、集合写字段保护，核对实际 SQL。见 tenancy.md。 | M3-03，Web 及业务授权与缓存 |
+| M3-03 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 26 通过，16 数据库用例在两库各通过 16。Kestrel 两种响应协议通过。T13 撤权拒绝原回执，T14 使用两个官方内存缓存实现和实际 SQL，见 web.md。 | M3-04，实体、变更和操作审计 |

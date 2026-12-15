@@ -1,3 +1,4 @@
+using NexDDD.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
@@ -70,9 +71,10 @@ internal sealed record BehaviorRegistration(Type Implementation, bool? Write);
 /// <summary>在当前宿主的作用域中构造请求管线，不捕获跨请求服务实例。</summary>
 internal static class Pipeline
 {
-    internal static Task<TResult> Run<TRequest, TResult>(IServiceProvider services, TRequest request, bool write,
+    internal static async Task<TResult> Run<TRequest, TResult>(IServiceProvider services, TRequest request, bool write,
         Func<CancellationToken, Task<TResult>> handler, CancellationToken ct)
     {
+        await PermissionGate<TRequest>.AuthorizeAsync(services, request, ct);
         var next = handler;
         foreach (var step in services.GetServices<BehaviorRegistration>().Reverse())
         {
@@ -93,6 +95,6 @@ internal static class Pipeline
                 return behavior.InvokeAsync(request, inner, token);
             };
         }
-        return next(ct);
+        return await next(ct);
     }
 }

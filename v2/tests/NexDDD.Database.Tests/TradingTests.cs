@@ -1,3 +1,4 @@
+using NexDDD.Authorization;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -216,6 +217,29 @@ public sealed class TradingTests : IClassFixture<TradingSchema>
         await Assert.ThrowsAsync<ConcurrencyConflictException>(() => first);
         await Assert.ThrowsAsync<DomainException>(() => Send(host, debit));
         await AssertState(host, 7, 50, 1);
+    }
+
+    [DatabaseFact]
+    public async Task T13RevokedPermissionPreventsCompletedReceipt()
+    {
+        var services = new ServiceCollection();
+        var permission = new PostingPermission();
+        services.AddTrading(TestDatabase.Configure);
+        services.AddSingleton<IPermissionPolicy<PostPayment>>(permission);
+        await using var host = services.BuildServiceProvider(true);
+        var request = new PostPayment(8, "P", "M", "revoke", 100);
+        Assert.Equal(300, (await Send(host, request)).Balance);
+        permission.Granted = false;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => Send(host, request));
+        await AssertState(host, 8, 300, 1);
+    }
+
+    /// <summary>模拟服务端撤销同一账户的访问权，重复提交也要重新判断。</summary>
+    private sealed class PostingPermission : IPermissionPolicy<PostPayment>
+    {
+        public bool Granted { get; set; } = true;
+        public ValueTask<bool> AllowsAsync(PostPayment request, CancellationToken ct) =>
+            ValueTask.FromResult(Granted && request.AccountId == 8);
     }
 
     private static ServiceProvider Build(Gate? gate = null, LoseConfirmation? fault = null, bool unreadable = false)

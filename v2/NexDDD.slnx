@@ -1,15 +1,19 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/NexDDD.Web/NexDDD.Web.csproj" />
+    <Project Path="src/NexDDD.Caching/NexDDD.Caching.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.EntityFrameworkCore/NexDDD.Provider.EntityFrameworkCore.csproj" />
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/NexDDD.Samples.Basic.Api/NexDDD.Samples.Basic.Api.csproj" />
     <Project Path="samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic.Database/NexDDD.Samples.Basic.Database.csproj" />
     <Project Path="samples/Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NexDDD.Web.Tests/NexDDD.Web.Tests.csproj" />
     <Project Path="tests/NexDDD.Database.Tests/NexDDD.Database.Tests.csproj" />
     <Project Path="tests/Fixtures/InvalidCore/InvalidCore.csproj" />
     <Project Path="tests/NexDDD.Architecture.Tests/NexDDD.Architecture.Tests.csproj" />

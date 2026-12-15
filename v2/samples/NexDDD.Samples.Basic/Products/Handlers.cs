@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using NexDDD.Repositories;
 using System.ComponentModel.DataAnnotations;
 using NexDDD.Dispatching;
 using NexDDD.Domain;
@@ -15,11 +17,11 @@ internal sealed record Detail([property: Range(1, 1000)] int Amount);
 /// <summary>按应用层预分配的标识读取商品。</summary>
 internal sealed record GetProduct(Guid Id) : IQuery<string>;
 
-/// <summary>用内存字典保留一个控制台会话中的商品及事件处理记录。</summary>
+/// <summary>用内存字典保留一个示例宿主中的商品及事件处理记录。</summary>
 internal sealed class Catalog
 {
-    public Dictionary<Guid, Product> Products { get; } = [];
-    public List<Guid> Indexed { get; } = [];
+    public ConcurrentDictionary<Guid, Product> Products { get; } = new();
+    public ConcurrentQueue<Guid> Indexed { get; } = new();
 }
 
 /// <summary>由应用分配标识，保存内存对象并交给当前事件队列。</summary>
@@ -29,7 +31,7 @@ internal sealed class CreateHandler(IIdGenerator<Guid> ids, Catalog catalog, Dom
     public async Task<Guid> HandleAsync(CreateProduct command, CancellationToken ct)
     {
         var product = new Product(await ids.NextAsync(ct), command.Name);
-        catalog.Products.Add(product.Id, product);
+        if (!catalog.Products.TryAdd(product.Id, product)) throw new InvalidOperationException("商品标识冲突。");
         events.Track(product);
         return product.Id;
     }
@@ -39,7 +41,7 @@ internal sealed class CreateHandler(IIdGenerator<Guid> ids, Catalog catalog, Dom
 internal sealed class GetHandler(Catalog catalog) : IQueryHandler<GetProduct, string>
 {
     public Task<string> HandleAsync(GetProduct query, CancellationToken ct) =>
-        Task.FromResult(catalog.Products[query.Id].Name);
+        Task.FromResult(catalog.Products.TryGetValue(query.Id, out var product) ? product.Name : throw new EntityNotFoundException());
 }
 
 /// <summary>表示商品已进入本地索引。</summary>
@@ -57,7 +59,7 @@ internal sealed class IndexHandler(DomainEventQueue events, Catalog catalog)
 
     public Task HandleAsync(ProductIndexed item, CancellationToken ct)
     {
-        catalog.Indexed.Add(item.Id);
+        catalog.Indexed.Enqueue(item.Id);
         return Task.CompletedTask;
     }
 }

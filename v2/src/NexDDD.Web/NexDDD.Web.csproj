@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>NexDDD 的 ASP.NET Core 上下文、权限与错误协议。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../NexDDD.Core/NexDDD.Core.csproj" />
+  </ItemGroup>
+</Project>
