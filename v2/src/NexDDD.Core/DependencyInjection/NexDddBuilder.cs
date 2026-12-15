@@ -17,6 +17,7 @@ public static class NexDddServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
+        DispatchExtensions.AddDispatching(services);
         services.TryAddSingleton<IIdGenerator<Guid>, GuidGenerator>();
         return new Builder(services);
     }
