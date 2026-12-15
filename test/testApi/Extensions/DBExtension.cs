@@ -26,11 +26,10 @@ namespace testApi.Extensions
         /// <summary>
         /// 添加 测试 上下文1
         /// </summary>
-        /// <param name="services"></param>
-        public static void AddDBContext(this IServiceCollection services)
+        /// <param name="services">宿主服务集合。</param>
+        /// <param name="constr">由宿主配置提供的测试库连接串。</param>
+        public static void AddDBContext(this IServiceCollection services, string constr)
         {
-            var constr = "server=114.55.176.40;port=3307;database=ShardingTest;user=api;password=Aa!@#4567899;CharSet=utf8;sslmode=none;AllowLoadLocalInfile=true";
-
             services.AddShardingDbContext<TestDbContext>()
                 .UseRouteConfig(op =>
                 {
@@ -83,16 +82,11 @@ namespace testApi.Extensions
             
         }
 
-        public static void AddIntegrationEvent(this IServiceCollection services)
+        public static void AddIntegrationEvent(this IServiceCollection services, string constr, string brokers)
         {
-            // Cap 注入
+            // 注册 CAP 集成事件。
             services.AddIntegrationEventServices(typeof(CreateBlogDomainIntegrationEvent))
                 .UseCap();
-
-            //var dbop = AppHelper.GetConfig<DBOptions>("ConnectionStrings");
-            //var constr = dbop.MainConnection;
-            //var kafkaConfig = AppHelper.GetConfig<CapOptions>("CapSetting");
-            var constr = "server=114.55.176.40;port=3307;database=ShardingTest;user=api;password=Aa!@#4567899;CharSet=utf8;sslmode=none;AllowLoadLocalInfile=true";
 
             services.AddCap(x =>
             {
@@ -103,8 +97,7 @@ namespace testApi.Extensions
                 });
                 x.UseKafka(kafkaOption =>
                 {
-                    // ⭐ Kafka Broker
-                    kafkaOption.Servers = "47.96.225.52:9091";
+                    kafkaOption.Servers = brokers;
 
                     // ⭐ 发布确认
                     kafkaOption.MainConfig.Add("acks", "all");
@@ -119,8 +112,7 @@ namespace testApi.Extensions
                     };
                 });
 
-                x.UseDashboard(); //CAP Dashboard  path：  /cap
-                                  //  x.Version = "iot-v1";
+                x.UseDashboard();
 
                 x.TopicNamePrefix = "CapTest";
                 x.DefaultGroupName = "testapi-service";

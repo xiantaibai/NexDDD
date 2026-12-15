@@ -65,7 +65,10 @@ builder.Services.AddMediatR(cfg =>
 builder.Services.AddCommandLocks(typeof(Program).Assembly);
 
 // 配置连接字符串
-var constr = "server=114.55.176.40;port=3307;database=ShardingTest;user=api;password=Aa!@#4567899;CharSet=utf8;sslmode=none;AllowLoadLocalInfile=true";
+var constr = builder.Configuration.GetConnectionString("TestDb")
+    ?? throw new InvalidOperationException("请配置 ConnectionStrings__TestDb。");
+var brokers = builder.Configuration["Kafka:Servers"]
+    ?? throw new InvalidOperationException("请配置 Kafka__Servers。");
 
 builder.Services.AddShardingDbContext<TestDbContext>()
     .UseConfig(op =>
@@ -124,7 +127,7 @@ builder.Services.AddDbIdempotency<TestDbContext>(
         options.CleanupBatchSize = 200;
     });
 
-builder.Services.AddIntegrationEvent();
+builder.Services.AddIntegrationEvent(constr, brokers);
 
 var app = builder.Build();
 
