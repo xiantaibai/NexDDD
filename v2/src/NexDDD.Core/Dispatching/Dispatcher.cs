@@ -11,6 +11,7 @@ namespace NexDDD.Dispatching;
 internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue events) : IDispatcher
 {
     private int _depth;
+    internal bool ExecutingCommand => _depth > 0;
     internal bool Nested => _depth > 1;
 
     public Task SendAsync(ICommand command, CancellationToken ct = default) => SendAsync<Unit>(command, ct);

@@ -41,4 +41,7 @@ public sealed class RollbackOnlyException(Exception? cause) : InvalidOperationEx
 public sealed class CommitOutcomeUnknownException(Exception cause) : Exception("提交结果待核实。", cause);
 
 /// <summary>报告条件写入版本冲突，业务可在确认回滚后使用全新作用域重新执行。</summary>
-public sealed class ConcurrencyConflictException(Exception cause) : Exception("数据版本已变化。", cause);
+public sealed class ConcurrencyConflictException(Exception cause) : Exception("数据版本已变化。", cause)
+{
+    internal WeakReference<IUnitOfWorkManager>? RolledBackBy { get; set; }
+}

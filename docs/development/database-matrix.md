@@ -64,3 +64,9 @@ UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `
 - 新增 CommitDisconnectTests，在本机临时端口透传隔离测试连接。业务提交前用 EF 回调标记，下一个数据库响应到达后断开连接，不把该响应交给驱动。关闭连接池，用未经中转的独立连接复查。PostgreSQL 与 MySQL 在可读取明细时返回 300，临时禁用回执读取时返回 Uncertain。两种情况重放均只保留一笔流水，余额 300、版本 2。保留原先的提交后异常注入用例。
 - SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件。两项均通过。还未验证 SQL Server 的实际执行或事务行为。
 - 隔离 SQL Server 脚本在并行测试前准备共用库。确认许可后在 v2 运行 `bash eng/with-database.sh sqlserver`，记录实际服务版本、建表与回滚、受影响行数、隔离及故障恢复结果。未确认许可时该脚本在创建容器前退出，状态为 2。
+
+## Q66 显式并发重试
+
+默认的 `ICommandDispatcher.SendAsync` 继续抛出 ConcurrencyConflictException。若命令可重算、每次调用仍使用同一业务键且没有不可撤销的外部副作用，入口可以显式解析 `IConcurrencyRetry`，调用 `await retry.SendAsync(command, maxRetries: 1, ct)`。次数不含首次执行。服务要求工作单元配置，禁止在已经开始的命令或事务中另行开启重试。每次尝试在新依赖作用域重走授权、验证、占位和事务，业务处理器重新读取当前版本。依赖请求数据的服务应从可信上下文读取信息。
+
+只有捕获到并发冲突且本次工作单元确认回滚，才会开始下一次尝试。未知提交、业务拒绝和取消均不会触发重算。用户表单中的预期版本冲突通常应直接交给调用方处理。T03 对照默认冲突和显式重试，T06 验证无法读取回执时仍报告待核实。

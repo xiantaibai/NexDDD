@@ -13,6 +13,7 @@ public static class DispatchExtensions
     internal static void AddDispatching(IServiceCollection services)
     {
         services.TryAddScoped<DomainEventQueue>();
+        services.TryAddScoped<IConcurrencyRetry, ConcurrencyRetry>();
         services.TryAddScoped<IDispatcher, Dispatcher>();
         services.TryAddScoped<ICommandDispatcher>(sp => sp.GetRequiredService<IDispatcher>());
         services.TryAddScoped<IQueryDispatcher>(sp => sp.GetRequiredService<IDispatcher>());

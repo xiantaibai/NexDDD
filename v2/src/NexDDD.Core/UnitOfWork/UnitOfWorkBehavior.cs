@@ -21,8 +21,20 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
             }
         }
         await using var unit = await manager.BeginAsync(ct);
-        var result = await next(ct);
-        await unit.CompleteAsync(ct);
-        return result;
+        try
+        {
+            var result = await next(ct);
+            await unit.CompleteAsync(ct);
+            return result;
+        }
+        catch (ConcurrencyConflictException conflict)
+        {
+            unit.OnFinished(outcome =>
+            {
+                conflict.RolledBackBy = outcome == TransactionOutcome.RolledBack ? new(manager) : null;
+                return ValueTask.CompletedTask;
+            });
+            throw;
+        }
     }
 }

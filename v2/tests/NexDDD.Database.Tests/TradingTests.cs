@@ -29,7 +29,7 @@ public sealed class TradingSchema : IAsyncLifetime
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
         await TestDatabase.CreateSchemaAsync(db);
-        for (var i = 1; i <= 14; i++)
+        for (var i = 1; i <= 16; i++)
             db.Add(new Account(i, 200));
         await db.SaveChangesAsync();
     }
@@ -86,6 +86,42 @@ public sealed partial class TradingTests : IClassFixture<TradingSchema>
         await AssertState(host, 2, 250, 1);
         Assert.Equal(350, (await Send(host, command)).Balance);
         await AssertState(host, 2, 350, 2);
+    }
+
+    [DatabaseFact]
+    public async Task T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork()
+    {
+        var gate = new Gate();
+        await using var host = Build(gate);
+        await using var entry = host.CreateAsyncScope();
+        var retry = entry.ServiceProvider.GetRequiredService<IConcurrencyRetry>();
+        var original = new PostPayment(15, "P", "M", "recalculate", 100);
+        var first = retry.SendAsync(original, maxRetries: 1);
+        await gate.Ready(first);
+        try
+        {
+            Assert.Equal(250, (await Send(host, original with { PaymentNo = "other", Amount = 50 })).Balance);
+        }
+        finally { gate.Resume(); }
+        Assert.Equal(350, (await first).Balance);
+        await AssertState(host, 15, 350, 2);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => retry.SendAsync(original, -1));
+        await using var unit = await entry.ServiceProvider.GetRequiredService<IUnitOfWorkManager>().BeginAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => retry.SendAsync(original, 1));
+    }
+
+    [DatabaseFact]
+    public async Task T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit()
+    {
+        var fault = new LoseConfirmation();
+        await using var host = Build(fault: fault, unreadable: true);
+        await using var scope = host.CreateAsyncScope();
+        var retry = scope.ServiceProvider.GetRequiredService<IConcurrencyRetry>();
+        var command = new PostPayment(16, "P", "M", "uncertain", 100);
+        var unknown = await Assert.ThrowsAsync<IdempotencyException>(() => retry.SendAsync(command, 2));
+        Assert.Equal(ClaimStatus.Uncertain, unknown.Status);
+        Assert.True(fault.Thrown);
+        await AssertState(host, 16, 300, 1);
     }
 
     [DatabaseFact]
