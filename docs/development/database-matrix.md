@@ -21,3 +21,13 @@ bash eng/with-database.sh mysql
 DatabaseProbe 在各库执行同一脚本。写入 10.25 后回滚，再开上下文验证无记录。写入 20.37 后提交，再开上下文核对唯一金额。两个实例各运行 1 项，0 失败、0 跳过。
 
 金仓候选包仅在临时 net10.0 工程通过 nuget.org 还原，与 Microsoft.EntityFrameworkCore.Relational 10.0.16 一同解析。该包是预览版本，未加入框架依赖。需要提供目标版本、兼容模式、厂商确认的驱动及独立测试库，再执行同一组建表、事务与并发验证。SQL Server 和金仓待办移交 M2-05。
+
+## M2-01 与 M2-02 仓储及复用查询
+
+测试项目为 `v2/tests/NexDDD.Database.Tests`。数据库生命周期和复跑命令沿用上方脚本。在 v2 中单独启动 Basic 的 PostgreSQL 模式可以验证增删改查、排序、分页和汇总。
+
+```bash
+bash eng/with-database.sh postgres dotnet run -c Release --no-build --project samples/NexDDD.Samples.Basic.Database
+```
+
+在业务映射之后调用 `model.ConfigureNexDDD()`。用 `IRepository<T, TId>` 加载受跟踪聚合，调用聚合方法及 Update，工作单元负责保存。传入脱离跟踪的整图会被拒绝。普通实体使用 `IReadRepository<T, TId>`，组合查询使用 `ILinqQuery<T>`。排序应通过白名单并以唯一键打破并列。页码从 1 起，默认最大页大小为 500，可用 maxPageSize 调整。Page 使用两条 SQL，Slice 多读取一行。可复用条件使用表达式树，WhereAny 空条件返回空集，WhereAll 空条件不改变过滤范围。

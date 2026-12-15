@@ -4,6 +4,7 @@
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/NexDDD.Samples.Basic.Database/NexDDD.Samples.Basic.Database.csproj" />
     <Project Path="samples/Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>

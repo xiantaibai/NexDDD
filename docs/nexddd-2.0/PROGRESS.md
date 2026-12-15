@@ -11,3 +11,4 @@
 | M1-05 | 2026-12-15 | 按 ADR 0002、0014 执行 bash v2/eng/verify.sh | 退出 0，22 通过 0 跳过。ProviderTests 和 ValidationTests 验证释放、重名、隔离、嵌套及循环。空目录由 Core 本地包生成扩展，Basic 纯包引用完成命令、查询、后续事件、Items[1].Amount | M1-06 |
 | M1-06 | 2026-12-15 | bash v2/eng/verify.sh，另以 v2/eng/with-database.sh 运行 postgres、mysql | 退出 0，常规 22 通过、1 真实库用例跳过，真实 PostgreSQL、MySQL 各 1 通过 0 跳过。SQL Server 及金仓只还原，见[矩阵](../development/database-matrix.md) | M2-01，缺失环境交 M2-05 |
 | M2-01 | 2026-12-15 | bash v2/eng/verify.sh 和 v2/eng/with-database.sh 的 postgres、mysql 两个模式 | 退出 0，常规 22 通过、2 跳过，实库各 2 通过、0 跳过。RepositoryTests 验证双聚合、只读明细、未保存不可见、拒绝外来对象图和保留受限字段 | M2-02 |
+| M2-02 | 2026-12-15 | bash v2/eng/verify.sh，另按[矩阵](../development/database-matrix.md)运行两个实库和 Basic.Database | 退出 0，常规 22 通过、3 跳过，实库各 3 通过、0 跳过。QueryTests 抓取 SQL，均为 ORDER BY Amount, Id 和 LIMIT/OFFSET，Slice 无 COUNT。示例商品合计 100.00 | M2-03 |

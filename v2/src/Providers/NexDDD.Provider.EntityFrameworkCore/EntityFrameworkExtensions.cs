@@ -23,6 +23,7 @@ public static class EntityFrameworkExtensions
 
         services.AddDbContext<TContext>(configure);
         services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>()));
+        services.TryAddScoped(typeof(ILinqQuery<>), typeof(EfQuery<>));
         services.TryAddScoped(typeof(IReadRepository<,>), typeof(EfReadRepository<,>));
         services.TryAddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
         return builder;
