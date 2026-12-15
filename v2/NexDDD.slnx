@@ -1,5 +1,9 @@
 <Solution>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/NexDDD.Benchmarks/NexDDD.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
+    <Project Path="src/NexDDD.Observability/NexDDD.Observability.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.Cap/NexDDD.Provider.Cap.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />

@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -74,14 +75,17 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     {
         await SaveAsync(true, ct);
         ct.ThrowIfCancellationRequested();
+        using var measurement = NexDiagnostics.Begin("db.commit");
         _commitStarted = true;
         try
         {
             await transaction.CommitAsync(ct);
             _outcome = TransactionOutcome.Committed;
+            measurement.Succeed();
         }
         catch (Exception ex)
         {
+            measurement.Unknown();
             throw new CommitOutcomeUnknownException(ex);
         }
     }

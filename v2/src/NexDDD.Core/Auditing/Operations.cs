@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,20 +34,25 @@ internal static class Operations
 {
     internal static async Task<T> RunAsync<T>(IServiceProvider services, Type operation, bool write, Func<Task<T>> run)
     {
+        using var measurement = NexDiagnostics.Begin(write ? "command" : "query");
         var clock = services.GetRequiredService<TimeProvider>();
         var current = services.GetRequiredService<ICurrentContext>();
         var started = clock.GetUtcNow();
         var ticks = clock.GetTimestamp();
         var actor = current.Actor;
         var tenant = current.Tenant;
-        var trace = current.TraceId;
+        var trace = current.TraceId ?? Activity.Current?.TraceId.ToString();
         Exception? failure = null;
         try
         {
-            return await run();
+            var value = await run();
+            measurement.Succeed();
+            return value;
         }
         catch (Exception ex)
         {
+            if (ex is CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain })
+                measurement.Unknown();
             failure = ex;
             throw;
         }

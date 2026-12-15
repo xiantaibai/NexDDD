@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using DotNetCore.CAP;
 using DotNetCore.CAP.Persistence;
 using DotNetCore.CAP.Transport;
@@ -17,6 +18,7 @@ internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager ma
 {
     public async Task RegisterAsync(IReadOnlyList<IntegrationEnvelope> messages, CancellationToken ct)
     {
+        using var measurement = NexDiagnostics.Begin("cap.register");
         var db = services.GetNexDddWriteContext();
         var unit = manager.Current;
         if (unit is null || unit.IsRollbackOnly || publisher.Transaction != null ||
@@ -38,6 +40,7 @@ internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager ma
         {
             publisher.Transaction = null;
         }
+        measurement.Succeed();
     }
 
     /// <summary>只在确认提交后刷新 CAP 内存队列，退出时解除对 EF 所有事务的引用。</summary>

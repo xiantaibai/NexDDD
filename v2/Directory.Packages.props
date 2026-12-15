@@ -3,6 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.16.0" />
     <PackageVersion Include="DotNetCore.CAP" Version="10.1.0" />
     <PackageVersion Include="DotNetCore.CAP.PostgreSql" Version="10.1.0" />
     <PackageVersion Include="DotNetCore.CAP.RabbitMQ" Version="10.1.0" />

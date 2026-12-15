@@ -38,6 +38,9 @@ public sealed partial class TradingTests
         Assert.Equal(1, sink.Warnings);
         Assert.Equal(OperationOutcome.Returned, Assert.Single(sink.Entries).Outcome);
         Assert.DoesNotContain(payment.PaymentNo, string.Join(",", sink.Entries));
+        Assert.DoesNotContain(payment.PaymentNo, string.Join(",", sink.Logs));
+        Assert.DoesNotContain("普通审计不可用", string.Join(",", sink.Logs));
+        Assert.Contains(sink.Logs, line => line.Contains("trace-7"));
         await AssertState(host, 9, 300, 1);
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
@@ -104,6 +107,7 @@ public sealed partial class TradingTests
     private sealed class FailedStore : IOperationAuditStore, ILogger<OperationAudit>
     {
         public List<OperationAudit> Entries { get; } = [];
+        public List<string> Logs { get; } = [];
         public int Warnings { get; private set; }
         public Task RecordAsync(OperationAudit entry, CancellationToken ct)
         {
@@ -116,6 +120,7 @@ public sealed partial class TradingTests
         public void Log<TState>(LogLevel level, EventId id, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
+            Logs.Add(formatter(state, exception));
             if (level == LogLevel.Warning) Warnings++;
         }
     }

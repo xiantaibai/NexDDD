@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
@@ -73,6 +74,7 @@ internal sealed class IntegrationPublisher(IServiceProvider services, ICurrentCo
     private async Task<Guid> Publish<T>(T item, DateTimeOffset occurredAt, Guid? messageId,
         string? correlationId, bool immediate, CancellationToken ct) where T : IIntegrationEvent
     {
+        using var measurement = NexDiagnostics.Begin("message.publish", ActivityKind.Producer);
         var unit = immediate ? null : services.GetService<IUnitOfWorkManager>()?.Current;
         try
         {
@@ -100,6 +102,7 @@ internal sealed class IntegrationPublisher(IServiceProvider services, ICurrentCo
                     });
                 _pending.Add(message);
             }
+            measurement.Succeed();
             return id;
         }
         catch (Exception ex)

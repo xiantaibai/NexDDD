@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>独立的 OpenTelemetry 跟踪和指标接入，导出与采样由宿主决定。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../NexDDD.Core/NexDDD.Core.csproj" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+  </ItemGroup>
+</Project>

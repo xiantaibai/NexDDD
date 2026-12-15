@@ -1,3 +1,6 @@
+using OpenTelemetry;
+using NexDDD.Observability;
+using OpenTelemetry.Trace;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Text.Json;
@@ -36,10 +39,13 @@ public sealed class PublicationTests
     [MessagingFact]
     public async Task T04T07T09T12AtomicPublicationAndProcessRecovery()
     {
+        var telemetry = new Telemetry();
         var failure = new RejectAudit();
         var ordinary = new RejectOrdinary();
         using (var host = MessagingHost.Create(nex =>
         {
+            nex.AddNexDddTelemetry();
+            nex.Services.AddOpenTelemetry().WithTracing(t => t.AddProcessor(new SimpleActivityExportProcessor(telemetry)));
             nex.AddHandler<NestedFailure>().AddCommandBehavior(typeof(FailAfterSave));
             nex.Services.AddSingleton<IOperationAuditStore>(ordinary);
             nex.Services.AddSingleton<TimeProvider>(new BusinessClock());
@@ -69,6 +75,7 @@ public sealed class PublicationTests
             var message = await host.Services.GetRequiredService<Deliveries>().NextAsync("ordinary");
             var journal = await db.Set<AuditEntry>().SingleAsync();
             var ledger = await db.Set<Ledger>().SingleAsync();
+            telemetry.AssertTrace(message.TraceParent, "command", "message.publish", "cap.register", "db.commit");
             Assert.Equal(BusinessClock.Instant, message.OccurredAt);
             Assert.Equal(message.OccurredAt, journal.OccurredAt);
             Assert.Equal(message.OccurredAt, ledger.OccurredAt);
@@ -105,9 +112,11 @@ public sealed class PublicationTests
         Assert.Equal(72, child.ExitCode);
         Assert.Equal(4, await PublishedCount());
         var original = await Scheduled();
+        var restart = Stopwatch.StartNew();
         using var recovery = MessagingHost.Create();
         await recovery.StartAsync();
         var recovered = await recovery.Services.GetRequiredService<Deliveries>().NextAsync("interrupt");
+        Console.WriteLine($"恢复投递耗时 {restart.Elapsed.TotalMilliseconds:F1} 毫秒。");
         Assert.Equal(original.MessageId, recovered.MessageId);
         Assert.Equal(original.OccurredAt, recovered.OccurredAt);
         Assert.Equal(original.Data.GetRawText(), recovered.Data.GetRawText());

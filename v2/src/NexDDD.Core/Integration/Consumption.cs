@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,6 +69,8 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
 
     public async Task<ConsumptionResult> ConsumeAsync(string group, IntegrationEnvelope message, CancellationToken ct = default)
     {
+        var parent = ActivityContext.TryParse(message.TraceParent, null, out _) ? message.TraceParent : null;
+        using var measurement = NexDiagnostics.Begin("message.consume", ActivityKind.Consumer, parent);
         if (message.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(message.Source) || message.OccurredAt == default ||
             !_routes.TryGetValue((group, message.Topic), out var route))
             return ConsumptionResult.PermanentFailure;
@@ -79,20 +82,23 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
             var identity = await root.GetRequiredService<IMessageAuthorizer>().VerifyAsync(group, message, ct);
             if (identity.Actor.Kind == ActorKind.Anonymous || identity.Tenant.Id != message.TenantId)
                 return ConsumptionResult.PermanentFailure;
-            using var activity = new Activity("NexDDD.Consume");
-            if (message.TraceParent != null && ActivityContext.TryParse(message.TraceParent, null, out _))
-                activity.SetParentId(message.TraceParent);
-            activity.Start();
-            using var actor = root.GetRequiredService<IActorScope>().Enter(identity.Actor, activity.TraceId.ToString());
+            var trace = Activity.Current?.TraceId.ToString();
+            if (trace == null && ActivityContext.TryParse(parent, null, out var upstream))
+                trace = upstream.TraceId.ToString();
+            using var actor = root.GetRequiredService<IActorScope>().Enter(identity.Actor, trace ?? ActivityTraceId.CreateRandom().ToString());
             var tenants = root.GetService<ITenantScope>();
             if (tenants is null && identity.Tenant.Kind != TenantKind.Unresolved)
                 return ConsumptionResult.PermanentFailure;
             using var target = tenants?.Change(identity.Tenant);
             await using var scope = scopes.CreateAsyncScope();
-            return await Execute(scope.ServiceProvider, route, message, ct);
+            var result = await Execute(scope.ServiceProvider, route, message, ct);
+            measurement.Succeed();
+            return result;
         }
         catch (Exception ex)
         {
+            if (ex is CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain })
+                measurement.Unknown();
             return ex switch
             {
                 CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain }

@@ -1,3 +1,6 @@
+using OpenTelemetry;
+using NexDDD.Observability;
+using OpenTelemetry.Trace;
 using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Text.Json;
@@ -22,9 +25,12 @@ public sealed class ConsumptionTests
     [MessagingFact]
     public async Task T10T11TwoGroupsCancelReplayAndUnknownCommit()
     {
+        var telemetry = new Telemetry();
         var observations = new Observations();
         using var host = ConsumerHost.Create(services =>
         {
+            services.AddNexDDD().AddNexDddTelemetry();
+            services.AddOpenTelemetry().WithTracing(t => t.AddProcessor(new SimpleActivityExportProcessor(telemetry)));
             var original = services.Single(s => s.ServiceType == typeof(IIntegrationConsumer)).ImplementationType!;
             services.AddSingleton<IIntegrationConsumer>(sp => new LoseAck(
                 (IIntegrationConsumer)ActivatorUtilities.CreateInstance(sp, original), observations));
@@ -35,9 +41,10 @@ public sealed class ConsumptionTests
         await ConsumerHost.InitializeAsync(host);
         await using var scope = host.Services.CreateAsyncScope();
         var publisher = scope.ServiceProvider.GetProvider<IIntegrationTransport>();
-        var input = Message("redelivery", 1);
+        var input = Message("redelivery", 1) with { TraceParent = "00-91bd87f21e3445f1a56697ad823c234c-68c62f3198bcf551-01" };
         await publisher.PublishAsync(input, default);
         await WaitForSuccess("redelivery", 2, observations);
+        telemetry.AssertTrace(input.TraceParent, "message.consume", "command", "db.commit");
         Assert.Contains(("device", "redelivery", ConsumptionResult.AlreadyProcessed), observations.Statuses);
         await publisher.PublishAsync(input with { MessageId = Guid.NewGuid() }, default);
         await WaitForSuccess("redelivery", 4, observations);

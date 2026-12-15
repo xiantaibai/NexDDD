@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../../src/NexDDD.Observability/NexDDD.Observability.csproj" />
     <ProjectReference Include="../../samples/NexDDD.Samples.Trading.Messaging/NexDDD.Samples.Trading.Messaging.csproj" />
   </ItemGroup>
 </Project>
