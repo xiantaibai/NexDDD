@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "NexDDD",
+  "classifications": ["Console", "DDD"],
+  "identity": "NexDDD.Starter.CSharp",
+  "name": "NexDDD 最小领域应用",
+  "shortName": "nexddd",
+  "sourceName": "NexStarter",
+  "preferNameDirectory": true,
+  "tags": { "language": "C#", "type": "project" }
+}

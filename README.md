@@ -16,7 +16,17 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 
 验证脚本构建项目，执行单元和架构测试，然后在仓库外使用本地 NuGet 包运行 Basic。示例在内存中创建商品、领取创建事件并按标识查询，不需要数据库或 Web 宿主。
 
-M1-01 至 M1-05 已实现。参见[基线记录](docs/development/M1-01-03.md)和[最新开发进度](docs/nexddd-2.0/PROGRESS.md)。下方设计文档描述完整目标范围。
+2.0 已进入候选验证。**尚未完成全部验收**。SQL Server 仍需隔离实测。人大金仓单列专项，暂不声明支持。下列记录对应各阶段实际执行结果。
+
+| 阶段 | 复验说明 |
+|---|---|
+| M1 | [基线与依赖边界](docs/development/M1-01-03.md) |
+| M2 | [数据库矩阵、CRUD、账务、并发和幂等](docs/development/database-matrix.md) |
+| M3 | [租户和写保护](docs/development/tenancy.md)、[Web、缓存和审计](docs/development/web.md) |
+| M4 | [Redis](docs/development/redis.md)、[CAP 发布和消费](docs/development/messaging.md) |
+| M5 | [诊断和性能](docs/development/performance.md)、[候选包与迁移演练](docs/development/candidate.md) |
+
+最新进展见[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
 
 ## 从哪里开始
 
@@ -31,7 +41,7 @@ M1-01 至 M1-05 已实现。参见[基线记录](docs/development/M1-01-03.md)�
 
 - [决策与任务对照](docs/nexddd-2.0/docs/Q1-Q133-决策与任务对照.csv)给每一项决定指定主任务。跨阶段能力仍须结合其余任务验收。
 - [开发任务跟踪](docs/nexddd-2.0/docs/M1-M5-开发任务跟踪.csv)保留前置依赖、完成标准、状态、负责人和证据位置。
-- [验收记录](docs/nexddd-2.0/docs/T01-T14-验收记录.csv)建议按环境和组件组合分别复制填写。业务验收尚未运行。
+- [验收记录](docs/nexddd-2.0/docs/T01-T14-验收记录.csv)保留原始用例，并追加实际环境、提交和验证结果。
 
 ## 历史决策
 

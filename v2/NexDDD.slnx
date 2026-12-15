@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/templates/">
+    <Project Path="templates/NexDDD.Templates/NexDDD.Templates.csproj" />
+  </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/NexDDD.Benchmarks/NexDDD.Benchmarks.csproj" />
   </Folder>
@@ -22,6 +25,7 @@
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NexDDD.Migration/NexDDD.Migration.csproj" />
     <Project Path="tests/NexDDD.Messaging.Tests/NexDDD.Messaging.Tests.csproj" />
     <Project Path="tests/NexDDD.Redis.Tests/NexDDD.Redis.Tests.csproj" />
     <Project Path="tests/NexDDD.Web.Tests/NexDDD.Web.Tests.csproj" />

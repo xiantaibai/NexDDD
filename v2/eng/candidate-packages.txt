@@ -1,0 +1,9 @@
+NexDDD.Core
+NexDDD.Caching
+NexDDD.Web
+NexDDD.Observability
+NexDDD.Provider.EntityFrameworkCore
+NexDDD.Provider.Redis
+NexDDD.Provider.Cap
+NexDDD.Provider.Cap.PostgreSql
+NexDDD.Templates

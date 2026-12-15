@@ -23,3 +23,4 @@
 | M4-02 | 2026-12-15 | bash v2/eng/verify.sh、with-messaging.sh、with-redis.sh、with-database.sh 两库及消息示例 | 常规 28 通过，另 22 项分环境运行。两库各 18、Redis 3、CAP 组合 1 项通过，真实 RabbitMQ 收到消息。T04、T07、T09、T12 见 messaging.md。复查分离 T04 和 T13 使用的账户。 | M4-03，消费、重投、取消与业务去重 |
 | M4-03 | 2026-12-15 | bash v2/eng/verify.sh、with-messaging.sh、with-redis.sh、with-database.sh 两库和双组示例 | 退出 0。常规 29 通过、23 按环境跳过，数据库各 18、Redis 3、CAP 3 通过。补充队列就绪检查，重投、业务去重、取消期间数据库状态、未知提交和重试耗尽通知通过。 | M5-01，诊断与性能基线 |
 | M5-01 | 2026-12-15 | bash v2/eng/verify.sh、两库和 Redis、消息套件，按 performance.md 运行两轮 Release 基准 | 常规 29 通过，23 项分环境运行，实库各 18、Redis 3、CAP 3 通过。进程内导出器及日志脱敏已核验。两轮基准各核对 460 份流水与 230 条消息，已记录差异和限制。 | M5-02，候选包、模板和切换回退 |
+| M5-02 | 2026-12-15 | bash v2/eng/verify.sh、两库、Redis、CAP 及 [候选和迁移命令](../development/candidate.md) | 退出 0。常规 29 通过，23 项分环境执行，两库各 18、Redis 3、CAP 3 通过。9 包校验一致，5 个消费项目运行，旧入口两次读回 300.00，冲突拒绝，两次对账一致。 | M5-03，回归复验与验收评审 |

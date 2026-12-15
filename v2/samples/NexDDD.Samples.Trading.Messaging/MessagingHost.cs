@@ -80,7 +80,7 @@ public static class MessagingHost
     }
 
     public static IHost Create(Action<INexDddBuilder>? extra = null, IInterceptor? fault = null,
-        bool interrupt = false, bool adapter = true)
+        bool interrupt = false, bool adapter = true, string? exchange = null)
     {
         var builder = Host.CreateApplicationBuilder();
         builder.Logging.ClearProviders();
@@ -98,6 +98,7 @@ public static class MessagingHost
                 rabbit.UserName = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_USER")!;
                 rabbit.Password = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_PASS")!;
                 rabbit.PublishConfirms = true;
+                if (exchange != null) rabbit.ExchangeName = exchange;
             });
             options.FailedRetryInterval = 2;
             options.FallbackWindowLookbackSeconds = 1;
