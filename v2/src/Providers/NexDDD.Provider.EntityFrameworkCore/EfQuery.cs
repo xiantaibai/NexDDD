@@ -6,7 +6,7 @@ namespace NexDDD.Provider.EntityFrameworkCore;
 /// <summary>只从当前上下文的受限无跟踪集合构建查询。</summary>
 internal sealed class EfQuery<T>(EfSession session) : ILinqQuery<T> where T : class
 {
-    public IQueryable<T> Query() => session.Context.Set<T>().AsNoTracking();
+    public IQueryable<T> Query() => session.Restrict<T>().AsNoTracking();
 }
 
 /// <summary>在数据库端执行已排序投影的分页或分段，页码从一开始。</summary>

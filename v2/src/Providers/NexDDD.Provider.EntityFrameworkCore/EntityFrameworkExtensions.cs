@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.DependencyInjection;
+using NexDDD.Context;
 using NexDDD.Domain;
 using NexDDD.Repositories;
 using NexDDD.UnitOfWork;
@@ -25,11 +26,12 @@ public static class EntityFrameworkExtensions
         services.AddDbContext<TContext>((sp, options) =>
         {
             configure(sp, options);
-            options.AddInterceptors(new VersionInterceptor());
+            options.AddInterceptors(new AccessInterceptor(sp), new VersionInterceptor());
         });
-        services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>()));
+        services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>(), sp));
         services.AddScoped<IUnitOfWorkManager, EfUnitOfWorkManager>();
         builder.AddCommandBehavior(typeof(UnitOfWorkBehavior<,>));
+        services.TryAddScoped(typeof(IRestrictedReader<>), typeof(RestrictedReader<>));
         services.TryAddScoped(typeof(ILinqQuery<>), typeof(EfQuery<>));
         services.TryAddScoped(typeof(IReadRepository<,>), typeof(EfReadRepository<,>));
         services.TryAddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
@@ -38,13 +40,14 @@ public static class EntityFrameworkExtensions
     }
 
     /// <summary>在业务映射之后应用标识、事件和并发约定。</summary>
-    public static ModelBuilder ConfigureNexDDD(this ModelBuilder model)
+    public static ModelBuilder ConfigureNexDDD(this ModelBuilder model, TenantDbContext? db = null)
     {
         foreach (var entity in model.Model.GetEntityTypes().ToArray())
         {
             var type = entity.ClrType;
             if (entity.IsOwned() || entity.BaseType is not null)
                 continue;
+            AccessFilters.Map(model, type, db);
             var identity = type.GetInterfaces().SingleOrDefault(i =>
                 i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEntity<>));
             if (identity is null)
@@ -63,4 +66,4 @@ public static class EntityFrameworkExtensions
 }
 
 /// <summary>以一个明确的会话关联仓储和事务，避免覆盖宿主已有的 DbContext 服务。</summary>
-internal sealed record EfSession(DbContext Context);
+internal sealed record EfSession(DbContext Context, IServiceProvider Services);

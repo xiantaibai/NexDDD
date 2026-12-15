@@ -10,7 +10,8 @@ internal class EfReadRepository<T, TId>(EfSession session) : IReadRepository<T, 
     where T : class, IEntity<TId> where TId : notnull
 {
     protected DbContext Context => session.Context;
-    protected virtual IQueryable<T> Source => Context.Set<T>().AsNoTracking();
+    protected IQueryable<T> Rows => session.Restrict<T>();
+    protected virtual IQueryable<T> Source => Rows.AsNoTracking();
 
     public Task<T?> FindAsync(TId id, CancellationToken ct = default) =>
         Source.SingleOrDefaultAsync(x => EF.Property<TId>(x, "Id").Equals(id), ct);
@@ -29,7 +30,7 @@ internal class EfReadRepository<T, TId>(EfSession session) : IReadRepository<T, 
 internal sealed class EfRepository<T, TId>(EfSession session) : EfReadRepository<T, TId>(session), IRepository<T, TId>
     where T : class, IAggregateRoot<TId> where TId : notnull
 {
-    protected override IQueryable<T> Source => Context.Set<T>().AsTracking();
+    protected override IQueryable<T> Source => Rows.AsTracking();
 
     public async Task AddAsync(T entity, CancellationToken ct = default) =>
         await Context.Set<T>().AddAsync(entity, ct);

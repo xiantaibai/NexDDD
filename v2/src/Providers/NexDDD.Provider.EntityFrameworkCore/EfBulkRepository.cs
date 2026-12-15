@@ -50,7 +50,7 @@ internal sealed class EfBulkRepository<T, TId>(EfSession session, IUnitOfWorkMan
         var unit = current ?? owned!;
         try
         {
-            var query = Context.Set<T>().Where(filter);
+            var query = session.Restrict<T>(write: true).Where(filter);
             if (version.HasValue)
             {
                 if (!Versioned)
