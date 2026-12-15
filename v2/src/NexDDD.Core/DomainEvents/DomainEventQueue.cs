@@ -66,7 +66,8 @@ public sealed class DomainEventQueue
         }
     }
 
-    internal void Clear()
+    /// <summary>工作单元放弃本次执行时丢弃尚未提交的本地事件。</summary>
+    public void Clear()
     {
         _sources.Clear();
         _events.Clear();

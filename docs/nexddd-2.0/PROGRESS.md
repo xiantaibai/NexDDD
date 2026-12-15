@@ -12,3 +12,4 @@
 | M1-06 | 2026-12-15 | bash v2/eng/verify.sh，另以 v2/eng/with-database.sh 运行 postgres、mysql | 退出 0，常规 22 通过、1 真实库用例跳过，真实 PostgreSQL、MySQL 各 1 通过 0 跳过。SQL Server 及金仓只还原，见[矩阵](../development/database-matrix.md) | M2-01，缺失环境交 M2-05 |
 | M2-01 | 2026-12-15 | bash v2/eng/verify.sh 和 v2/eng/with-database.sh 的 postgres、mysql 两个模式 | 退出 0，常规 22 通过、2 跳过，实库各 2 通过、0 跳过。RepositoryTests 验证双聚合、只读明细、未保存不可见、拒绝外来对象图和保留受限字段 | M2-02 |
 | M2-02 | 2026-12-15 | bash v2/eng/verify.sh，另按[矩阵](../development/database-matrix.md)运行两个实库和 Basic.Database | 退出 0，常规 22 通过、3 跳过，实库各 3 通过、0 跳过。QueryTests 抓取 SQL，均为 ORDER BY Amount, Id 和 LIMIT/OFFSET，Slice 无 COUNT。示例商品合计 100.00 | M2-03 |
+| M2-03 | 2026-12-15 | bash v2/eng/verify.sh 和矩阵中的实库及示例命令，检查提前保存和重入 | 退出 0，常规 22 通过、4 跳过，实库各 4 通过、0 跳过。UnitOfWorkTests 核对内层失败、关键参与者异常、重复登记写上下文、事件不重放与手动提交。T04 仅本地部分 | M2-04 |

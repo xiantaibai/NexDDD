@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.DependencyInjection;
 using NexDDD.Domain;
 using NexDDD.Repositories;
+using NexDDD.UnitOfWork;
 
 namespace NexDDD.Provider.EntityFrameworkCore;
 
@@ -23,6 +24,8 @@ public static class EntityFrameworkExtensions
 
         services.AddDbContext<TContext>(configure);
         services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>()));
+        services.AddScoped<IUnitOfWorkManager, EfUnitOfWorkManager>();
+        builder.AddCommandBehavior(typeof(UnitOfWorkBehavior<,>));
         services.TryAddScoped(typeof(ILinqQuery<>), typeof(EfQuery<>));
         services.TryAddScoped(typeof(IReadRepository<,>), typeof(EfReadRepository<,>));
         services.TryAddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));

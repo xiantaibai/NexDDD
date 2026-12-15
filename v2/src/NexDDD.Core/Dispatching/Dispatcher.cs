@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
+using NexDDD.UnitOfWork;
 
 namespace NexDDD.Dispatching;
 
@@ -13,17 +14,24 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
 
     public async Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default)
     {
+        var manager = services.GetService<IUnitOfWorkManager>();
         var outer = _depth++ == 0;
         try
         {
             var result = await Run<T>(command, true, ct);
-            if (outer)
+            if (outer && manager is null)
                 await events.DrainAsync(this, ct);
             return result;
         }
+        catch (Exception ex)
+        {
+            // 验证或授权行为也可能在进入内层工作单元行为前失败。
+            manager?.Current?.MarkRollbackOnly(ex);
+            throw;
+        }
         finally
         {
-            if (--_depth == 0)
+            if (--_depth == 0 && manager?.Current is null)
                 events.Clear();
         }
     }
