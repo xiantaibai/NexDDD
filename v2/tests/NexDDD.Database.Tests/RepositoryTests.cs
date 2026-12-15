@@ -50,6 +50,34 @@ public sealed class RepositoryTests
         items.Remove(item);
         await context.SaveChangesAsync();
         await Assert.ThrowsAsync<EntityNotFoundException>(() => read.GetAsync(7));
+
+        await items.AddRangeAsync([new Item(9, "备品"), new Item(10, "封存")]);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        Assert.True(await read.AnyAsync());
+        Assert.Equal(3, await read.CountAsync());
+        Assert.Null(await read.SingleOrDefaultAsync(row => row.Name == "不存在"));
+        Assert.Equal(10, (await read.SingleOrDefaultAsync(row => row.Name == "封存"))!.Id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => read.SingleOrDefaultAsync(row => row.Name == "备品"));
+        Assert.Empty(context.ChangeTracker.Entries());
+        var tracked = await items.ListAsync(row => row.Name == "备品");
+        Assert.Equal(2, tracked.Count);
+        foreach (var row in tracked) row.Rename("维护");
+        items.UpdateRange(tracked);
+        Assert.False(await read.AnyAsync(row => row.Name == "维护"));
+        Assert.Equal(2, await context.SaveChangesAsync());
+        Assert.Equal(2, await read.CountAsync(row => row.Name == "维护"));
+        var archived = await items.GetAsync(10);
+        archived.Rename("跟踪生效");
+        // 故意漏调 Update，证明不能将显式声明用作写入保护。
+        Assert.Equal(1, await context.SaveChangesAsync());
+        Assert.Equal("跟踪生效", (await read.GetAsync(10)).Name);
+        items.RemoveRange(tracked);
+        await items.RemoveByIdAsync(10L);
+        Assert.Equal(3, await read.CountAsync());
+        Assert.Equal(3, await context.SaveChangesAsync());
+        Assert.False(await read.AnyAsync());
+        await Assert.ThrowsAsync<EntityNotFoundException>(() => items.RemoveByIdAsync(10L));
     }
 
     /// <summary>使用测试专属表映射两类聚合和一种普通明细。</summary>

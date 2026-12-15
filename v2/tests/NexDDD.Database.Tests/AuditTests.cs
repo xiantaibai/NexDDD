@@ -1,3 +1,4 @@
+using NexDDD.Repositories;
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -55,6 +56,11 @@ public sealed partial class TradingTests
         Assert.Equal(clock.GetUtcNow(), audit.OccurredAt);
         Assert.Equal(TimeSpan.Zero, audit.OccurredAt.Offset);
         Assert.Equal(16, TimeZoneInfo.ConvertTime(item.OccurredAt, TimeZoneInfo.FindSystemTimeZoneById("Asia/Shanghai")).Day);
+        var statement = db.Set<Ledger>().AsNoTracking().Where(x => x.AccountId == 9);
+        var local = item.OccurredAt.ToOffset(TimeSpan.FromHours(8));
+        Assert.Equal(item.Id, (await statement.WhereInPeriod(x => x.OccurredAt, local, local.AddDays(1)).SingleAsync()).Id);
+        Assert.False(await statement.WhereInPeriod(x => x.OccurredAt, local.AddDays(-1), local).AnyAsync());
+        Assert.Throws<ArgumentOutOfRangeException>(() => statement.WhereInPeriod(x => x.OccurredAt, local, local));
         Assert.Contains("Balance", audit.Changes);
         Assert.DoesNotContain(payment.PaymentNo, audit.Changes);
         fault.Enabled = true;

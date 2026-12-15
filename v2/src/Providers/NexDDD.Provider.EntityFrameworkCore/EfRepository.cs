@@ -16,6 +16,9 @@ internal class EfReadRepository<T, TId>(EfSession session) : IReadRepository<T, 
     public Task<T?> FindAsync(TId id, CancellationToken ct = default) =>
         Source.SingleOrDefaultAsync(x => EF.Property<TId>(x, "Id").Equals(id), ct);
 
+    public Task<T?> SingleOrDefaultAsync(Expression<Func<T, bool>> filter, CancellationToken ct = default) =>
+        Source.SingleOrDefaultAsync(filter, ct);
+
     public Task<bool> AnyAsync(Expression<Func<T, bool>> filter, CancellationToken ct = default) =>
         Source.AnyAsync(filter, ct);
 

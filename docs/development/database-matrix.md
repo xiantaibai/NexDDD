@@ -70,3 +70,9 @@ UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `
 默认的 `ICommandDispatcher.SendAsync` 继续抛出 ConcurrencyConflictException。若命令可重算、每次调用仍使用同一业务键且没有不可撤销的外部副作用，入口可以显式解析 `IConcurrencyRetry`，调用 `await retry.SendAsync(command, maxRetries: 1, ct)`。次数不含首次执行。服务要求工作单元配置，禁止在已经开始的命令或事务中另行开启重试。每次尝试在新依赖作用域重走授权、验证、占位和事务，业务处理器重新读取当前版本。依赖请求数据的服务应从可信上下文读取信息。
 
 只有捕获到并发冲突且本次工作单元确认回滚，才会开始下一次尝试。未知提交、业务拒绝和取消均不会触发重算。用户表单中的预期版本冲突通常应直接交给调用方处理。T03 对照默认冲突和显式重试，T06 验证无法读取回执时仍报告待核实。
+
+## Q31、Q41 与 Q42 仓储便捷方法
+
+`SingleOrDefaultAsync` 在数据库端检查唯一匹配，找不到时返回空，多条时抛错。`AnyAsync()`、`CountAsync()` 与按条件 `ListAsync` 使用相同读范围。EF 的排序、首尾、极值和分组通过受限 `ILinqQuery<T>.Query()` 组合。时间点可用 `WhereInPeriod(x => x.OccurredAt, from, until)`，内部按 UTC 比较，左闭右开。
+
+`UpdateRange` 和 `RemoveRange` 对每个已加载聚合分别执行普通操作，`RemoveByIdAsync` 先加载，再使用同一仓储登记移除。它们都不自行保存。RepositoryTests 还故意省略一次 Update 来确认 EF 的变化检测仍然生效。需要数据库直接执行集合写入时请使用 IBulkRepository。

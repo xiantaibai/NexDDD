@@ -20,6 +20,18 @@ public static class QueryExtensions
     public static IQueryable<T> WhereIf<T>(this IQueryable<T> source, bool condition,
         Expression<Func<T, bool>> predicate) => condition ? source.Where(predicate) : source;
 
+    /// <summary>按包含起点、不包含终点的区间过滤时间点，先将两个边界转换为 UTC。</summary>
+    public static IQueryable<T> WhereInPeriod<T>(this IQueryable<T> source, Expression<Func<T, DateTimeOffset>> field,
+        DateTimeOffset from, DateTimeOffset until)
+    {
+        if (from >= until) throw new ArgumentOutOfRangeException(nameof(until));
+        var start = from.ToUniversalTime();
+        var end = until.ToUniversalTime();
+        Expression<Func<DateTimeOffset, bool>> range = value => value >= start && value < end;
+        var body = new ReplaceParameter(range.Parameters[0], field.Body).Visit(range.Body);
+        return source.Where(Expression.Lambda<Func<T, bool>>(body, field.Parameters));
+    }
+
     public static IQueryable<T> WhereAll<T>(this IQueryable<T> source, params Expression<Func<T, bool>>[] filters)
         => filters.Aggregate(source, (query, filter) => query.Where(filter));
 
@@ -44,7 +56,7 @@ public static class QueryExtensions
     }
 
     /// <summary>将不同筛选表达式中引用的根参数绑定到同一个实例。</summary>
-    private sealed class ReplaceParameter(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
+    private sealed class ReplaceParameter(ParameterExpression from, Expression to) : ExpressionVisitor
     {
         protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : node;
     }
