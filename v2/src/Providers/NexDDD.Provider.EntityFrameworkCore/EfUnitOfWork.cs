@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Context;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
 using NexDDD.UnitOfWork;
@@ -19,8 +20,22 @@ internal sealed class EfUnitOfWorkManager(EfSession session, IServiceProvider se
         if (Current is not null || db.Database.CurrentTransaction is not null)
             throw new InvalidOperationException("当前写上下文已处于事务中。");
 
-        var transaction = await db.Database.BeginTransactionAsync(ct);
-        var unit = new EfUnitOfWork(db, transaction, services, events, () => Current = null);
+        var pin = services.GetService<ITenantScope>()?.Pin();
+        IDbContextTransaction transaction;
+        try
+        {
+            transaction = await db.Database.BeginTransactionAsync(ct);
+        }
+        catch
+        {
+            pin?.Dispose();
+            throw;
+        }
+        var unit = new EfUnitOfWork(db, transaction, services, events, () =>
+        {
+            Current = null;
+            pin?.Dispose();
+        });
         Current = unit.Participation;
         return unit;
     }

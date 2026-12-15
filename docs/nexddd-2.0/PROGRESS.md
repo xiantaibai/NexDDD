@@ -15,3 +15,4 @@
 | M2-03 | 2026-12-15 | bash v2/eng/verify.sh 和矩阵中的实库及示例命令，检查提前保存和重入 | 退出 0，常规 22 通过、4 跳过，实库各 4 通过、0 跳过。UnitOfWorkTests 核对内层失败、关键参与者异常、重复登记写上下文、事件不重放与手动提交。T04 仅本地部分 | M2-04 |
 | M2-04 | 2026-12-15 | bash v2/eng/verify.sh、[两库和交易示例](../development/database-matrix.md) | 退出 0，常规 22 通过、11 跳过，实库各 11 通过、0 跳过。TradingTests 验证 T01–T06 本地路径及扣款不足和并发；T06 使用提交后异常注入，非物理网络故障。两个 Basic 和 Trading 样例均通过 | M2-05 |
 | M2-05 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑 Basic.Database、Trading | 常规 22 通过，12 数据库用例单独在两库各通过 12，示例成功。复查修复意外保存无关变更，SQL 与影响行数见 database-matrix.md。SQL Server 需许可确认，金仓待环境。 | M3-01，可信上下文与混合路由 |
+| M3-01 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 23 通过，13 数据库用例在两库各通过 13。确认两种引擎各用两个真实数据库，异常、取消、并发与事务拒绝通过。见 tenancy.md。 | M3-02，数据隔离与写入保护 |

@@ -20,23 +20,33 @@ internal static class TestDatabase
 {
     public static string Engine => Environment.GetEnvironmentVariable("NEXDDD_ENGINE")!;
 
-    public static void Configure(DbContextOptionsBuilder options)
+    public static void Configure(DbContextOptionsBuilder options) => ConfigureConnection(options, Connection());
+
+    internal static void ConfigureConnection(DbContextOptionsBuilder options, string connection)
+    {
+        switch (Engine)
+        {
+            case "postgres": options.UseNpgsql(connection); break;
+            case "mysql": options.UseMySQL(connection); break;
+            case "sqlserver": options.UseSqlServer(connection); break;
+            default: throw new InvalidOperationException("未知数据库。");
+        }
+    }
+
+    internal static string Connection(string name = "nexddd_test")
     {
         var port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!);
         var password = Environment.GetEnvironmentVariable("NEXDDD_TEST_PASSWORD");
         ArgumentException.ThrowIfNullOrEmpty(password);
-        var suffix = $"Database=nexddd_test;Password={password}";
+        var suffix = $"Database={name};Password={password}";
         switch (Engine)
         {
             case "postgres":
-                options.UseNpgsql($"Host=127.0.0.1;Port={port};Username=postgres;{suffix}");
-                break;
+                return $"Host=127.0.0.1;Port={port};Username=postgres;{suffix}";
             case "mysql":
-                options.UseMySQL($"Server=127.0.0.1;Port={port};User ID=root;{suffix}");
-                break;
+                return $"Server=127.0.0.1;Port={port};User ID=root;{suffix}";
             case "sqlserver":
-                options.UseSqlServer($"Server=127.0.0.1,{port};User ID=sa;TrustServerCertificate=True;{suffix}");
-                break;
+                return $"Server=127.0.0.1,{port};User ID=sa;TrustServerCertificate=True;{suffix}";
             default:
                 throw new InvalidOperationException("未选择隔离数据库。");
         }
