@@ -4,5 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/NexDDD.Core/NexDDD.Core.csproj" />
+    <ProjectReference Include="../Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 </Project>

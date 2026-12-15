@@ -3,6 +3,7 @@
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">

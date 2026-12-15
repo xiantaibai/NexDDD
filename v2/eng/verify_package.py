@@ -34,34 +34,55 @@ def verify(work):
               "核心包内程序集不符合预期")
         check([d.get("id") for d in spec.iterfind(".//{*}dependency")] == [di], "包依赖不符合允许清单")
 
-    # 从刚刚完成的还原图获取官方依赖的确切版本，消费端只访问本地目录。
-    assets = json.loads(Path("src/NexDDD.Core/obj/project.assets.json").read_text())
-    dependency, = assets["libraries"].values()
-    source, = (Path(root) / dependency["path"] for root in assets["packageFolders"]
-               if (Path(root) / dependency["path"]).exists())
-    official, = source.glob("*.nupkg")
-    shutil.copy(official, feed)
+    # 仅复制本次还原的官方包。外部扩展也必须在仓库之外打包。
+    assets = json.loads(Path("samples/NexDDD.Samples.Basic/obj/project.assets.json").read_text())
+    allowed = {di, "Microsoft.Extensions.DependencyInjection"}
+    dependencies = {}
+    for key, dependency in assets["libraries"].items():
+        if dependency["type"] != "package":
+            continue
+        identity, resolved = key.split("/")
+        check(identity in allowed, f"示例出现未声明的依赖 {key}")
+        dependencies[identity] = resolved
+        source = next(Path(d) / dependency["path"] for d in assets["packageFolders"]
+                      if (Path(d) / dependency["path"]).exists())
+        official, = source.glob("*.nupkg")
+        shutil.copy(official, feed)
 
-    app = work / "Basic"
-    shutil.copytree("samples/NexDDD.Samples.Basic", app, ignore=shutil.ignore_patterns("bin", "obj"))
-    project, = app.glob("*.csproj")
-    root = ET.parse(project)
-    reference, = root.iter("ProjectReference")
-    reference.tag = "PackageReference"
-    reference.attrib = {"Include": name, "Version": f"[{version}]"}
-    properties = root.find("PropertyGroup")
-    for key, value in {"TargetFramework": "net10.0", "ImplicitUsings": "enable", "Nullable": "enable"}.items():
-        ET.SubElement(properties, key).text = value
-    root.write(project, encoding="utf-8")
     config = work / "NuGet.config"
     config.write_text('<configuration><packageSources><clear/><add key="local" value="feed"/>'
                       '</packageSources></configuration>')
-    dotnet("restore", project, "--configfile", config, "--packages", work / "cache")
-    restored = json.loads((app / "obj/project.assets.json").read_text())["libraries"]
-    expected = {f"{name}/{version}", *assets["libraries"]}
-    check(set(restored) == expected and all(v["type"] == "package" for v in restored.values()),
-          f"消费端还原图异常 {list(restored)}")
-    dotnet("run", "--project", project, "-c", "Release", "--no-restore")
+    extension = "Company.NexDDD.Ids"
+    for sample in [extension, "NexDDD.Samples.Basic"]:
+        app = work / sample
+        shutil.copytree(Path("samples") / sample, app, ignore=shutil.ignore_patterns("bin", "obj"))
+        project, = app.glob("*.csproj")
+        root = ET.parse(project)
+        for reference in root.findall(".//ProjectReference"):
+            identity = Path(reference.get("Include")).stem
+            check(identity in {extension, name}, f"意外的项目引用 {identity}")
+            reference.tag = "PackageReference"
+            reference.attrib = {"Include": identity, "Version": f"[{version}]"}
+        for reference in root.iter("PackageReference"):
+            if not reference.get("Version"):
+                reference.set("Version", dependencies[reference.get("Include")])
+        properties = ET.SubElement(root.getroot(), "PropertyGroup")
+        for key, value in {"TargetFramework": "net10.0", "ImplicitUsings": "enable",
+                           "Nullable": "enable", "Version": version}.items():
+            ET.SubElement(properties, key).text = value
+        root.write(project, encoding="utf-8")
+        dotnet("restore", project, "--configfile", config, "--packages", work / "cache")
+        restored = json.loads((app / "obj/project.assets.json").read_text())["libraries"]
+        expected = {f"{name}/{version}", f"{di}/{dependencies[di]}"}
+        if sample != extension:
+            expected.update(f"{i}/{v}" for i, v in dependencies.items())
+            expected.add(f"{extension}/{version}")
+        check(set(restored) == expected and all(v["type"] == "package" for v in restored.values()),
+              f"消费端还原图异常 {list(restored)}")
+        if sample == extension:
+            dotnet("pack", project, "-c", "Release", "--no-restore", "-o", feed)
+        else:
+            dotnet("run", "--project", project, "-c", "Release", "--no-restore")
     output = Path("artifacts/packages")
     output.mkdir(parents=True, exist_ok=True)
     print("已验证", shutil.copy(package, output))

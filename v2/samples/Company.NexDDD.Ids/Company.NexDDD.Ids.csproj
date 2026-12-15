@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/NexDDD.Core/NexDDD.Core.csproj" />
+  </ItemGroup>
+</Project>

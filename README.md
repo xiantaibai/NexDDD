@@ -16,7 +16,7 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 
 验证脚本构建项目，执行单元和架构测试，然后在仓库外使用本地 NuGet 包运行 Basic。示例在内存中创建商品、领取创建事件并按标识查询，不需要数据库或 Web 宿主。
 
-M1-01 至 M1-03 已实现，详见[基线与验证记录](docs/development/M1-01-03.md)。下一项是 M1-04 命令、查询、管线和本地事件分发。下方的设计文档描述完整目标范围，进度以跟踪表为准。
+M1-01 至 M1-05 已实现。参见[基线记录](docs/development/M1-01-03.md)和[最新开发进度](docs/nexddd-2.0/PROGRESS.md)。下方设计文档描述完整目标范围。
 
 ## 从哪里开始
 
