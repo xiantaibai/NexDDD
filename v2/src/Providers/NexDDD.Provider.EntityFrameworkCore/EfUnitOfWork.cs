@@ -90,7 +90,14 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
                     EnsureWritable(ct);
                 }
             }
-            await db.SaveChangesAsync(ct);
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw new ConcurrencyConflictException(ex);
+            }
             EnsureWritable(ct);
         }
         catch (Exception ex)

@@ -22,7 +22,11 @@ public static class EntityFrameworkExtensions
         if (services.Any(d => d.ServiceType == typeof(EfSession)))
             throw new InvalidOperationException("一个宿主仅允许登记一个默认写上下文。");
 
-        services.AddDbContext<TContext>(configure);
+        services.AddDbContext<TContext>((sp, options) =>
+        {
+            configure(sp, options);
+            options.AddInterceptors(new VersionInterceptor());
+        });
         services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>()));
         services.AddScoped<IUnitOfWorkManager, EfUnitOfWorkManager>();
         builder.AddCommandBehavior(typeof(UnitOfWorkBehavior<,>));

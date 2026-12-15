@@ -31,3 +31,19 @@ bash eng/with-database.sh postgres dotnet run -c Release --no-build --project sa
 ```
 
 在业务映射之后调用 `model.ConfigureNexDDD()`。用 `IRepository<T, TId>` 加载受跟踪聚合，调用聚合方法及 Update，工作单元负责保存。传入脱离跟踪的整图会被拒绝。普通实体使用 `IReadRepository<T, TId>`，组合查询使用 `ILinqQuery<T>`。排序应通过白名单并以唯一键打破并列。页码从 1 起，默认最大页大小为 500，可用 maxPageSize 调整。Page 使用两条 SQL，Slice 多读取一行。可复用条件使用表达式树，WhereAny 空条件返回空集，WhereAll 空条件不改变过滤范围。
+
+## M2-03 与 M2-04 工作单元及账务
+
+在 v2 中可单独运行 PostgreSQL 交易示例。只使用脚本提供的临时数据库，不连接支付渠道。
+
+```bash
+bash eng/with-database.sh postgres dotnet run -c Release --no-build --project samples/NexDDD.Samples.Trading
+```
+
+按验证、数据库占位、工作单元的顺序注册。领域变更及流水在业务事务中写入，完成标记必须匹配执行者和处理中状态。交易策略默认超时后要求核实。已完成的请求只从原始流水重建回执。使用独立作用域核实提交确认丢失，无法确认时不释放占位。测试中在 EF 确认真实提交后注入 IOException，这验证了应用对丢失确认的处理，尚未验证物理网络分区。并发测试使用异步屏障而非时间延迟。重试由业务在确认并发冲突回滚后显式开启新作用域。
+
+- TradingTests.T01AndT02 验证并发重复、原回执和金额冲突。
+- T03 校验双写冲突、重读后重算和两条流水。另有重复扣费、余额不足、同一余额并发扣费的反向用例。
+- T04 和 UnitOfWorkTests 验证内部失败、提前保存与仅回滚语义。完整 T04 还需关键审计和消息组合。
+- T05 验证部分写入后的超时接管、旧执行者提交失败且不能释放新占位。
+- T06 分别模拟确认丢失后证据可用与不可用。二次调用通过业务明细恢复原回执。
