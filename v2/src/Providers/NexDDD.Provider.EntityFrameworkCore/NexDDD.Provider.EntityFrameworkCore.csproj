@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>NexDDD 的关系型 EF Core 仓储与工作单元适配。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../NexDDD.Core/NexDDD.Core.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+</Project>

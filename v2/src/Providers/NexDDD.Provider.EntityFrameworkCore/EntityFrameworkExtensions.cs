@@ -1,0 +1,57 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NexDDD.DependencyInjection;
+using NexDDD.Domain;
+using NexDDD.Repositories;
+
+namespace NexDDD.Provider.EntityFrameworkCore;
+
+/// <summary>在当前作用域绑定唯一写上下文，具体数据库驱动由宿主选择。</summary>
+public static class EntityFrameworkExtensions
+{
+    public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
+        Action<DbContextOptionsBuilder> configure) where TContext : DbContext =>
+        builder.AddEntityFrameworkCore<TContext>((_, options) => configure(options));
+
+    public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
+        Action<IServiceProvider, DbContextOptionsBuilder> configure) where TContext : DbContext
+    {
+        var services = builder.Services;
+        if (services.Any(d => d.ServiceType == typeof(EfSession)))
+            throw new InvalidOperationException("一个宿主仅允许登记一个默认写上下文。");
+
+        services.AddDbContext<TContext>(configure);
+        services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>()));
+        services.TryAddScoped(typeof(IReadRepository<,>), typeof(EfReadRepository<,>));
+        services.TryAddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
+        return builder;
+    }
+
+    /// <summary>在业务映射之后应用标识、事件和并发约定。</summary>
+    public static ModelBuilder ConfigureNexDDD(this ModelBuilder model)
+    {
+        foreach (var entity in model.Model.GetEntityTypes().ToArray())
+        {
+            var type = entity.ClrType;
+            if (entity.IsOwned() || entity.BaseType is not null)
+                continue;
+            var identity = type.GetInterfaces().SingleOrDefault(i =>
+                i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEntity<>));
+            if (identity is null)
+                continue;
+
+            var mapping = model.Entity(type);
+            mapping.Property(identity.GenericTypeArguments[0], "Id").ValueGeneratedNever();
+            mapping.HasKey("Id");
+            if (typeof(IDomainEventSource).IsAssignableFrom(type))
+                mapping.Ignore(nameof(IDomainEventSource.PendingEvents));
+            if (typeof(IHasVersion).IsAssignableFrom(type))
+                mapping.Property<long>(nameof(IHasVersion.Version)).IsConcurrencyToken();
+        }
+        return model;
+    }
+}
+
+/// <summary>以一个明确的会话关联仓储和事务，避免覆盖宿主已有的 DbContext 服务。</summary>
+internal sealed record EfSession(DbContext Context);

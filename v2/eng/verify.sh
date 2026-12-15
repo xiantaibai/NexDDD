@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 dotnet --version
 dotnet restore NexDDD.slnx -m:1 --configfile NuGet.config
-dotnet build NexDDD.slnx -c Release --no-restore
-dotnet test NexDDD.slnx -c Release --no-build --logger trx --results-directory "$PWD/artifacts/tests"
+dotnet build NexDDD.slnx -m:1 -c Release --no-restore
+dotnet test NexDDD.slnx -m:1 -c Release --no-build --logger trx --results-directory "$PWD/artifacts/tests"
 dotnet package list --project src/NexDDD.Core --include-transitive --no-restore
 python3 eng/verify_package.py

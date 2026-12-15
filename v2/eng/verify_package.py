@@ -20,7 +20,7 @@ def check(condition, message):
 
 def verify(work):
     feed = work / "feed"
-    dotnet("pack", "NexDDD.slnx", "--no-build", "-c", "Release", "-o", feed)
+    dotnet("pack", "src/NexDDD.Core", "--no-build", "-c", "Release", "-o", feed)
     packages = list(feed.glob("*.nupkg"))
     check(len(packages) == 1, f"预期仅发布 Core，实际为 {packages}")
     package = packages[0]

@@ -39,7 +39,7 @@ export NEXDDD_TEST_PASSWORD="$secret"
 for attempt in {1..90}; do
     if docker_client exec "$id" "${readiness[@]}" >/dev/null 2>&1; then
         if [[ $# -eq 0 ]]; then
-            dotnet test tests/NexDDD.Database.Tests -c Release --no-restore --logger "console;verbosity=detailed"
+            dotnet test tests/NexDDD.Database.Tests -m:1 -c Release --no-restore --logger "console;verbosity=detailed"
         else
             "$@"
         fi
