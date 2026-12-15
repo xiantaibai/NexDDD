@@ -26,7 +26,7 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 | M4 | [Redis](docs/development/redis.md)、[CAP 发布和消费](docs/development/messaging.md) |
 | M5 | [诊断和性能](docs/development/performance.md)、[候选包与迁移演练](docs/development/candidate.md) |
 
-最新进展见[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
+完整回归入口为 `python3 v2/eng/verify_candidate.py`。详见[本次验收报告](docs/development/acceptance.md)和[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
 
 ## 从哪里开始
 

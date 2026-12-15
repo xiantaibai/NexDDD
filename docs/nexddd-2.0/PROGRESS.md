@@ -27,3 +27,4 @@
 | M2-05 | 2026-12-15 | 两库以 --filter FullyQualifiedName~T06 定向验证，另跑 SQL Server 离线测试、verify.sh、两库、Redis、CAP 和示例 | 退出 0。常规 31 通过、24 分环境执行。两库各 19 实库与 2 离线通过、Redis 3、CAP 3 通过。T06 实际断开后重放无重复入账。SQL Server 无许可时脚本按预期退出 2。 | M5-03，核对逐例结果与候选清单 |
 | M2-04 | 2026-12-15 | 在独立工作目录执行 verify.sh、两库、Redis、CAP 及两种 PostgreSQL 示例，按 Q66 审查重试边界 | 退出 0。常规 31 通过、26 分环境执行。两库各 21 实库与 2 离线通过，Redis 3、CAP 3 通过。T03 冲突重算得到 350，T06 仍报告未决，拒绝在已有事务内重试。 | 复核 Q31、Q41、Q42 与 M5-03 |
 | M2-01 | 2026-12-15 | 在新目录执行 verify.sh、两库、Redis、CAP 和 PostgreSQL 示例，核对 Q31、Q41、Q42、Q44 | 退出 0。常规 31 通过、26 分环境执行。两库各 21 实库与 2 离线通过，Redis 3、CAP 3 通过。单项重复、漏调 Update、集合登记无隐式保存与 UTC 区间边界已验证。 | M5-03，复跑最终候选 |
+| M5-03 | 2026-12-15 | 运行 python3 v2/eng/verify_candidate.py，核对[验收报告](../development/acceptance.md)和[逐例记录](../development/acceptance-results.json) | 07eb3aa 对应 8 步退出 0。常规 31 通过、26 分环境执行，两库各 21 实库与 2 离线通过，Redis 3、CAP 3，9 包、模板、迁移通过。未确认 SQL Server 许可，整体退出 2，未完成验收。 | 补验 SQL Server 并更新记录。金仓待指定版本和环境。禁止发布。 |
