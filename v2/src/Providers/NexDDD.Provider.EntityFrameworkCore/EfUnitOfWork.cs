@@ -49,12 +49,13 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     private bool _commitStarted;
     private bool _disposed;
     private Exception? _cause;
-    public bool IsRollbackOnly { get; private set; }
+    private volatile bool _rollbackOnly;
+    public bool IsRollbackOnly => _rollbackOnly;
     internal IUnitOfWorkContext Participation => new ParticipantView(this);
 
     public void MarkRollbackOnly(Exception? cause = null)
     {
-        IsRollbackOnly = true;
+        _rollbackOnly = true;
         _cause ??= cause;
     }
 

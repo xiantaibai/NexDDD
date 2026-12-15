@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Redis 独立幂等存储、租约锁及续约故障取消。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../NexDDD.Core/NexDDD.Core.csproj" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+</Project>

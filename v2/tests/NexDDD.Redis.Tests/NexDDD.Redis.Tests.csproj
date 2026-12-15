@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />
+    <ProjectReference Include="../../samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
+  </ItemGroup>
+</Project>

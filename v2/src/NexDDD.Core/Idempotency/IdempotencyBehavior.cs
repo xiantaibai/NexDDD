@@ -11,7 +11,7 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
 {
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
-        if (pending.Active || services.GetService<IUnitOfWorkManager>()?.Current != null ||
+        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || pending.Active || services.GetService<IUnitOfWorkManager>()?.Current != null ||
             policies.SingleOrDefault() is not { } policy)
             return await next(ct);
 

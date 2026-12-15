@@ -10,6 +10,7 @@ using NexDDD.Context;
 using NexDDD.DependencyInjection;
 using NexDDD.Domain;
 using NexDDD.Idempotency;
+using NexDDD.Locking;
 using NexDDD.Repositories;
 using NexDDD.UnitOfWork;
 using NexDDD.Validation;
@@ -110,6 +111,7 @@ public static class WebExtensions
             BadHttpRequestException => (400, "Input.Malformed", "请求格式错误。"),
             UnauthorizedAccessException => (403, "Access.Denied", "没有访问权限。"),
             EntityNotFoundException => (404, "Resource.Missing", "找不到资源。"),
+            LockUnavailableException => (409, "Lock.Busy", "操作资源正在使用。"),
             ConcurrencyConflictException => (409, "Concurrency.Conflict", "数据已变更。"),
             CommitOutcomeUnknownException => (503, "Commit.Unknown", "提交结果待核实。"),
             IdempotencyException { Status: ClaimStatus.Uncertain } => (503, "Idempotency.Uncertain", "处理结果待核实。"),

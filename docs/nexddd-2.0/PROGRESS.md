@@ -19,3 +19,4 @@
 | M3-02 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 23 通过，14 数据库用例在两库各通过 14。T08 复查补齐无版本物理删除、集合写字段保护，核对实际 SQL。见 tenancy.md。 | M3-03，Web 及业务授权与缓存 |
 | M3-03 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 26 通过，16 数据库用例在两库各通过 16。Kestrel 两种响应协议通过。T13 撤权拒绝原回执，T14 使用两个官方内存缓存实现和实际 SQL，见 web.md。 | M3-04，实体、变更和操作审计 |
 | M3-04 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑两个数据库示例 | 常规 26 通过，18 数据库用例两库各通过 18。四种 HTTP 主体、普通告警、关键回滚、批量摘要、跨日原时刻通过。T07、T12 待接真实消息复核。 | M4-01，Redis 独立幂等与失锁处理 |
+| M4-01 | 2026-12-15 | bash v2/eng/verify.sh、with-redis.sh 和 with-database.sh postgres、mysql，另跑单库示例 | 常规 27 通过，18 数据库和 3 Redis 用例分别在实库运行。PostgreSQL、MySQL 各 18 通过，Redis 7.4.12 与 PostgreSQL 组合 3 通过。复查修复无事务嵌套策略，见 redis.md。 | M4-02，CAP 与 EF 事务登记、投递恢复 |
