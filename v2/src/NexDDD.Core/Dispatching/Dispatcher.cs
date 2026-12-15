@@ -1,3 +1,4 @@
+using NexDDD.Auditing;
 using NexDDD.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Domain;
@@ -13,7 +14,10 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
 
     public Task SendAsync(ICommand command, CancellationToken ct = default) => SendAsync<Unit>(command, ct);
 
-    public async Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default)
+    public Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default) =>
+        Operations.RunAsync(services, command.GetType(), true, () => SendCore(command, ct));
+
+    private async Task<T> SendCore<T>(ICommand<T> command, CancellationToken ct)
     {
         var manager = services.GetService<IUnitOfWorkManager>();
         var outer = _depth++ == 0;
@@ -37,7 +41,8 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
     }
 
-    public Task<T> QueryAsync<T>(IQuery<T> query, CancellationToken ct = default) => Run<T>(query, false, ct);
+    public Task<T> QueryAsync<T>(IQuery<T> query, CancellationToken ct = default) =>
+        Operations.RunAsync(services, query.GetType(), false, () => Run<T>(query, false, ct));
 
     private Task<T> Run<T>(object request, bool write, CancellationToken ct)
     {

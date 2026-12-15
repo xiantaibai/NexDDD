@@ -26,7 +26,8 @@ public static class EntityFrameworkExtensions
         services.AddDbContext<TContext>((sp, options) =>
         {
             configure(sp, options);
-            options.AddInterceptors(new AccessInterceptor(sp), new VersionInterceptor());
+            options.AddInterceptors(new AccessInterceptor(sp), new VersionInterceptor(),
+                new AuditInterceptor(sp.GetRequiredService<ICurrentContext>(), sp.GetRequiredService<TimeProvider>()));
         });
         services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>(), sp));
         services.AddScoped<IUnitOfWorkManager, EfUnitOfWorkManager>();

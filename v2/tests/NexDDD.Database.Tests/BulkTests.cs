@@ -75,6 +75,10 @@ public sealed class BulkTests(ITestOutputHelper output)
         var other = fresh.ServiceProvider.GetRequiredService<IReadRepository<Stock, long>>();
         Assert.Equal(3, await other.CountAsync(_ => true));
         Assert.Equal(9, (await other.GetAsync(1)).Quantity);
+        Assert.Equal("Anonymous", (await other.GetAsync(1)).ModifiedBy);
+        var audit = fresh.ServiceProvider.GetRequiredService<Inventory>().Set<AuditEntry>();
+        Assert.Equal(2, await audit.CountAsync(x => x.Action == "BulkUpdate" && x.Affected == 2));
+        Assert.Equal(1, await audit.CountAsync(x => x.Action == "BulkDelete" && x.Affected == 1));
         var update = sql.First(text => text.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
             && text.Contains(" + 1", StringComparison.Ordinal));
         Assert.Contains("WHERE", update, StringComparison.OrdinalIgnoreCase);
@@ -82,7 +86,7 @@ public sealed class BulkTests(ITestOutputHelper output)
     }
 
     /// <summary>只有普通领域操作才记录库存变化事实。</summary>
-    private sealed class Stock(long id) : AggregateRoot(id), IHasVersion
+    private sealed class Stock(long id) : AuditedAggregateRoot<long>(id), IHasVersion
     {
         public int Quantity { get; private set; }
         public long Version { get; private set; }
@@ -113,6 +117,8 @@ public sealed class BulkTests(ITestOutputHelper output)
         {
             model.Entity<Stock>();
             model.ConfigureNexDDD();
+            model.AuditChanges<Stock>(nameof(Stock.Quantity));
+            model.Entity<AuditEntry>().ToTable("StockAudit");
         }
     }
 }

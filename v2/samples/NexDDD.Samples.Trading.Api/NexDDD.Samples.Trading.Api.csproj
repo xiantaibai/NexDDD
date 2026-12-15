@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../src/NexDDD.Web/NexDDD.Web.csproj" />
+    <ProjectReference Include="../NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
+  </ItemGroup>
+</Project>

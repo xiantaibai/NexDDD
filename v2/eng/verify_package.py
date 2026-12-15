@@ -26,17 +26,18 @@ def verify(work):
     package = packages[0]
     name = "NexDDD.Core"
     di = "Microsoft.Extensions.DependencyInjection.Abstractions"
+    logging = "Microsoft.Extensions.Logging.Abstractions"
     with ZipFile(package) as archive:
         spec = ET.fromstring(archive.read(f"{name}.nuspec"))
         version = spec.findtext(".//{*}version")
         check(spec.findtext(".//{*}id") == name and version.startswith("2.0.0-"), "包名或预发布版本错误")
         check([p for p in archive.namelist() if p.endswith(".dll")] == [f"lib/net10.0/{name}.dll"],
               "核心包内程序集不符合预期")
-        check([d.get("id") for d in spec.iterfind(".//{*}dependency")] == [di], "包依赖不符合允许清单")
+        check({d.get("id") for d in spec.iterfind(".//{*}dependency")} == {di, logging}, "包依赖不符合允许清单")
 
     # 仅复制本次还原的官方包。外部扩展也必须在仓库之外打包。
     assets = json.loads(Path("samples/NexDDD.Samples.Basic/obj/project.assets.json").read_text())
-    allowed = {di, "Microsoft.Extensions.DependencyInjection"}
+    allowed = {di, logging, "Microsoft.Extensions.DependencyInjection"}
     dependencies = {}
     for key, dependency in assets["libraries"].items():
         if dependency["type"] != "package":
@@ -73,7 +74,7 @@ def verify(work):
         root.write(project, encoding="utf-8")
         dotnet("restore", project, "--configfile", config, "--packages", work / "cache")
         restored = json.loads((app / "obj/project.assets.json").read_text())["libraries"]
-        expected = {f"{name}/{version}", f"{di}/{dependencies[di]}"}
+        expected = {f"{name}/{version}", f"{di}/{dependencies[di]}", f"{logging}/{dependencies[logging]}"}
         if sample != extension:
             expected.update(f"{i}/{v}" for i, v in dependencies.items())
             expected.add(f"{extension}/{version}")

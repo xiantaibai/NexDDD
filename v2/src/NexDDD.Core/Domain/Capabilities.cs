@@ -41,3 +41,9 @@ public abstract class AuditedAggregateRoot<TId>(TId id) : AggregateRoot<TId>(id)
     public DateTimeOffset? ModifiedAt { get; private set; }
     public string? ModifiedBy { get; private set; }
 }
+
+/// <summary>让不可变业务明细与变更凭证共享事实发生的原始时间点。</summary>
+public interface IHasOccurrenceTime
+{
+    DateTimeOffset OccurredAt { get; }
+}

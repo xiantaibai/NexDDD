@@ -3,7 +3,7 @@ using NexDDD.Domain;
 namespace NexDDD.Samples.Trading.Domain;
 
 /// <summary>在账户边界内检查人民币精度和余额，变更成功时记录不可变快照。</summary>
-public sealed class Account(long id, decimal balance) : AggregateRoot(id), IHasVersion
+public sealed class Account(long id, decimal balance) : AuditedAggregateRoot<long>(id), IHasVersion
 {
     public decimal Balance { get; private set; } = CheckAmount(balance, true);
     public long Version { get; private set; }
@@ -32,4 +32,4 @@ public sealed record Posted(string Scope, string Channel, string Merchant, strin
 
 /// <summary>以业务键保证同一支付只产生一笔明细，保留交易时的余额。</summary>
 public sealed record Ledger(Guid Id, string Scope, string Channel, string Merchant, string PaymentNo,
-    long AccountId, decimal Amount, bool Debit, decimal Balance, DateTimeOffset OccurredAt) : IAggregateRoot<Guid>;
+    long AccountId, decimal Amount, bool Debit, decimal Balance, DateTimeOffset OccurredAt) : IAggregateRoot<Guid>, IHasOccurrenceTime;

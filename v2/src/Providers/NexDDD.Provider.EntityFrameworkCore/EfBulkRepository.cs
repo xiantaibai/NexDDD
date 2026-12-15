@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Context;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -16,29 +18,29 @@ internal sealed class EfBulkRepository<T, TId>(EfSession session, IUnitOfWorkMan
 
     public Task<int> UpdateByIdsAsync<TValue>(IEnumerable<TId> ids, Expression<Func<T, TValue>> property,
         TValue value, long? expectedVersion = null, CancellationToken ct = default) =>
-        ByIds(ids, expectedVersion, q => Update(q, property, value, ct), ct);
+        ByIds(ids, expectedVersion, "BulkUpdate", q => Update(q, property, value, ct), ct);
 
     public Task<int> UpdateWhereAsync<TValue>(Expression<Func<T, bool>> filter, Expression<Func<T, TValue>> property,
         TValue value, long? expectedVersion = null, CancellationToken ct = default) =>
-        Execute(filter, expectedVersion, null, q => Update(q, property, value, ct), ct);
+        Execute(filter, expectedVersion, null, "BulkUpdate", q => Update(q, property, value, ct), ct);
 
     public Task<int> DeleteByIdsAsync(IEnumerable<TId> ids, long? expectedVersion = null, CancellationToken ct = default) =>
-        ByIds(ids, expectedVersion, q => Delete(q, ct), ct);
+        ByIds(ids, expectedVersion, "BulkDelete", q => Delete(q, ct), ct);
 
     public Task<int> DeleteWhereAsync(Expression<Func<T, bool>> filter, long? expectedVersion = null,
         CancellationToken ct = default) =>
-        Execute(filter, expectedVersion, null, q => Delete(q, ct), ct);
+        Execute(filter, expectedVersion, null, "BulkDelete", q => Delete(q, ct), ct);
 
-    private Task<int> ByIds(IEnumerable<TId> ids, long? version, Func<IQueryable<T>, Task<int>> operation,
+    private Task<int> ByIds(IEnumerable<TId> ids, long? version, string action, Func<IQueryable<T>, Task<int>> operation,
         CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var keys = ids.Distinct().ToArray();
         return keys.Length == 0 ? Task.FromResult(0)
-            : Execute(x => keys.Contains(x.Id), version, keys.Length, operation, ct);
+            : Execute(x => keys.Contains(x.Id), version, keys.Length, action, operation, ct);
     }
 
-    private async Task<int> Execute(Expression<Func<T, bool>> filter, long? version, int? count,
+    private async Task<int> Execute(Expression<Func<T, bool>> filter, long? version, int? count, string action,
         Func<IQueryable<T>, Task<int>> operation, CancellationToken ct)
     {
         var current = manager.Current;
@@ -65,6 +67,7 @@ internal sealed class EfBulkRepository<T, TId>(EfSession session, IUnitOfWorkMan
             var affected = await operation(query);
             if (count.HasValue && affected != count.Value)
                 throw new BulkWriteException();
+            AuditInterceptor.Bulk<T>(session, action, affected);
             if (owned is not null)
                 await owned.CompleteAsync(ct);
             return affected;
@@ -87,18 +90,29 @@ internal sealed class EfBulkRepository<T, TId>(EfSession session, IUnitOfWorkMan
         return query.ExecuteUpdateAsync(set =>
         {
             set.SetProperty(property, value);
+            Stamp(set);
             if (Versioned)
                 set.SetProperty(x => EF.Property<long>(x, "Version"), x => EF.Property<long>(x, "Version") + 1);
         }, ct);
     }
 
-    private static Task<int> Delete(IQueryable<T> query, CancellationToken ct)
+    private void Stamp(Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T> set)
+    {
+        if (!typeof(IModificationAudited).IsAssignableFrom(typeof(T))) return;
+        var utc = session.Services.GetRequiredService<TimeProvider>().GetUtcNow().ToUniversalTime();
+        var actor = AuditInterceptor.ActorName(session.Services.GetRequiredService<ICurrentContext>().Actor);
+        set.SetProperty(x => EF.Property<DateTimeOffset?>(x, "ModifiedAt"), (DateTimeOffset?)utc);
+        set.SetProperty(x => EF.Property<string?>(x, "ModifiedBy"), actor);
+    }
+
+    private Task<int> Delete(IQueryable<T> query, CancellationToken ct)
     {
         if (!typeof(ISoftDelete).IsAssignableFrom(typeof(T)))
             return query.ExecuteDeleteAsync(ct);
         return query.ExecuteUpdateAsync(set =>
         {
             set.SetProperty(x => EF.Property<bool>(x, "IsDeleted"), true);
+            Stamp(set);
             if (Versioned)
                 set.SetProperty(x => EF.Property<long>(x, "Version"), x => EF.Property<long>(x, "Version") + 1);
         }, ct);

@@ -16,6 +16,7 @@ public sealed class CoreBoundaryTests
     private static readonly string Core = Path.Combine(Root, "src/NexDDD.Core");
     private static readonly string Invalid = Path.Combine(Root, "tests/Fixtures/InvalidCore");
     private const string Di = "Microsoft.Extensions.DependencyInjection.Abstractions";
+    private const string Logging = "Microsoft.Extensions.Logging.Abstractions";
     private static readonly string[] RuntimeAssemblies =
         Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll");
 
@@ -90,7 +91,7 @@ public sealed class CoreBoundaryTests
         foreach (var library in root.GetProperty("libraries").EnumerateObject())
         {
             var name = library.Name.Split('/')[0];
-            if (library.Value.GetProperty("type").GetString() != "package" || name != Di)
+            if (library.Value.GetProperty("type").GetString() != "package" || name is not (Di or Logging))
                 yield return name;
         }
     }
@@ -106,7 +107,7 @@ public sealed class CoreBoundaryTests
         foreach (var handle in metadata.AssemblyReferences)
         {
             var name = metadata.GetString(metadata.GetAssemblyReference(handle).Name);
-            if (name != Di && !RuntimeAssemblies.Any(path => Path.GetFileNameWithoutExtension(path) == name))
+            if (name is not (Di or Logging) && !RuntimeAssemblies.Any(path => Path.GetFileNameWithoutExtension(path) == name))
                 yield return name;
         }
     }

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../../samples/NexDDD.Samples.Trading.Api/NexDDD.Samples.Trading.Api.csproj" />
     <ProjectReference Include="../../src/NexDDD.Caching/NexDDD.Caching.csproj" />
     <ProjectReference Include="../../samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
     <ProjectReference Include="../../src/Providers/NexDDD.Provider.EntityFrameworkCore/NexDDD.Provider.EntityFrameworkCore.csproj" />

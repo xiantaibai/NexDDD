@@ -27,3 +27,7 @@ T05,旧执行者恢复,M2-04,暂停旧执行者，条件接管后恢复旧操作
 T06,提交断线,M2-04,让数据库完成提交后阻断调用方确认，另测证据不可读,已提交只返回原结果，未知期间无二次扣账或入账,MySQL 8.4.13,88e8854,数据库实际提交后注入 IOException，核实成功返回回执，读取失败报告未决，无重复入账。未验证真实断网,故障注入通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
 T08,归属越界,M3-02,共库与独库交替，98 个合法与 2 个越界 ID，另做条件批量,明确 ID 全回滚，条件批量只改授权记录，版本推进,PostgreSQL 17.12,9451e1c,100 条中 2 条越界整批回滚，条件更新仅影响 98 行。核对版本、跨库和软删除范围。,通过,../../../v2/tests/NexDDD.Database.Tests/IsolationTests.cs
 T08,归属越界,M3-02,共库与独库交替，98 个合法与 2 个越界 ID，另做条件批量,明确 ID 全回滚，条件批量只改授权记录，版本推进,MySQL 8.4.13,9451e1c,100 条中 2 条越界整批回滚，条件更新仅影响 98 行。核对版本、跨库和软删除范围。,通过,../../../v2/tests/NexDDD.Database.Tests/IsolationTests.cs
+T13,撤权,M3-03,曾成功充值后撤销权限，再命中同键,无历史结果，无新增流水,PostgreSQL 17.12,aef2ffb,充值成功后撤权，原键请求被拒，余额 300，流水 1 笔。,通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T13,撤权,M3-03,曾成功充值后撤销权限，再命中同键,无历史结果，无新增流水,MySQL 8.4.13,aef2ffb,充值成功后撤权，原键请求被拒，余额 300，流水 1 笔。,通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T14,缓存隔离,M3-03,同租户不同可见范围执行相同列表、导出、汇总,各入口结果一致，用户间无越权数据,PostgreSQL 17.12,aef2ffb,官方两种内存实现。列表、导出、总计遵守数据范围，身份、租户、权限版本变化及撤权均验证。,通过,../../../v2/tests/NexDDD.Database.Tests/CacheTests.cs
+T14,缓存隔离,M3-03,同租户不同可见范围执行相同列表、导出、汇总,各入口结果一致，用户间无越权数据,MySQL 8.4.13,aef2ffb,官方两种内存实现。列表、导出、总计遵守数据范围，身份、租户、权限版本变化及撤权均验证。,通过,../../../v2/tests/NexDDD.Database.Tests/CacheTests.cs

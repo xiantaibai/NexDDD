@@ -24,6 +24,7 @@ public sealed class TradingContext(DbContextOptions<TradingContext> options) : D
         ledger.Property(x => x.PaymentNo).HasMaxLength(64);
         ledger.HasIndex(x => new { x.Scope, x.Channel, x.Merchant, x.PaymentNo }).IsUnique();
         model.ConfigureNexDDD().ConfigureDatabaseIdempotency();
+        model.AuditChanges<Ledger>(nameof(Ledger.Amount), nameof(Ledger.Debit), nameof(Ledger.Balance));
     }
 }
 

@@ -29,7 +29,7 @@ public sealed class TradingSchema : IAsyncLifetime
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
         await TestDatabase.CreateSchemaAsync(db);
-        for (var i = 1; i <= 10; i++)
+        for (var i = 1; i <= 11; i++)
             db.Add(new Account(i, 200));
         await db.SaveChangesAsync();
     }
@@ -38,7 +38,7 @@ public sealed class TradingSchema : IAsyncLifetime
 }
 
 /// <summary>通过真实交易、独立连接以及可控执行屏障核对入账与扣费结果。</summary>
-public sealed class TradingTests : IClassFixture<TradingSchema>
+public sealed partial class TradingTests : IClassFixture<TradingSchema>
 {
     [DatabaseFact]
     public async Task T01AndT02ConcurrentDuplicateAndFingerprintConflict()
