@@ -12,7 +12,7 @@
   "pending": [
     "SQL Server 隔离实测缺少许可确认"
   ],
-  "head": "07eb3aa5d9d9b8fee81ade3d1ad30d9321ca21b9",
+  "head": "f58bb2e4cc73c11f6cf951a6271612210a6a50b9",
   "sourceChanges": [],
   "base": {
     "NexDDD.Architecture.Tests.CoreBoundaryTests.DomainCompilesWithOnlyTheBaseClassLibrary": "Passed",
@@ -48,6 +48,7 @@
     "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "NotExecuted",
     "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "NotExecuted",
     "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "NotExecuted",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
     "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "NotExecuted",
@@ -81,6 +82,7 @@
     "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
     "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
     "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
     "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
@@ -106,6 +108,7 @@
     "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
     "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
     "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
     "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
     "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
@@ -134,14 +137,14 @@
     "NexDDD.Messaging.Tests.PublicationTests.T04T07T09T12AtomicPublicationAndProcessRecovery": "Passed"
   },
   "checksums": {
-    "NexDDD.Caching.2.0.0-alpha.1.nupkg": "3006b05c3a5edda7e39d4ab04ce1a61706ae3c1c57baf1e388c8bddad790dc68",
-    "NexDDD.Core.2.0.0-alpha.1.nupkg": "45b4849df2860034f34fc1906dfeb6f0f1335948e420f224c04d2f32c427188d",
-    "NexDDD.Observability.2.0.0-alpha.1.nupkg": "7f2aa26cdcf71bc7317d2df27fc9808227a4bf2adda430d6fa91853746e8ffbc",
-    "NexDDD.Provider.Cap.2.0.0-alpha.1.nupkg": "33eaf4ddc2759cef014e758deda22a386b2e509b8e3de4b642a676e6065bd72a",
-    "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.1.nupkg": "70cf01d58bdcf8551db8fc801d8a35d8877fafc1ae8ea3f0f3ae438c2b564e00",
-    "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.1.nupkg": "d099949f0c73e21df78d7f39ee1b9a55ef64a8a96606bbc81e8479c8b133d395",
-    "NexDDD.Provider.Redis.2.0.0-alpha.1.nupkg": "8b0579c669d6430c838c794f00dfdd43026a93a1ce0e911571988a38f7041f4a",
-    "NexDDD.Templates.2.0.0-alpha.1.nupkg": "fc02b30d2cb446b991d12bdbeff405256b5b8d26f1cfec434a760281011e8a7d",
-    "NexDDD.Web.2.0.0-alpha.1.nupkg": "39ea2e32d913a65a7d8f163b582d615efeb08159094e18fe8612befd09688218"
+    "NexDDD.Caching.2.0.0-alpha.1.nupkg": "ce571568b363444930006a9abe4253c63e2e0c22da01b9d0adda053071ea047f",
+    "NexDDD.Core.2.0.0-alpha.1.nupkg": "1f19fd21c58f1406b8c1013b0c968117ae6c14218ee22ba1f644a834bf1f1e81",
+    "NexDDD.Observability.2.0.0-alpha.1.nupkg": "941958c18f9fbbeddb1567440717fecd7a890831dfbeec333b131820d4be6219",
+    "NexDDD.Provider.Cap.2.0.0-alpha.1.nupkg": "1fff7a51f0405aa7d4e6f6f063bcc3d93d9e287b174a18ce07499f6e2399c83f",
+    "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.1.nupkg": "05f69a8ac001b17dbe17f95899479973e5fef2b5299942f5a43d9614c254fdd8",
+    "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.1.nupkg": "39a7a04ad906a96e9e670571a6057547b875607b180c7adf58ea1b8cc4d3f41d",
+    "NexDDD.Provider.Redis.2.0.0-alpha.1.nupkg": "602c81a9bc06388cd3f3941bd428ac621115b2002508bab2809a53216110d958",
+    "NexDDD.Templates.2.0.0-alpha.1.nupkg": "14e0ce05502bd03d5efb2d8763470c0e43f13957b0e456fd9c4723adbec28608",
+    "NexDDD.Web.2.0.0-alpha.1.nupkg": "cbf10b79c7c31f1dbc50c4348cdc7d44dee7f8ddea338ccaa3129c58f3aa3f74"
   }
 }

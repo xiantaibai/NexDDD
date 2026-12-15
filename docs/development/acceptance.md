@@ -2,7 +2,7 @@
 
 **未完成验收。** PostgreSQL 和 MySQL 已完成持久化复验。SQL Server 是 Q130 指定的首版目标，目前仅离线验证了驱动、模型和 SQL 翻译，缺少隔离实例的执行证据。人大金仓另列专项。任何结果均不构成发布或生产容量承诺。
 
-本次复验以本地 `develop-2.0` 的 `07eb3aa` 为代码基线。1.x 对照点为 `bc18d6c`，GitHub 设计包对应 `origin/develop-2.0` 的 `62cb361`。已核对 15 份 ADR、133 项决策与 21 项任务的主责关系。该检查只验证索引完整性，具体行为以实现、测试和环境记录为准。分支没有推送或合并，未修改 master，未发布 NuGet 包。
+本次复验以本地 `develop-2.0` 的 `f58bb2e` 为代码基线。1.x 对照点为 `bc18d6c`，GitHub 设计包对应 `origin/develop-2.0` 的 `62cb361`。已核对 15 份 ADR、133 项决策与 21 项任务的主责关系。该检查只验证索引完整性，具体行为以实现、测试和环境记录为准。分支没有推送或合并，未修改 master，未发布 NuGet 包。
 
 ## 如何复验
 
@@ -28,10 +28,10 @@ bash v2/eng/with-database.sh sqlserver
 | 范围 | 代表提交 | 交付与复查 |
 |---|---|---|
 | 基线、核心和注册 | aca9512、9f6efa8、4400a74、6ab07e9、357f77a、683d2c1 | [基线和负例](M1-01-03.md)、命令与查询分发、顺序事件、上下文、命名 Provider、验证和外部扩展 |
-| 持久化与账务 | bceed08、448bc42、5593e04、88e8854、2673b40、c4e88eb、7a8996c、07eb3aa | [数据库矩阵](database-matrix.md)、聚合仓储、条件写入、嵌套回滚、幂等、断线核实和显式重算 |
+| 持久化与账务 | bceed08、448bc42、5593e04、88e8854、2673b40、c4e88eb、7a8996c、07eb3aa、f58bb2e | [数据库矩阵](database-matrix.md)、聚合仓储、条件写入、嵌套回滚、幂等、断线核实和显式重算 |
 | 企业应用 | 5fb9659、9451e1c、aef2ffb、c837656 | [隔离和数据权限](tenancy.md)、[Web、缓存、凭证和审计](web.md) |
 | 跨服务集成 | 8334354、8eb7730、b1b2280 | [Redis](redis.md) 及 [CAP 事务、重投和消费恢复](messaging.md) |
-| 候选与回退 | 929939e、f444b2b、当前评审提交 | [追踪和性能](performance.md)、[候选包与迁移](candidate.md)、自动化复验及本报告 |
+| 候选与回退 | 929939e、f444b2b、46993f1、当前评审提交 | [追踪和性能](performance.md)、[候选包与迁移](candidate.md)、自动化复验及本报告 |
 
 1.x 原有硬编码连接信息已从本分支旧测试宿主移出。未检验凭据有效性或改写历史。若曾有效或被复用，仍须由服务负责人轮换并核查访问。2.0 独立构建，Core 的两个直接包为 Microsoft.Extensions.DependencyInjection.Abstractions 与 Microsoft.Extensions.Logging.Abstractions 10.0.0，无第三方传递包。领域代码独立用 BCL 编译。公开参考程序集和非法依赖负例见 [CoreBoundaryTests](../../v2/tests/NexDDD.Architecture.Tests/CoreBoundaryTests.cs)。
 
@@ -43,14 +43,23 @@ bash v2/eng/with-database.sh sqlserver
 
 | 环境 | 通过 | 跳过或缺少证据 |
 |---|---|---|
-| 常规 Release | 31 项，含架构 7、Core 19、SQL Server 离线 2、消费注册 1、Web 2 | 26 项需要临时服务，逐例另跑 |
-| PostgreSQL 17.12、Npgsql EF 10.0.4 | 21 项实库，另有 2 项离线翻译 | 0 |
-| MySQL 8.4.13、MySql.EntityFrameworkCore 10.0.12 | 21 项实库，另有 2 项离线翻译 | 0 |
-| SQL Server EF 10.0.16 | 2 项离线翻译，已计入常规套件 | 21 项真实持久化用例未运行 |
+| 常规 Release | 32 项，含架构 7、Core 19、SQL Server 离线 3、消费注册 1、Web 2 | 26 项需要临时服务，逐例另跑 |
+| PostgreSQL 17.12、Npgsql EF 10.0.4 | 21 项实库，另有 3 项离线翻译 | 0 |
+| MySQL 8.4.13、MySql.EntityFrameworkCore 10.0.12 | 21 项实库，另有 3 项离线翻译 | 0 |
+| SQL Server EF 10.0.16 | 3 项离线翻译，已计入常规套件 | 21 项真实持久化用例未运行 |
 | Redis 7.4.12 与 PostgreSQL | 3 项，含续约失锁和独立完成失败 | 0 |
 | CAP 10.1.0、PostgreSQL、RabbitMQ 4.4.2，消费使用 Redis | 3 项，含两项多步骤故障验证与一项注册检查 | 0 |
 
-按测试名核对，常规套件跳过的 21 个数据库、3 个 Redis、2 个消息用例均在对应的可用环境补跑。各行有重复用例，不将行数相加作为独立测试总数。普通审计、关键写入失败、取消、丢失确认等预期故障需同时满足数据库断言。原始记录按环境保留在[验收表](../nexddd-2.0/docs/T01-T14-验收记录.csv)。
+另从 Git 提取 `v2/`、`src/NexDDD.Core/`、根目录 Directory.Build.props 和 Directory.Build.targets、设计与开发记录，在空目录中检查全部 35 个项目引用，并按以下步骤构建评审源码。2.0 Release 构建无警告和错误。1.x 回调构建成功，旧版 Core 有 311 条警告，以可空引用为主，未修改旧版领域代码。评审源码仅含迁移演练需要的 1.x Core，完整历史工程见仓库。
+
+```bash
+cd v2
+dotnet restore NexDDD.slnx -m:1 --configfile NuGet.config
+dotnet build NexDDD.slnx --no-restore -c Release -m:1
+dotnet build tests/Fixtures/LegacyCallback -m:1 -c Release --configfile NuGet.config
+```
+
+按测试名核对，常规套件跳过的 21 个数据库、3 个 Redis、2 个消息用例均在对应的可用环境补跑。各行有重复用例，不将行数相加作为独立测试总数。普通审计、关键写入失败、取消、丢失确认等预期故障需同时满足数据库断言。离线翻译已核对 SQL Server 在集合更新中使用的 `CAST(1 AS bigint)`，见[生成的 SQL 与反例](database-matrix.md#sql-server-版本递增断言复核)。原始记录按环境保留在[验收表](../nexddd-2.0/docs/T01-T14-验收记录.csv)。
 
 ## T01–T14 复核
 
