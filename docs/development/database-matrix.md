@@ -58,3 +58,9 @@ BulkTests 在 PostgreSQL 17.12 和 MySQL 8.4.13 分别实测。两库执行 3 �
 UPDATE "Stock" AS s SET "Quantity" = @p, "Version" = s."Version" + 1 WHERE s."Id" = ANY (@keys)
 UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `s`.`Id` IN (@keys1, @keys2, @keys3)
 ```
+
+## 候选复验补充
+
+- 新增 CommitDisconnectTests，在本机临时端口透传隔离测试连接。业务提交前用 EF 回调标记，下一个数据库响应到达后断开连接，不把该响应交给驱动。关闭连接池，用未经中转的独立连接复查。PostgreSQL 与 MySQL 在可读取明细时返回 300，临时禁用回执读取时返回 Uncertain。两种情况重放均只保留一笔流水，余额 300、版本 2。保留原先的提交后异常注入用例。
+- SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件。两项均通过。还未验证 SQL Server 的实际执行或事务行为。
+- 隔离 SQL Server 脚本在并行测试前准备共用库。确认许可后在 v2 运行 `bash eng/with-database.sh sqlserver`，记录实际服务版本、建表与回滚、受影响行数、隔离及故障恢复结果。未确认许可时该脚本在创建容器前退出，状态为 2。

@@ -27,7 +27,9 @@ case "$kind" in
         export MSSQL_SA_PASSWORD="$secret"
         port=1433
         args=(-e MSSQL_SA_PASSWORD -e ACCEPT_EULA -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest)
-        readiness=(sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -Q "SELECT 1"')
+        # 在并发启动多个测试类之前先准备共用数据库，避免并发建库。
+        readiness=(sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -Q "$1"'
+            sql-ready "IF DB_ID(N'nexddd_test') IS NULL CREATE DATABASE [nexddd_test]")
         ;;
     *) echo "未知数据库类型"; exit 2 ;;
 esac

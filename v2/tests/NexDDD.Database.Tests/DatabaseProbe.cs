@@ -33,9 +33,9 @@ internal static class TestDatabase
         }
     }
 
-    internal static string Connection(string name = "nexddd_test")
+    internal static string Connection(string name = "nexddd_test", int? loopbackPort = null)
     {
-        var port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!);
+        var port = loopbackPort ?? int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!);
         var password = Environment.GetEnvironmentVariable("NEXDDD_TEST_PASSWORD");
         ArgumentException.ThrowIfNullOrEmpty(password);
         var suffix = $"Database={name};Password={password}";

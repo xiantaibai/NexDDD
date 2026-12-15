@@ -29,7 +29,7 @@ public sealed class TradingSchema : IAsyncLifetime
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
         await TestDatabase.CreateSchemaAsync(db);
-        for (var i = 1; i <= 12; i++)
+        for (var i = 1; i <= 14; i++)
             db.Add(new Account(i, 200));
         await db.SaveChangesAsync();
     }
