@@ -20,19 +20,50 @@ namespace NexDDD.Samples.Trading.Messaging;
 
 /// <summary>显式定义对外到账通知，支付号与消息号承担不同的去重职责。</summary>
 [EventContract("account.posted", 1)]
-public sealed record PaymentNotice(string PaymentNo, long AccountId, decimal Amount, bool Debit) : IIntegrationEvent;
+public sealed record PaymentNotice(string PaymentNo, long AccountId, decimal Amount, bool Debit,
+    string Channel = "P", string Merchant = "M") : IIntegrationEvent;
 
 /// <summary>在原始业务时刻创建跨服务快照，内部事件仍留在本地。</summary>
 public sealed class NotifyPosting(IIntegrationPublisher publisher) : IDomainEventHandler<Posted>
 {
     public async Task HandleAsync(Posted item, CancellationToken ct) =>
-        await publisher.PublishAsync(new PaymentNotice(item.PaymentNo, item.AccountId, item.Amount, item.Debit),
+        await publisher.PublishAsync(new PaymentNotice(item.PaymentNo, item.AccountId, item.Amount, item.Debit, item.Channel, item.Merchant),
             item.OccurredAt, correlationId: item.PaymentNo, ct: ct);
 }
 
 /// <summary>仅使用本机隔离服务组合可选可靠发布，业务项目本身无需引用 CAP 和 RabbitMQ。</summary>
 public static class MessagingHost
 {
+    public static async Task WaitForQueuesAsync(params string[] names)
+    {
+        var factory = new RabbitMQ.Client.ConnectionFactory
+        {
+            HostName = "127.0.0.1",
+            Port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_AMQP_PORT")!),
+            UserName = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_USER")!,
+            Password = Environment.GetEnvironmentVariable("RABBITMQ_DEFAULT_PASS")!
+        };
+        await using var connection = await factory.CreateConnectionAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+        foreach (var name in names)
+        {
+            while (true)
+            {
+                await using var channel = await connection.CreateChannelAsync(cancellationToken: timeout.Token);
+                try
+                {
+                    var queue = await channel.QueueDeclarePassiveAsync(name, timeout.Token);
+                    if (queue.ConsumerCount > 0) break;
+                }
+                catch (RabbitMQ.Client.Exceptions.OperationInterruptedException ex) when (ex.ShutdownReason?.ReplyCode == 404)
+                {
+                    // 队列尚未建好，等待消费组完成绑定。
+                }
+                await Task.Delay(100, timeout.Token);
+            }
+        }
+    }
+
     public static string Connection
     {
         get

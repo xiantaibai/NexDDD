@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
     <ProjectReference Include="../../src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" />

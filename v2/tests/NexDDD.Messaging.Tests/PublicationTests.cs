@@ -51,6 +51,7 @@ public sealed class PublicationTests
             db.Add(new Account(1, 200));
             await db.SaveChangesAsync();
             await host.StartAsync();
+            await MessagingHost.WaitForQueuesAsync("verification.v1");
             await Assert.ThrowsAsync<RollbackOnlyException>(() => Post(host, "nested"));
             await VerifyRolledBack(db, "nested");
             failure.Enabled = true;

@@ -15,7 +15,7 @@ for attempt in {1..90}; do
     if docker_client logs "$id" 2>&1 | grep 'Server startup complete' >/dev/null; then
         docker_client exec "$id" rabbitmq-diagnostics -q server_version
         if [[ $# -eq 0 ]]; then
-            bash eng/with-database.sh postgres dotnet test tests/NexDDD.Messaging.Tests -m:1 -c Release --no-restore --logger "console;verbosity=detailed"
+            bash eng/with-redis.sh bash eng/with-database.sh postgres dotnet test tests/NexDDD.Messaging.Tests -m:1 -c Release --no-restore --logger "console;verbosity=detailed"
         else
             bash eng/with-database.sh postgres "$@"
         fi

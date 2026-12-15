@@ -1,3 +1,4 @@
+using NexDDD.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
@@ -11,13 +12,17 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
 {
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
-        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || pending.Active || services.GetService<IUnitOfWorkManager>()?.Current != null ||
+        var surrounding = services.GetService<IUnitOfWorkManager>()?.Current;
+        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || pending.Active ||
+            surrounding != null && services.GetService<ConsumerExecution>()?.ProtectCommands != true ||
             policies.SingleOrDefault() is not { } policy)
             return await next(ct);
 
         var rule = policy.Describe(request);
         var scope = services.GetService<IOperationScope>()?.Key ?? "single";
         var store = services.GetProvider<IIdempotencyStore>(rule.Provider);
+        if (surrounding != null && !store.Transactional)
+            throw new InvalidOperationException("消费内命令去重需要同事务存储。");
         var claim = new ExecutionRecord(rule.Key(scope), Guid.NewGuid().ToString("N"), rule.Fingerprint,
             clock.GetUtcNow() + rule.ProcessingTimeout, false);
         var result = await store.ClaimAsync(claim, rule.AllowTakeover, ct);
@@ -25,6 +30,18 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
             return await replay.ReadAsync(request, ct);
         if (result != ClaimStatus.Acquired)
             throw new IdempotencyException(result);
+
+        if (surrounding != null)
+        {
+            surrounding.OnFinished(async outcome =>
+            {
+                if (outcome == TransactionOutcome.RolledBack)
+                    await store.ReleaseAsync(claim, CancellationToken.None);
+            });
+            var response = await next(ct);
+            await store.CompleteAsync(claim, clock.GetUtcNow() + rule.CompletedRetention, ct);
+            return response;
+        }
 
         pending.Active = true;
         pending.Finish = store.Transactional

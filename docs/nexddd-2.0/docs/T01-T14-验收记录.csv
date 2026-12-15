@@ -35,3 +35,7 @@ T07,审计失败,M4-02,分别使普通审计和关键审计写入失败,前者�
 T07,审计失败,M4-02,分别使普通审计和关键审计写入失败,前者告警并成功，后者业务及待发消息回滚,MySQL 8.4.13,c837656,普通审计失败告警并成功，关键凭证插入前故障触发业务、幂等回滚，允许重试。待消息联测。,局部通过,../../../v2/tests/NexDDD.Database.Tests/AuditTests.cs
 T12,输入与时间,M4-02,无 HTTP 触发嵌套错误，以替代时钟跨越业务午夜,字段路径正确，原事件与审计时间点一致，业务日期正确,PostgreSQL 17.12,c837656,非 HTTP 校验字段路径，原流水和凭证时间相同，上海日期跨日。待消息联测。,局部通过,../../../v2/tests/NexDDD.Database.Tests/AuditTests.cs
 T12,输入与时间,M4-02,无 HTTP 触发嵌套错误，以替代时钟跨越业务午夜,字段路径正确，原事件与审计时间点一致，业务日期正确,MySQL 8.4.13,c837656,非 HTTP 校验字段路径，原流水和凭证时间相同，上海日期跨日。待消息联测。,局部通过,../../../v2/tests/NexDDD.Database.Tests/AuditTests.cs
+T04,嵌套失败,M4-02,提前保存后内层抛错，外层捕获并请求提交,无成功流水、完成标记、关键变更审计及待发记录,PostgreSQL 17.12 + CAP 10.1.0 + RabbitMQ 4.4.2,8eb7730,提前保存后内部失败，余额 200，流水、凭证、幂等和待发均为零。,通过,../../../v2/tests/NexDDD.Messaging.Tests/PublicationTests.cs
+T07,审计失败,M4-02,分别使普通审计和关键审计写入失败,前者告警并成功，后者业务及待发消息回滚,PostgreSQL 17.12 + CAP 10.1.0 + RabbitMQ 4.4.2,8eb7730,普通审计失败收到真实消息，关键审计前同事务已有待发，注入故障后全部回滚。,通过,../../../v2/tests/NexDDD.Messaging.Tests/PublicationTests.cs
+T09,投递恢复,M4-02,当前事务提交前制造异常，再独立测试提交后中止投递进程,前者无可发消息，后者可恢复，保留原 ID,PostgreSQL 17.12 + CAP 10.1.0 + RabbitMQ 4.4.2,8eb7730,数据库拒绝登记后业务回滚；子进程提交后以 72 退出，重启恢复投递并核对消息号、时间及业务内容。,通过,../../../v2/tests/NexDDD.Messaging.Tests/PublicationTests.cs
+T12,输入与时间,M4-02,无 HTTP 触发嵌套错误，以替代时钟跨越业务午夜,字段路径正确，原事件与审计时间点一致，业务日期正确,PostgreSQL 17.12 + CAP 10.1.0 + RabbitMQ 4.4.2,8eb7730,非 HTTP 嵌套校验另跑 ValidationTests，账务、审计、实际投递使用同一 UTC 时间，上海日期为次日。,通过,../../../v2/tests/NexDDD.Messaging.Tests/PublicationTests.cs

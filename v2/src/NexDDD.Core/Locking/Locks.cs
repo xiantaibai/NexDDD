@@ -1,3 +1,4 @@
+using NexDDD.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
@@ -54,10 +55,26 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         var manager = services.GetService<IUnitOfWorkManager>();
-        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || state.Active || manager?.Current != null || policies.SingleOrDefault() is not { } policy)
+        var consumer = services.GetService<ConsumerExecution>();
+        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || state.Active ||
+            manager?.Current != null && consumer?.ProtectCommands != true || policies.SingleOrDefault() is not { } policy)
             return await next(ct);
         var rule = policy.Describe(request);
         var provider = services.GetProvider<IDistributedLock>(rule.Provider);
+        if (manager?.Current is { } unit)
+        {
+            var key = rule.Key(services.GetService<IOperationScope>()?.Key ?? "single");
+            if (!consumer!.Locks.Add(key)) return await next(ct);
+            var retained = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
+            var loss = retained.Lost.Register(() => unit.MarkRollbackOnly(new OperationCanceledException("消费执行期间失锁。")));
+            unit.OnFinished(async _ =>
+            {
+                await loss.DisposeAsync();
+                await retained.DisposeAsync();
+            });
+            using var token = CancellationTokenSource.CreateLinkedTokenSource(ct, retained.Lost);
+            return await next(token.Token);
+        }
         await using var lease = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, lease.Lost);
         using var registration = lease.Lost.Register(() =>
