@@ -7,6 +7,7 @@
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NexDDD.Database.Tests/NexDDD.Database.Tests.csproj" />
     <Project Path="tests/Fixtures/InvalidCore/InvalidCore.csproj" />
     <Project Path="tests/NexDDD.Architecture.Tests/NexDDD.Architecture.Tests.csproj" />
     <Project Path="tests/NexDDD.Core.Tests/NexDDD.Core.Tests.csproj" />

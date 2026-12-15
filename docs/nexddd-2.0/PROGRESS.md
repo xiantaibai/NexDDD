@@ -9,3 +9,4 @@
 | M1-01 至 M1-03 | 2026-12-15 | 复核 9f6efa8、0ef9cd2，执行 bash v2/eng/verify.sh | 退出 0，14 通过，0 跳过，Basic 独立还原运行成功，见[基线报告](../development/M1-01-03.md) | M1-04 |
 | M1-04 | 2026-12-15 | 按 ADR 0004 注册显式与扫描处理器，执行 bash v2/eng/verify.sh | 退出 0，19 通过 0 跳过。DispatchTests 覆盖混合顺序、嵌套、取消清理、重名、循环上限，Basic 包还原成功 | M1-05 |
 | M1-05 | 2026-12-15 | 按 ADR 0002、0014 执行 bash v2/eng/verify.sh | 退出 0，22 通过 0 跳过。ProviderTests 和 ValidationTests 验证释放、重名、隔离、嵌套及循环。空目录由 Core 本地包生成扩展，Basic 纯包引用完成命令、查询、后续事件、Items[1].Amount | M1-06 |
+| M1-06 | 2026-12-15 | bash v2/eng/verify.sh，另以 v2/eng/with-database.sh 运行 postgres、mysql | 退出 0，常规 22 通过、1 真实库用例跳过，真实 PostgreSQL、MySQL 各 1 通过 0 跳过。SQL Server 及金仓只还原，见[矩阵](../development/database-matrix.md) | M2-01，缺失环境交 M2-05 |
