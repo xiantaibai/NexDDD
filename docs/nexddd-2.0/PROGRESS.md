@@ -14,3 +14,4 @@
 | M2-02 | 2026-12-15 | bash v2/eng/verify.sh，另按[矩阵](../development/database-matrix.md)运行两个实库和 Basic.Database | 退出 0，常规 22 通过、3 跳过，实库各 3 通过、0 跳过。QueryTests 抓取 SQL，均为 ORDER BY Amount, Id 和 LIMIT/OFFSET，Slice 无 COUNT。示例商品合计 100.00 | M2-03 |
 | M2-03 | 2026-12-15 | bash v2/eng/verify.sh 和矩阵中的实库及示例命令，检查提前保存和重入 | 退出 0，常规 22 通过、4 跳过，实库各 4 通过、0 跳过。UnitOfWorkTests 核对内层失败、关键参与者异常、重复登记写上下文、事件不重放与手动提交。T04 仅本地部分 | M2-04 |
 | M2-04 | 2026-12-15 | bash v2/eng/verify.sh、[两库和交易示例](../development/database-matrix.md) | 退出 0，常规 22 通过、11 跳过，实库各 11 通过、0 跳过。TradingTests 验证 T01–T06 本地路径及扣款不足和并发；T06 使用提交后异常注入，非物理网络故障。两个 Basic 和 Trading 样例均通过 | M2-05 |
+| M2-05 | 2026-12-15 | bash v2/eng/verify.sh 和 with-database.sh postgres、mysql，另跑 Basic.Database、Trading | 常规 22 通过，12 数据库用例单独在两库各通过 12，示例成功。复查修复意外保存无关变更，SQL 与影响行数见 database-matrix.md。SQL Server 需许可确认，金仓待环境。 | M3-01，可信上下文与混合路由 |

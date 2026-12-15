@@ -33,6 +33,7 @@ public static class EntityFrameworkExtensions
         services.TryAddScoped(typeof(ILinqQuery<>), typeof(EfQuery<>));
         services.TryAddScoped(typeof(IReadRepository<,>), typeof(EfReadRepository<,>));
         services.TryAddScoped(typeof(IRepository<,>), typeof(EfRepository<,>));
+        services.TryAddScoped(typeof(IBulkRepository<,>), typeof(EfBulkRepository<,>));
         return builder;
     }
 

@@ -47,3 +47,14 @@ bash eng/with-database.sh postgres dotnet run -c Release --no-build --project sa
 - T04 和 UnitOfWorkTests 验证内部失败、提前保存与仅回滚语义。完整 T04 还需关键审计和消息组合。
 - T05 验证部分写入后的超时接管、旧执行者提交失败且不能释放新占位。
 - T06 分别模拟确认丢失后证据可用与不可用。二次调用通过业务明细恢复原回执。
+
+## M2-05 集合写入
+
+BulkTests 在 PostgreSQL 17.12 和 MySQL 8.4.13 分别实测。两库执行 3 个去重后 ID 只命中 2 个时均整批回滚。成功传入 2、1、1 更新 2 行，旧版本条件更新 0 行，按条件删除 1 行。普通聚合 4 的领域事件单独保留。目标已跟踪、独立批量操作有待保存变更时均拒绝。
+
+两种数据库实际生成的语句片段如下，列值及 ID 参数未展开。
+
+```sql
+UPDATE "Stock" AS s SET "Quantity" = @p, "Version" = s."Version" + 1 WHERE s."Id" = ANY (@keys)
+UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `s`.`Id` IN (@keys1, @keys2, @keys3)
+```
