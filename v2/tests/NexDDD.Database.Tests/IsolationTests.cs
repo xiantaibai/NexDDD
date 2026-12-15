@@ -131,7 +131,7 @@ public sealed class IsolationTests(ITestOutputHelper output)
                 Assert.Contains(column, predicate);
         }
         output.WriteLine(updates[0]);
-        output.WriteLine(updates.First(s => s.Contains(" + 1")));
+        output.WriteLine(updates.First(VersionSql.IncrementsVersion));
     }
 
     /// <summary>授权服务查询共库中的指定租户，独库只能进入单独范围。</summary>

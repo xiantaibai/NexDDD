@@ -62,7 +62,7 @@ UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `
 ## 候选复验补充
 
 - 新增 CommitDisconnectTests，在本机临时端口透传隔离测试连接。业务提交前用 EF 回调标记，下一个数据库响应到达后断开连接，不把该响应交给驱动。关闭连接池，用未经中转的独立连接复查。PostgreSQL 与 MySQL 在可读取明细时返回 300，临时禁用回执读取时返回 Uncertain。两种情况重放均只保留一笔流水，余额 300、版本 2。保留原先的提交后异常注入用例。
-- SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件。两项均通过。还未验证 SQL Server 的实际执行或事务行为。
+- SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件及集合更新。三项均通过。还未验证 SQL Server 的实际执行或事务行为。
 - 隔离 SQL Server 脚本在并行测试前准备共用库。确认许可后在 v2 运行 `bash eng/with-database.sh sqlserver`，记录实际服务版本、建表与回滚、受影响行数、隔离及故障恢复结果。未确认许可时该脚本在创建容器前退出，状态为 2。
 
 ## Q66 显式并发重试
@@ -76,3 +76,16 @@ UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `
 `SingleOrDefaultAsync` 在数据库端检查唯一匹配，找不到时返回空，多条时抛错。`AnyAsync()`、`CountAsync()` 与按条件 `ListAsync` 使用相同读范围。EF 的排序、首尾、极值和分组通过受限 `ILinqQuery<T>.Query()` 组合。时间点可用 `WhereInPeriod(x => x.OccurredAt, from, until)`，内部按 UTC 比较，左闭右开。
 
 `UpdateRange` 和 `RemoveRange` 对每个已加载聚合分别执行普通操作，`RemoveByIdAsync` 先加载，再使用同一仓储登记移除。它们都不自行保存。RepositoryTests 还故意省略一次 Update 来确认 EF 的变化检测仍然生效。需要数据库直接执行集合写入时请使用 IBulkRepository。
+
+## SQL Server 版本递增断言复核
+
+用 `dotnet test tests/NexDDD.Database.Tests -m:1 -c Release --filter FullyQualifiedName~SqlServerTranslationTests --logger "console;verbosity=detailed"` 在 v2 单独复验。第三项测试拦截 EF 生成的批量写命令，阻止建立连接并在实际执行之前抛出携带语句的专用异常。该测试不返回影响行数。驱动 10.0.16 实际生成了以下文本。
+
+```sql
+UPDATE [a]
+SET [a].[Version] = [a].[Version] + CAST(1 AS bigint)
+FROM [Account] AS [a]
+WHERE [a].[Id] IN (@accounts1, @accounts2) AND [a].[Version] = CAST(3 AS bigint)
+```
+
+原断言仅查找字符串 ` + 1`，在上述语句上失败，同时可能把加 10 当成加 1。BulkTests 与 IsolationTests 现共用 VersionSql，核对目标列、右侧原列及确切的增量。保留数据库中的实际版本、行数、租户谓词与回滚断言。SQL Server 的实库结果仍待验证。

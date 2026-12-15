@@ -80,7 +80,7 @@ public sealed class BulkTests(ITestOutputHelper output)
         Assert.Equal(2, await audit.CountAsync(x => x.Action == "BulkUpdate" && x.Affected == 2));
         Assert.Equal(1, await audit.CountAsync(x => x.Action == "BulkDelete" && x.Affected == 1));
         var update = sql.First(text => text.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
-            && text.Contains(" + 1", StringComparison.Ordinal));
+            && VersionSql.IncrementsVersion(text));
         Assert.Contains("WHERE", update, StringComparison.OrdinalIgnoreCase);
         output.WriteLine(update);
     }
