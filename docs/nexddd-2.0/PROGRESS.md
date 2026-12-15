@@ -1,0 +1,9 @@
+# NexDDD 2.0 交接记录
+
+本地 xiantaibai/NexDDD 的 develop-2.0 从 bc18d6c 开始。远端 master 仍为该提交，远端 develop-2.0 的 62cb361 提供计划与约定。已将同内容的本地设计资料移动到该目录，保留任务表实测状态。未合并分支或推送。
+
+在仓库根目录运行 `bash v2/eng/verify.sh`。需要 SDK 10.0.405、Bash、Python 3 和 nuget.org。当前云环境 SDK 位于 /tmp/dotnet，8.0.428 只用于旧版对照。真实数据库、消息和 T01–T14 的验收结果分开记录，未验证的组合不可发布。
+
+| 任务 | 日期 | 修改和验证命令 | 结果与证据 | 后续工作 |
+|---|---|---|---|---|
+| M1-01 至 M1-03 | 2026-12-15 | 复核 9f6efa8、0ef9cd2，执行 bash v2/eng/verify.sh | 退出 0，14 通过，0 跳过，Basic 独立还原运行成功，见[基线报告](../development/M1-01-03.md) | M1-04 |
