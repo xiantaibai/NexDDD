@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+dotnet --version
+dotnet restore NexDDD.slnx --configfile NuGet.config
+dotnet build NexDDD.slnx -c Release --no-restore
+dotnet test NexDDD.slnx -c Release --no-build --logger trx --results-directory "$PWD/artifacts/tests"
+dotnet package list --project src/NexDDD.Core --include-transitive --no-restore
+python3 eng/verify_package.py
