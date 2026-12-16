@@ -6,6 +6,8 @@ NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0
 
 ## M6 内部试点评审
 
+本地候选已完成九步复验，80 个不同用例通过。包含 PostgreSQL、SQL Server、MySQL、Redis 及 CAP + PostgreSQL + RabbitMQ 组合。人大金仓单列待验。
+
 - 从 [五种运行组合与注册顺序](docs/development/candidate.md) 开始。普通聚合使用泛型仓储，对账示例复用[筛选、投影与统计](docs/development/database-matrix.md)。
 - 接入消息前阅读[路由检查与故障恢复](docs/development/messaging.md)和 [Redis 保障边界](docs/development/redis.md)。已有数据库需核对 NexExecutions.Until 的 UTC 映射和精度。
 - 扩展实现见[自定义 Provider 开发指南](docs/development/provider-development-guide.md)。评审见 [M6 计划](docs/development/M6-plan.md)、[进度](docs/development/M6-progress.md)、[改造对比](docs/development/M6-provider-review.md)及[验收结果](docs/development/M6-acceptance.md)。

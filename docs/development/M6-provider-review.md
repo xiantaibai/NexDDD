@@ -20,7 +20,7 @@
 
 ## API 与兼容性
 
-- 保留原 AddConsumer 重载、IIdempotencyStore、IBulkRepository、默认泛型仓储和命名解析。新增 ConsumerOptions 重载、ConsumptionKey、ConsumerRoute、VerifiedOutcome、可选 IIdempotencyRecovery、IDatabaseIdempotencyCleanup 和 AddCapRoutes。第三方存储可按需实现独立恢复接口。原 UnitOfWorkBehavior 构造器保留，标准容器使用增加服务上下文的重载观察事务结果。
+- 保留原 AddConsumer 重载、IIdempotencyStore、IBulkRepository、默认泛型仓储和命名解析。新增 ConsumerOptions 重载、ConsumptionKey、ConsumerRoute、VerifiedOutcome、可选 IIdempotencyRecovery、IDatabaseIdempotencyCleanup 和 AddCapRoutes。第三方存储可按需实现独立恢复接口。原 UnitOfWorkBehavior 构造器保留，标准容器使用增加服务上下文的重载观察事务结果。原先若将无类型的 default 作为 AddConsumer 的第二个显式参数，可能因新增重载需要改写为 transactional: false。建议使用具名参数。
 - 正常返回值、标准保护管线执行顺序和组件边界保持。故障时改为保守报告未决。此前重复配置或不安全的标准行为顺序会被拒绝。ValidateNexDDD 应在真正的应用容器上执行。构造器依赖及捕获作用域由官方 DI 的 ValidateScopes、ValidateOnBuild 配合验证。没有引入模块依赖引擎。
 - 数据模型升级需要核对 Until 的 UTC 转换和小数精度，原表迁移应先演练。框架未引入新的第三方 Core 依赖。组合验证只承诺明确列出的版本与拓扑，尚未进行任意外部二进制的兼容性认证。
 

@@ -1,11 +1,22 @@
 # M6 开发与复验记录
 
-基线 32ee80a，原工作区干净。按 [计划](M6-plan.md) 顺序执行。下文脚本相对 v2，常规验证均包含 Release 编译、离线用例、架构、Core 打包及 Basic。分环境测试单列。每次提交前检查变更和 git diff --check。提交号在下一次记录时补录。
+基线 32ee80a，原工作区干净。按 [计划](M6-plan.md) 顺序执行。下文脚本相对 v2，常规验证均包含 Release 编译、离线用例、架构、Core 打包及 Basic。分环境测试单列。每次提交前检查变更和 git diff --check。本地计划提交 a3ed444。
 
-- M6-01 开始。按 Q54、Q58–60、Q75–77、Q85–87 区分未调用业务、确认回滚与结果待核实。
-- M6-02 至 M6-07 待执行。
+|任务|状态|本地提交|重点证据|
+|---|---|---|---|
+|M6-01 P0|完成|6de0891|消费故障复现、条件释放、快照恢复和分组|
+|M6-02 P0|完成|1793b81|两种存储共用契约、过期回执与三库清理|
+|M6-03 P1|完成|b665a7c|启动负例与候选包五种组合|
+|M6-04 P1|完成|3e66cd1|CAP 双向路由检查及失败通知|
+|M6-05 P1|完成|d6c9c5f|三库 SQL、对账和批量回滚|
+|M6-06 P1|完成|dcd54a2|独立扩展包替换及隔离安装|
+|M6-07 P1|完成|c9fdef8|依赖和文档检查、命令未决保护和写权限复用|
+
+最终 ACCEPT_EULA=Y python3 v2/eng/verify_candidate.py 在源码 c9fdef8 上九步通过。按名称复核 M5 的全部测试和新增用例。详见 [逐例记录](M6-results.json) 和 [验收结论](M6-acceptance.md)。
 
 ## M6-01 消费恢复
+
+按 Q54、Q58–60、Q75–77、Q85–87 区分未调用业务、确认回滚与结果待核实。
 
 - 复现基线的两处失败。Core 的 FailedBeginReleasesOnlyThisClaim 读到残留记录，NonTransactionalFailureAfterEffectMustBeVerified 收到可重试分类。
 - 修复 Consumption.cs 的业务入口及回滚判断，保留原重载，按订阅设置两种期限。Recovery.cs、DatabaseIdempotency.cs 和 RedisStores.cs 新增可选的快照核实能力。CapConsumer.cs 隔离失败通知。EfUnitOfWork 已有结果回调与提交未知处理，沿用原事务边界。详见 [消费恢复步骤](messaging.md)。
@@ -50,3 +61,9 @@
 - IdempotencyBehavior / UnitOfWorkBehavior 记录真实结束结果，非事务失败及提交后外层行为失败保留 Redis 占位。DataAccess 按本次保存和映射类型复用写规则。OperationContext 拒绝重复租户配置。Publishing 缓存不可变契约。新增依赖边界和中文注释检查。候选脚本扩大源码状态检查范围。
 - 首轮抽取测试连接配置产生 CS0029 和 CS1061，统一为字符串后 Release 构建无警告无错误。with-database.sh postgres 32/32，with-redis.sh 7/7，新增失败重投场景执行次数均为一。自审确认未缓存授权闭包，仍检查每条记录的原值和新值。提交未知不能靠时间单独决定恢复。
 - bash v2/eng/verify.sh 常规 45 通过，35 项分环境。架构 12、Core 23、数据库离线 6、消息离线 2、Web 2。M6-07 源码整改完成，进入最终组合验收。
+
+## 最终验收与交付
+
+- c9fdef8 的候选脚本九步退出码均为 0，源码状态为空。按名称核对原有 58 个用例，新增 22 个。三库各 32 项，Redis 7 项，CAP 4 项。常规与各分组累计 152 次通过，按名称去重为 80 项。核对全部九个候选包哈希。
+- 按 performance.md 顺序运行默认与遥测基准。另以 git archive 32ee80a v2 导出历史代码并在独立目录编译，使用同一基准连续复跑原版和本版。四轮分别核对流水 460 条、消息 230 条。详见[性能记录](performance.md)。
+- 仅保留本地提交及评审包。历史 ADR、M5 原始结果和 1.x 未修改。存量表升级、集群故障切换、生产负载与人大金仓专项留待独立复验。
