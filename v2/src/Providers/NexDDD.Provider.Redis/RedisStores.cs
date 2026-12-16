@@ -17,8 +17,9 @@ internal sealed class RedisExecutions(IConnectionMultiplexer redis, TimeProvider
     private const string Claim = """
         if redis.call('exists',KEYS[1]) == 1 then
             local state = redis.call('hmget',KEYS[1],'fingerprint','until','done')
-            if state[1] ~= ARGV[2] then return 'Conflict' end
-            if tonumber(state[2]) > tonumber(ARGV[4]) then
+            local active = tonumber(state[2]) > tonumber(ARGV[4])
+            if (state[3] == '0' or active) and state[1] ~= ARGV[2] then return 'Conflict' end
+            if active then
                 if state[3] == '1' then return 'Completed' end
                 return 'Processing'
             end

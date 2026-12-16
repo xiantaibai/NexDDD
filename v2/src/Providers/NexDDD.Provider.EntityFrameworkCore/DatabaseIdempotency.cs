@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.DependencyInjection;
 using NexDDD.Idempotency;
 using NexDDD.UnitOfWork;
@@ -35,9 +36,10 @@ internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactor
                     throw;
             }
         }
-        if (current.Fingerprint != claim.Fingerprint)
+        var expired = current.Until <= clock.GetUtcNow();
+        if ((!current.Completed || !expired) && current.Fingerprint != claim.Fingerprint)
             return ClaimStatus.Conflict;
-        if (current.Until > clock.GetUtcNow())
+        if (!expired)
             return current.Completed ? ClaimStatus.Completed : ClaimStatus.Processing;
         if (!current.Completed && !allowTakeover)
             return ClaimStatus.Uncertain;
@@ -45,6 +47,7 @@ internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactor
         var changed = await records.Where(x => x.Key == claim.Key && x.Owner == current.Owner &&
                 x.Completed == current.Completed && x.Until == current.Until)
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.Owner, claim.Owner)
+                .SetProperty(x => x.Fingerprint, claim.Fingerprint)
                 .SetProperty(x => x.Until, claim.Until)
                 .SetProperty(x => x.Completed, false), ct);
         return changed == 1 ? ClaimStatus.Acquired : ClaimStatus.Processing;
@@ -102,9 +105,12 @@ internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactor
 /// <summary>在指定业务上下文中显式启用数据库幂等记录和事务支持。</summary>
 public static class DatabaseIdempotencyExtensions
 {
-    public static INexDddBuilder AddDatabaseIdempotency(this INexDddBuilder builder, string? name = null) =>
-        builder.AddIdempotency().RequireProvider<IUnitOfWorkManager>()
+    public static INexDddBuilder AddDatabaseIdempotency(this INexDddBuilder builder, string? name = null)
+    {
+        builder.Services.TryAddScoped<IDatabaseIdempotencyCleanup, DatabaseIdempotencyCleanup>();
+        return builder.AddIdempotency().RequireProvider<IUnitOfWorkManager>()
             .AddProvider<IIdempotencyStore, DatabaseIdempotency>(name);
+    }
 
     public static ModelBuilder ConfigureDatabaseIdempotency(this ModelBuilder model)
     {

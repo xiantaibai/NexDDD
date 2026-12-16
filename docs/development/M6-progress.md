@@ -12,3 +12,9 @@
 - 自审重点为旧执行者、未决提交、同组重投和不同组独立。超时不授权接管。运维必须确认原进程停止且业务证据明确。原数据库需评审 NexExecutions.Until 的精度迁移。
 - MySQL 首轮 24/25，毫秒被取整。单设精度后 23/25，T05 也无法匹配原值。改为显式 UTC 转换并保留微秒，定向两例和整套重跑均通过。原始断言未放宽。
 - bash eng/verify.sh 常规 34 通过，28 项分环境。with-database.sh 三库各 25 通过，with-redis.sh 4 通过，with-messaging.sh 3 通过，Basic.Database 与 Trading 隔离样例通过。Release 编译无警告。M6-01 完成。
+
+## M6-02 统一幂等行为
+
+- M6-01 提交 6de0891。M6-02 在 Contracts.cs、DatabaseIdempotency.cs、RedisStores.cs 区分处理中与已到期的完成记录。数据库以条件更新同时写入所有者、指纹和期限。DatabaseIdempotencyCleanup.cs 提供显式分批清理。
+- Posting.cs 复用唯一流水投影核对回执。原索引保留，改变账户、借贷或金额均拒绝。自审覆盖无指纹重新领取、并发接管、迟到完成与释放、清理状态二次过滤。Redis 丢失数据仍需核对业务库，详见[数据库指南](database-matrix.md)。
+- bash eng/verify.sh 常规 34 通过，32 项分环境。with-database.sh 三库各 28 通过，with-redis.sh 5 通过。StoreContract 和 ExpiryTests 均通过。M6-02 完成。

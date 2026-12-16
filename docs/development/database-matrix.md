@@ -102,3 +102,11 @@ WHERE [a].[Id] IN (@accounts1, @accounts2) AND [a].[Version] = CAST(3 AS bigint)
 ```
 
 原断言仅查找字符串 ` + 1`，在上述语句上失败，同时可能把加 10 当成加 1。BulkTests 与 IsolationTests 现共用 VersionSql，核对目标列、右侧原列及确切的增量。保留数据库中的实际版本、行数、租户谓词与回滚断言。三种驱动的实库测试均已通过。
+
+## M6 幂等契约与资金回执
+
+- 每次 Claim 使用新的随机执行者。未到期且相同指纹时返回 Processing 或 Completed，指纹不同为 Conflict。Processing 即使超时仍校验指纹，默认 Uncertain。仅明确允许、能够阻止旧执行者提交的业务才可接管。资金业务和消费默认不接管。
+- 已完成的 Until 小于等于当前时间后，无须等待物理清理。任意新指纹均可参与重新领取。数据库条件更新和 Redis 单次 Lua 操作同时写入所有者、指纹、期限、处理中状态。迟到完成被拒，迟到释放没有效果。UTC 时钟应保持同步，Redis 的比较粒度为毫秒。
+- 数据库在独立上下文登记占位，提交时在业务事务内更新完成状态。Redis 完成标记与业务数据库之间存在故障窗口，须有独立凭证核对。不可用 Redis 代替交易流水唯一约束。
+- AddDatabaseIdempotency 同时登记 IDatabaseIdempotencyCleanup。由宿主按库显式调度，每次在已授权数据源作用域调用 `await sp.GetRequiredService<IDatabaseIdempotencyCleanup>().DeleteExpiredAsync(200, ct)`。范围 1–1000，默认 200。按过期时间及键选择，再按键、状态与截止时间删除。并发时实际删除数可少于选中数。按积压量、锁等待和业务低峰调整周期，限制每轮批次。共库中技术键是不可逆摘要，此任务覆盖该物理库的所有分区，授权给库级维护任务。禁止把它开放给普通租户。超时 Processing 只走[核实恢复](messaging.md)。
+- Trading 使用 Scope、Channel、Merchant、PaymentNo 唯一索引。技术记录过期或清理后先投影同笔流水，核对账户、金额、借贷方向，返回交易当时余额。参数变化拒绝。业务流水保留周期须满足资金对账和支付重试要求。唯一索引同时应对读后并发写的竞争，冲突方须回滚后再读。

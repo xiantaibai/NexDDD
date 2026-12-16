@@ -32,6 +32,15 @@ public sealed class RedisFactAttribute : FactAttribute
 public sealed class RedisTests(ITestOutputHelper output)
 {
     [RedisFact]
+    public async Task StoreContract()
+    {
+        await using var redis = await Connect();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConnectionMultiplexer>(redis);
+        await NexDDD.Tests.Contracts.StoreContract.Run(services.AddNexDDD().AddRedisIdempotency());
+    }
+
+    [RedisFact]
     public async Task ConsumptionRecovery()
     {
         await using var redis = await Connect();

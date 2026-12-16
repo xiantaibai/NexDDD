@@ -30,8 +30,16 @@ public sealed class PaymentPolicy : IIdempotencyPolicy<PostPayment>
 public sealed class PostingHandler(IRepository<Account, long> accounts, TimeProvider clock, IOperationScope? scope = null)
     : ICommandHandler<PostPayment, Receipt>
 {
+    private readonly IReadRepository<Ledger, Guid>? _ledger;
+
+    public PostingHandler(IRepository<Account, long> accounts, TimeProvider clock,
+        IReadRepository<Ledger, Guid> ledger, IOperationScope? scope = null) : this(accounts, clock, scope)
+        => _ledger = ledger;
+
     public async Task<Receipt> HandleAsync(PostPayment command, CancellationToken ct)
     {
+        if (_ledger != null && await ReadReceipt.FindAsync(_ledger, scope, command, ct) is { } original)
+            return original;
         var account = await accounts.GetAsync(command.AccountId, ct);
         account.Post(scope?.Key ?? "single", command.Channel, command.Merchant, command.PaymentNo, command.Amount,
             command.Debit, clock.GetUtcNow());
@@ -52,12 +60,20 @@ public sealed class LedgerWriter(IRepository<Ledger, Guid> ledger, IIdGenerator<
 public sealed class ReadReceipt(IReadRepository<Ledger, Guid> ledger, IOperationScope? scope = null)
     : ICompletedResult<PostPayment, Receipt>
 {
-    public async Task<Receipt> ReadAsync(PostPayment command, CancellationToken ct)
+    public async Task<Receipt> ReadAsync(PostPayment command, CancellationToken ct) =>
+        await FindAsync(ledger, scope, command, ct) ?? throw new IdempotencyException(ClaimStatus.Uncertain);
+
+    internal static async Task<Receipt?> FindAsync(IReadRepository<Ledger, Guid> rows, IOperationScope? scope,
+        PostPayment command, CancellationToken ct)
     {
         var key = scope?.Key ?? "single";
-        var receipts = await ledger.ListAsync(x => x.Scope == key && x.Channel == command.Channel &&
-            x.Merchant == command.Merchant && x.PaymentNo == command.PaymentNo && x.AccountId == command.AccountId &&
-            x.Debit == command.Debit && x.Amount == command.Amount, x => new Receipt(x.PaymentNo, x.Balance), ct);
-        return receipts.Count == 1 ? receipts[0] : throw new IdempotencyException(ClaimStatus.Uncertain);
+        var receipts = await rows.ListAsync(x => x.Scope == key && x.Channel == command.Channel &&
+            x.Merchant == command.Merchant && x.PaymentNo == command.PaymentNo,
+            x => new { x.AccountId, x.Amount, x.Debit, x.PaymentNo, x.Balance }, ct);
+        if (receipts.Count == 0) return null;
+        var row = receipts.Single();
+        if (row.AccountId != command.AccountId || row.Debit != command.Debit || row.Amount != command.Amount)
+            throw new IdempotencyException(ClaimStatus.Conflict);
+        return new Receipt(row.PaymentNo, row.Balance);
     }
 }

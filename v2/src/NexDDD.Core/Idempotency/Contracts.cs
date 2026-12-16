@@ -52,9 +52,12 @@ public enum ClaimStatus { Acquired, Processing, Completed, Conflict, Uncertain, 
 public interface IIdempotencyStore
 {
     bool Transactional { get; }
+    /// <summary>每次尝试使用新所有者。处理中始终校验指纹，超时须明确授权接管。已完成到期后按新请求原子替换。</summary>
     Task<ClaimStatus> ClaimAsync(ExecutionRecord claim, bool allowTakeover, CancellationToken ct);
     Task<ExecutionRecord?> InspectAsync(string key, CancellationToken ct);
+    /// <summary>仅当前处理中所有者可完成，丢失资格必须拒绝写入。事务型实现还须否决业务提交。</summary>
     Task CompleteAsync(ExecutionRecord claim, DateTimeOffset until, CancellationToken ct);
+    /// <summary>仅释放仍在处理且属于该执行者的占位。调用方须先确认没有业务效果。</summary>
     Task ReleaseAsync(ExecutionRecord claim, CancellationToken ct);
 }
 
