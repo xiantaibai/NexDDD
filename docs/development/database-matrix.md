@@ -48,25 +48,34 @@ bash eng/with-database.sh postgres dotnet run -c Release --no-build --project sa
 
 - TradingTests.T01AndT02 验证并发重复、原回执和金额冲突。
 - T03 校验双写冲突、重读后重算和两条流水。另有重复扣费、余额不足、同一余额并发扣费的反向用例。
-- T04 和 UnitOfWorkTests 验证内部失败、提前保存与仅回滚语义。完整 T04 还需关键审计和消息组合。
+- T04 和 UnitOfWorkTests 验证内部失败、提前保存与仅回滚语义。完整 T04 另由 PostgreSQL 与 CAP 组合复验。
 - T05 验证部分写入后的超时接管、旧执行者提交失败且不能释放新占位。
 - T06 分别模拟确认丢失后证据可用与不可用。二次调用通过业务明细恢复原回执。
 
 ## M2-05 集合写入
 
-BulkTests 在 PostgreSQL 17.12 和 MySQL 8.4.13 分别实测。两库执行 3 个去重后 ID 只命中 2 个时均整批回滚。成功传入 2、1、1 更新 2 行，旧版本条件更新 0 行，按条件删除 1 行。普通聚合 4 的领域事件单独保留。目标已跟踪、独立批量操作有待保存变更时均拒绝。
+BulkTests 在 PostgreSQL 17.12、SQL Server 2022 Developer 16.00.4335 和 MySQL 8.4.13 分别实测。三库执行 3 个去重后 ID 只命中 2 个时均整批回滚。成功传入 2、1、1 更新 2 行，旧版本条件更新 0 行，按条件删除 1 行。普通聚合 4 的领域事件单独保留。目标已跟踪、独立批量操作有待保存变更时均拒绝。
 
-两种数据库实际生成的语句片段如下，列值及 ID 参数未展开。
+以下为三库实际生成的语句片段。省略部分审计字段，参数值未展开。
 
 ```sql
 UPDATE "Stock" AS s SET "Quantity" = @p, "Version" = s."Version" + 1 WHERE s."Id" = ANY (@keys)
+UPDATE [s] SET [s].[Quantity] = @p, [s].[Version] = [s].[Version] + CAST(1 AS bigint) FROM [Stock] AS [s] WHERE [s].[Id] IN (@keys1, @keys2, @keys3)
 UPDATE `Stock` AS `s` SET `Quantity` = @p, `Version` = `s`.`Version` + 1 WHERE `s`.`Id` IN (@keys1, @keys2, @keys3)
 ```
 
+## SQL Server 真实执行与事务可见性
+
+2026-12-16 首次执行 24 项，23 项通过，UnitOfWorkTests 在独立读连接上等待写事务释放锁，约 30 秒后发生命令超时。测试按顺序先等读取再提交，导致写入一方无法及时释放锁。复核后只修改观察语句及其断言，保持业务实现和数据库隔离配置不变。
+
+复跑使用独立作用域，先确认订单 5 不存在。命令提前保存后，写事务内能够读取订单。SQL Server 的观察语句使用 `WITH (READCOMMITTEDLOCK, NOWAIT)`，明确要求收到错误 1222。普通命令超时或其他异常均不能通过。PostgreSQL 和 MySQL 的独立作用域此时仍看不到新行。最终提交后，原观察作用域和新作用域均须读到订单。未完成就释放的订单 6 必须不存在。
+
+修复后 SQL Server 套件 24 项通过，0 跳过。21 项连接真实数据库，3 项仅核对驱动翻译。QueryTests 捕获 `ORDER BY [e].[Amount], [e].[Id] OFFSET @p ROWS FETCH NEXT @p1 ROWS ONLY`，分段无总量查询。T08 的写入条件同时包含 TenantId、Department、IsDeleted 和 Version，越界整批回滚，条件更新仅命中 98 行。
+
 ## 候选复验补充
 
-- 新增 CommitDisconnectTests，在本机临时端口透传隔离测试连接。业务提交前用 EF 回调标记，下一个数据库响应到达后断开连接，不把该响应交给驱动。关闭连接池，用未经中转的独立连接复查。PostgreSQL 与 MySQL 在可读取明细时返回 300，临时禁用回执读取时返回 Uncertain。两种情况重放均只保留一笔流水，余额 300、版本 2。保留原先的提交后异常注入用例。
-- SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件及集合更新。三项均通过。还未验证 SQL Server 的实际执行或事务行为。
+- 新增 CommitDisconnectTests，在本机临时端口透传隔离测试连接。业务提交前用 EF 回调标记，下一个数据库响应到达后断开连接，不把该响应交给驱动。关闭连接池，用未经中转的独立连接复查。三个目标数据库在可读取明细时均返回 300，临时禁用回执读取时返回 Uncertain。两种情况重放均只保留一笔流水，余额 300、版本 2。保留原先的提交后异常注入用例。
+- SqlServerTranslationTests 仅在内存中使用正式驱动生成 DDL 和 SQL，验证业务标识、交易唯一索引、金额精度、版本并发标记、幂等表、审计表、分页和执行者条件及集合更新。三项均通过，单独统计。实际执行与事务行为见上方实库结果。
 - 隔离 SQL Server 脚本在并行测试前准备共用库。确认许可后在 v2 运行 `bash eng/with-database.sh sqlserver`，记录实际服务版本、建表与回滚、受影响行数、隔离及故障恢复结果。未确认许可时该脚本在创建容器前退出，状态为 2。
 
 ## Q66 显式并发重试
@@ -92,4 +101,4 @@ FROM [Account] AS [a]
 WHERE [a].[Id] IN (@accounts1, @accounts2) AND [a].[Version] = CAST(3 AS bigint)
 ```
 
-原断言仅查找字符串 ` + 1`，在上述语句上失败，同时可能把加 10 当成加 1。BulkTests 与 IsolationTests 现共用 VersionSql，核对目标列、右侧原列及确切的增量。保留数据库中的实际版本、行数、租户谓词与回滚断言。SQL Server 的实库结果仍待验证。
+原断言仅查找字符串 ` + 1`，在上述语句上失败，同时可能把加 10 当成加 1。BulkTests 与 IsolationTests 现共用 VersionSql，核对目标列、右侧原列及确切的增量。保留数据库中的实际版本、行数、租户谓词与回滚断言。三种驱动的实库测试均已通过。

@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
@@ -46,14 +47,31 @@ public sealed class UnitOfWorkTests
 
         var manager = sp.GetRequiredService<IUnitOfWorkManager>();
         Assert.Null(manager.Current);
+        await using var observer = host.CreateAsyncScope();
+        var reader = observer.ServiceProvider.GetRequiredService<Orders>();
+        var probe = reader.Set<Order>().AsNoTracking();
+        if (reader.Database.IsSqlServer())
+        {
+            // 只约束这条观察语句，未提交行上的写锁须立即拒绝读取，不改变数据库隔离配置。
+            probe = reader.Set<Order>().FromSqlRaw(
+                "SELECT [Id] FROM [WorkOrders] WITH (READCOMMITTEDLOCK, NOWAIT)").AsNoTracking();
+        }
+        Assert.False(await probe.AnyAsync(row => row.Id == 5));
         await using (var unit = await manager.BeginAsync())
         {
             Assert.False(manager.Current is IUnitOfWork);
             await Assert.ThrowsAsync<InvalidOperationException>(async () => await manager.BeginAsync());
             await dispatcher.SendAsync(new Place(5));
-            Assert.False(await Exists(5));
+            if (reader.Database.IsSqlServer())
+            {
+                var locked = await Assert.ThrowsAsync<SqlException>(() => probe.AnyAsync(row => row.Id == 5));
+                Assert.Equal(1222, locked.Number);
+            }
+            else
+                Assert.False(await probe.AnyAsync(row => row.Id == 5));
             await unit.CompleteAsync();
         }
+        Assert.True(await probe.AnyAsync(row => row.Id == 5));
         Assert.True(await Exists(5));
         await using (await manager.BeginAsync())
             await dispatcher.SendAsync(new Place(6));
