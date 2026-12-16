@@ -21,6 +21,8 @@ def handoff(run):
         raise ValueError("验收不完整或源码版本不一致")
     if (expected != set(summary["checksums"]) or summary["checksums"] != evidence["sha256"]
             or {p.name for p in packages.iterdir()} != expected | {"packages.json", "SHA256SUMS"}
+            or (packages / "SHA256SUMS").read_text().splitlines() != [
+                f"{summary['checksums'][file]}  {file}" for file in sorted(expected)]
             or any(digest(packages / file) != summary["checksums"][file] for file in expected)):
         raise ValueError("候选包内容不匹配")
     stage(packages, root / "artifacts/candidate" / version)

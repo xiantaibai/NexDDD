@@ -14,6 +14,7 @@ public sealed class ProviderBoundaryTests
     [InlineData("Cap", true, false, false)]
     [InlineData("EntityFrameworkCore", false, true, false)]
     [InlineData("Redis", false, false, true)]
+    [InlineData("Snowflake", false, false, false)]
     [InlineData("Cap.PostgreSql", true, true, false)]
     public void ComponentDependenciesAreIsolated(string provider, bool cap, bool ef, bool redis)
     {

@@ -130,6 +130,7 @@ def verify(work, output):
         print("隔离消费通过", project.stem, messaging or "", flush=True)
 
     check(sample(work, "Company.NexDDD.Ids"), company=True)
+    check(sample(work, "NexDDD.Samples.MeterIds"))
     for name in ["NexDDD.Samples.Basic", "NexDDD.Samples.Basic.Database", "NexDDD.Samples.Trading"]:
         check(sample(work, name), database=name != "NexDDD.Samples.Basic")
     # 仅在临时源打包示例的业务程序集，两个消息进程都通过包引用该程序集。
@@ -170,7 +171,7 @@ def verify(work, output):
         evidence["upgrade"][project.parent.name] = selection
         expected = "WaterWorks" if project.stem == "Upgrade" else project.parent.name
         require(selection == evidence["clean"][expected], "新旧缓存的解析图不一致")
-        if project.stem in {"Combined", "Upgrade", "NexDDD.Samples.Basic"}:
+        if project.stem in {"Combined", "Upgrade", "NexDDD.Samples.Basic", "NexDDD.Samples.MeterIds"}:
             invoke("build", project, "--no-incremental", "--no-restore", "-c", "Release")
             invoke("run", "--project", project, "--no-build", "-c", "Release")
     (target / "SHA256SUMS").write_text("".join(f"{value}  {key}\n" for key, value in evidence["sha256"].items()))

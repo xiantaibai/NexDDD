@@ -6,6 +6,7 @@
     <Project Path="benchmarks/NexDDD.Benchmarks/NexDDD.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Providers/NexDDD.Provider.Snowflake/NexDDD.Provider.Snowflake.csproj" />
     <Project Path="src/NexDDD.Observability/NexDDD.Observability.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.Cap/NexDDD.Provider.Cap.csproj" />
     <Project Path="src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" />
@@ -16,6 +17,7 @@
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/NexDDD.Samples.MeterIds/NexDDD.Samples.MeterIds.csproj" />
     <Project Path="samples/NexDDD.Samples.Trading.Messaging/NexDDD.Samples.Trading.Messaging.csproj" />
     <Project Path="samples/NexDDD.Samples.Trading.Api/NexDDD.Samples.Trading.Api.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic.Api/NexDDD.Samples.Basic.Api.csproj" />
@@ -25,6 +27,7 @@
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NexDDD.Snowflake.Tests/NexDDD.Snowflake.Tests.csproj" />
     <Project Path="tests/NexDDD.Pilot/NexDDD.Pilot.csproj" />
     <Project Path="tests/NexDDD.Migration/NexDDD.Migration.csproj" />
     <Project Path="tests/NexDDD.Messaging.Tests/NexDDD.Messaging.Tests.csproj" />

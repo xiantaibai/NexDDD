@@ -7,3 +7,4 @@ NexDDD.Provider.Redis
 NexDDD.Provider.Cap
 NexDDD.Provider.Cap.PostgreSql
 NexDDD.Templates
+NexDDD.Provider.Snowflake

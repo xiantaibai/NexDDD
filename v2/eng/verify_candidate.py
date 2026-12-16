@@ -69,7 +69,7 @@ print("本轮结果目录", output, flush=True)
 run("matrix", sys.executable, "eng/verify_matrix.py")
 run("base", "bash", "eng/verify.sh")
 base = inspect("base")
-for project in ["Architecture", "Core", "Web", "Redis", "Database", "Messaging"]:
+for project in ["Architecture", "Core", "Web", "Snowflake", "Redis", "Database", "Messaging"]:
     if not any(name.startswith(f"NexDDD.{project}.Tests.") for name in base):
         raise SystemExit(f"常规套件缺少 {project}")
 for test, result in base.items():
