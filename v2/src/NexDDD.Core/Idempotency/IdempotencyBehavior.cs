@@ -122,7 +122,7 @@ internal sealed class PendingClaim : IUnitOfWorkParticipant
     }
 }
 
-/// <summary>注册幂等能力，要求在工作单元之前启用该管线。</summary>
+/// <summary>注册幂等能力，迟于工作单元配置时仍在事务外获取占位。</summary>
 public static class IdempotencyExtensions
 {
     public static INexDddBuilder AddIdempotency(this INexDddBuilder builder)
@@ -130,17 +130,15 @@ public static class IdempotencyExtensions
         var services = builder.Services;
         if (services.Any(s => s.ServiceType == typeof(PendingClaim)))
             return builder;
-        if (services.Any(s => s.ServiceType == typeof(UnitOfWorkBehavior<,>)))
-            throw new InvalidOperationException("幂等行为必须在工作单元之前注册。");
         services.AddScoped<PendingClaim>();
         services.AddScoped<IUnitOfWorkParticipant>(sp => sp.GetRequiredService<PendingClaim>());
-        return builder.AddCommandBehavior(typeof(IdempotencyBehavior<,>));
+        return builder.AddProtection(typeof(IdempotencyBehavior<,>), beforeLock: true);
     }
 
     public static INexDddBuilder AddIdempotencyPolicy<T, TPolicy>(this INexDddBuilder builder)
         where TPolicy : class, IIdempotencyPolicy<T>
     {
-        builder.AddIdempotency();
+        builder.AddIdempotency().RequireAnyProvider<IIdempotencyStore>("AddDatabaseIdempotency 或 AddRedisIdempotency");
         return builder.AddProvider<IIdempotencyPolicy<T>, TPolicy>();
     }
 }

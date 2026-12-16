@@ -10,6 +10,7 @@ using NexDDD.Samples.Trading.Domain;
 using NexDDD.Samples.Trading.Infrastructure;
 using NexDDD.Samples.Trading.Messaging;
 
+#if !PUBLISHER_ONLY
 if (args.Contains("--groups"))
 {
     using var consumers = ConsumerHost.Create();
@@ -33,6 +34,8 @@ if (args.Contains("--groups"))
     await consumers.StopAsync();
     return;
 }
+
+#endif
 
 var interrupt = args.Contains("--interrupt-after-commit");
 using var host = MessagingHost.Create(interrupt: interrupt);

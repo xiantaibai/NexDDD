@@ -98,13 +98,11 @@ public static class LockExtensions
     public static INexDddBuilder AddCommandLock<T, TPolicy>(this INexDddBuilder builder)
         where TPolicy : class, ICommandLockPolicy<T>
     {
-        if (builder.Services.Any(d => d.ServiceType == typeof(UnitOfWorkBehavior<,>)))
-            throw new InvalidOperationException("命令锁应先于工作单元注册。");
         if (!builder.Services.Any(d => d.ServiceType == typeof(CommandLockState)))
         {
             builder.Services.AddScoped<CommandLockState>();
-            builder.AddCommandBehavior(typeof(CommandLockBehavior<,>));
+            builder.AddProtection(typeof(CommandLockBehavior<,>), beforeLock: false);
         }
-        return builder.AddProvider<ICommandLockPolicy<T>, TPolicy>();
+        return builder.RequireAnyProvider<IDistributedLock>("AddRedisLock 或自定义锁").AddProvider<ICommandLockPolicy<T>, TPolicy>();
     }
 }

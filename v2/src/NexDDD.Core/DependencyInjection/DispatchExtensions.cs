@@ -4,6 +4,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.Dispatching;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
+using NexDDD.Locking;
+using NexDDD.Validation;
+using NexDDD.Idempotency;
+using NexDDD.UnitOfWork;
 
 namespace NexDDD.DependencyInjection;
 
@@ -98,6 +102,38 @@ public static class DispatchExtensions
 
     public static INexDddBuilder AddQueryBehavior(this INexDddBuilder builder, Type type) =>
         builder.Behavior(type, false);
+
+    // 只为原先被拒绝的迟注册路径补入保护行为，已登记的业务行为始终保持相对顺序。
+    internal static INexDddBuilder AddProtection(this INexDddBuilder builder, Type type, bool beforeLock)
+    {
+        var services = builder.Services;
+        if (!services.Any(d => !d.IsKeyedService && d.ImplementationInstance is BehaviorRegistration item &&
+            item.Implementation == typeof(UnitOfWorkBehavior<,>)))
+            return builder.AddCommandBehavior(type);
+        services.TryAddScoped(type);
+        var boundary = services.First(d => !d.IsKeyedService && d.ImplementationInstance is BehaviorRegistration step &&
+            (step.Implementation == typeof(UnitOfWorkBehavior<,>) ||
+             beforeLock && step.Implementation == typeof(CommandLockBehavior<,>)));
+        services.Insert(services.IndexOf(boundary), ServiceDescriptor.Singleton(new BehaviorRegistration(type, true)));
+        return builder;
+    }
+
+    internal static void ValidatePipeline(IServiceProvider provider)
+    {
+        Type[] standard = [typeof(ValidationBehavior<,>), typeof(IdempotencyBehavior<,>),
+            typeof(CommandLockBehavior<,>), typeof(UnitOfWorkBehavior<,>)];
+        var last = -1;
+        foreach (var step in provider.GetServices<BehaviorRegistration>())
+        {
+            if (step.Write == false) continue;
+            var index = Array.IndexOf(standard, step.Implementation);
+            if (index < 0) continue;
+            if (index <= last)
+                throw new InvalidOperationException($"命令管线 {step.Implementation.Name} 顺序错误或重复。请依次注册 " +
+                    "AddValidation、幂等、AddCommandLock、AddEntityFrameworkCore，避免重复添加标准行为。");
+            last = index;
+        }
+    }
 
     private static INexDddBuilder Behavior(this INexDddBuilder builder, Type type, bool? write)
     {

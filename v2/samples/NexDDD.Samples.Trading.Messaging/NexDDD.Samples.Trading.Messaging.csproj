@@ -3,10 +3,16 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />
+    <ProjectReference Condition="'$(PublisherOnly)' != 'true'" Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
     <ProjectReference Include="../../src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" />
     <PackageReference Include="DotNetCore.CAP.RabbitMQ" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(PublisherOnly)' == 'true'">
+    <DefineConstants>$(DefineConstants);PUBLISHER_ONLY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PublisherOnly)' == 'true'">
+    <Compile Remove="ConsumerHost.cs;Consumers.cs" />
   </ItemGroup>
 </Project>

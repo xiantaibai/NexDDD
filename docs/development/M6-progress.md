@@ -18,3 +18,9 @@
 - M6-01 提交 6de0891。M6-02 在 Contracts.cs、DatabaseIdempotency.cs、RedisStores.cs 区分处理中与已到期的完成记录。数据库以条件更新同时写入所有者、指纹和期限。DatabaseIdempotencyCleanup.cs 提供显式分批清理。
 - Posting.cs 复用唯一流水投影核对回执。原索引保留，改变账户、借贷或金额均拒绝。自审覆盖无指纹重新领取、并发接管、迟到完成与释放、清理状态二次过滤。Redis 丢失数据仍需核对业务库，详见[数据库指南](database-matrix.md)。
 - bash eng/verify.sh 常规 34 通过，32 项分环境。with-database.sh 三库各 28 通过，with-redis.sh 5 通过。StoreContract 和 ExpiryTests 均通过。M6-02 完成。
+
+## M6-03 Builder 与候选包示例
+
+- M6-02 提交 1793b81。DispatchExtensions、ProviderExtensions、IdempotencyBehavior、Locks、EntityFrameworkExtensions 支持 EF 先登记，校验标准顺序、默认依赖、名称和生命周期。Trading 和 ConsumerHost 使用新顺序。验证时不构建临时容器，不解析租户业务服务。
+- 自审确认 Q25 自定义行为相对顺序不变。缺少策略所需组件在启动失败。运行时选择的名称需额外 RequireProvider。示例与候选流程见[组合说明](candidate.md)。
+- bash eng/verify.sh 在增加启动顺序负例后 38 通过，32 项分环境。PostgreSQL 30/30（之后新增 1 个离线顺序检查）。python3 eng/verify_release.py 生成 9 个候选，五种组合和 Basic、Combined 均通过。M6-03 完成。

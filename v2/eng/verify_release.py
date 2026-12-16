@@ -60,8 +60,8 @@ def include_dependencies(feed):
                 shutil.copy(package, feed)
 
 
-def sample(work, name):
-    app = work / name
+def sample(work, name, publisher=False):
+    app = work / (name + ".Publisher" if publisher else name)
     shutil.copytree(root / "samples" / name, app, ignore=shutil.ignore_patterns("obj", "bin"))
     project, = app.glob("*.csproj")
     tree = ET.parse(project)
@@ -69,9 +69,10 @@ def sample(work, name):
                 ET.parse(root / "Directory.Packages.props").iter("PackageVersion")}
     for dependency in tree.iter("ProjectReference"):
         identity = Path(dependency.get("Include")).stem
-        require(identity in manifest or identity == "Company.NexDDD.Ids", f"未知示例引用 {identity}")
+        require(identity in manifest or identity in {"Company.NexDDD.Ids", "NexDDD.Samples.Trading"}, f"未知示例引用 {identity}")
         dependency.tag = "PackageReference"
-        dependency.attrib = {"Include": identity, "Version": f"[{version}]"}
+        dependency.set("Include", identity)
+        dependency.set("Version", f"[{version}]")
     for item in tree.iter("PackageReference"):
         if "Version" not in item.attrib:
             item.set("Version", versions[item.get("Include")])
@@ -79,6 +80,10 @@ def sample(work, name):
     for key, value in {"TargetFramework": "net10.0", "ImplicitUsings": "enable", "Nullable": "enable",
                        "Version": version}.items():
         ET.SubElement(properties, key).text = value
+    if publisher:
+        flags = ET.Element("PropertyGroup")
+        ET.SubElement(flags, "PublisherOnly").text = "true"
+        tree.getroot().insert(0, flags)
     tree.write(project, encoding="utf-8")
     return project
 
@@ -97,7 +102,7 @@ def verify(work):
     def invoke(*args):
         run("dotnet", *args, cwd=work, env=env)
 
-    def check(project, database=False, company=False):
+    def check(project, database=False, company=False, messaging=None):
         require("ProjectReference" not in project.read_text(), "消费端存在项目引用")
         invoke("restore", project, "--configfile", work / "NuGet.config", "-m:1")
         assets = json.loads((project.parent / "obj/project.assets.json").read_text())
@@ -109,14 +114,27 @@ def verify(work):
             return
         invoke("build", project, "--no-restore", "-c", "Release", "-m:1")
         command = ["dotnet", "run", "--project", project, "--no-build", "-c", "Release"]
+        if messaging:
+            libs = {item.split("/")[0] for item in assets["libraries"]}
+            require({"NexDDD.Provider.Cap", "NexDDD.Provider.Cap.PostgreSql",
+                     "NexDDD.Provider.EntityFrameworkCore"} <= libs, "缺少消息组合依赖")
+            require(("NexDDD.Provider.Redis" in libs) == (messaging == "groups"), "Redis 依赖边界错误")
+            if messaging == "groups":
+                command = ["bash", root / "eng/with-redis.sh", *command, "--", "--groups"]
+            command = ["bash", root / "eng/with-messaging.sh", *command]
         if database:
             command = ["bash", root / "eng/with-database.sh", "postgres", *command]
         run(*command, cwd=work, env=env)
-        print("隔离消费通过", project.stem, flush=True)
+        print("隔离消费通过", project.stem, messaging or "", flush=True)
 
     check(sample(work, "Company.NexDDD.Ids"), company=True)
     for name in ["NexDDD.Samples.Basic", "NexDDD.Samples.Basic.Database", "NexDDD.Samples.Trading"]:
         check(sample(work, name), database=name != "NexDDD.Samples.Basic")
+    # 仅在临时源打包示例的业务程序集，两个消息进程都通过包引用该程序集。
+    trading = work / "NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj"
+    invoke("pack", trading, "--no-build", "-c", "Release", "-o", feed)
+    check(sample(work, "NexDDD.Samples.Trading.Messaging", publisher=True), messaging="publisher")
+    check(sample(work, "NexDDD.Samples.Trading.Messaging"), messaging="groups")
     invoke("new", "install", target / f"NexDDD.Templates.{version}.nupkg")
     invoke("new", "nexddd", "-n", "WaterWorks", "-o", "WaterWorks")
     check(work / "WaterWorks/WaterWorks.csproj")

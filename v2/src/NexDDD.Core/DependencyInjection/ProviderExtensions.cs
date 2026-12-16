@@ -15,8 +15,12 @@ public static class ProviderExtensions
         string? name = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TContract : class where TImplementation : class, TContract
     {
-        if (name is not null)
-            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name != null && string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("命名实现需要非空名称。", nameof(name));
+        if (!Enum.IsDefined(lifetime))
+            throw new ArgumentOutOfRangeException(nameof(lifetime), "请使用 Singleton、Scoped 或 Transient 生命周期。");
+        if (typeof(TImplementation).IsAbstract)
+            throw new InvalidOperationException($"请为 {typeof(TContract)} 注册可实例化的实现类型。");
         if (builder.Services.Any(s => s.ServiceType == typeof(TContract) && Equals(s.ServiceKey, name)))
             throw new InvalidOperationException($"重复注册 {typeof(TContract)}，名称为 {name ?? "默认"}。");
 
@@ -27,7 +31,27 @@ public static class ProviderExtensions
     }
 
     public static T GetProvider<T>(this IServiceProvider services, string? name = null) where T : class =>
-        name is null ? services.GetRequiredService<T>() : services.GetRequiredKeyedService<T>(name);
+        (name is null ? services.GetService<T>() : services.GetKeyedService<T>(name)) ??
+        throw Missing<T>(name);
+
+    private static InvalidOperationException Missing<T>(string? name) =>
+        new($"缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
+
+    internal static INexDddBuilder RequireAnyProvider<T>(this INexDddBuilder builder, string registration)
+    {
+        builder.Services.AddSingleton<INexDddConfigurationCheck>(new Capability<T>(builder.Services, registration));
+        return builder;
+    }
+
+    /// <summary>策略允许按请求选择命名实现，启动阶段只要求存在至少一个候选。</summary>
+    private sealed class Capability<T>(IServiceCollection services, string registration) : INexDddConfigurationCheck
+    {
+        public void Validate()
+        {
+            if (!services.Any(s => s.ServiceType == typeof(T)))
+                throw new InvalidOperationException($"缺少 {typeof(T)}，请先配置 {registration}。");
+        }
+    }
 
     public static INexDddBuilder RequireProvider<T>(this INexDddBuilder builder, string? name = null) where T : class
     {
@@ -38,6 +62,7 @@ public static class ProviderExtensions
     public static void ValidateNexDDD(this IServiceProvider services)
     {
         using var scope = services.CreateScope();
+        DispatchExtensions.ValidatePipeline(scope.ServiceProvider);
         foreach (var check in scope.ServiceProvider.GetServices<INexDddConfigurationCheck>())
             check.Validate();
     }
@@ -50,7 +75,7 @@ public static class ProviderExtensions
             var catalog = services.GetRequiredService<IServiceProviderIsKeyedService>();
             var configured = name is null ? catalog.IsService(typeof(T)) : catalog.IsKeyedService(typeof(T), name);
             if (!configured)
-                throw new InvalidOperationException($"缺少 {typeof(T)} 的 {name ?? "默认"} 实现。");
+                throw Missing<T>(name);
         }
     }
 }

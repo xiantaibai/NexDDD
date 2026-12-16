@@ -32,6 +32,20 @@ public sealed class ProviderTests
     }
 
     [Fact]
+    public void RejectInvalidLifetimeAndExplainMissingNames()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddNexDDD();
+        Assert.Throws<ArgumentOutOfRangeException>(() => builder.AddProvider<IIdGenerator<long>, Counter>(lifetime: (ServiceLifetime)99));
+        Assert.Throws<ArgumentException>(() => builder.AddProvider<IIdGenerator<long>, Counter>(" "));
+        builder.AddProvider<IIdGenerator<long>, Counter>();
+        using var host = services.BuildServiceProvider(true);
+        var error = Assert.Throws<InvalidOperationException>(() => host.GetProvider<IIdGenerator<long>>("region"));
+        Assert.Contains("region", error.Message);
+        Assert.Contains("AddProvider", error.Message);
+    }
+
+    [Fact]
     public void MissingRequirementDoesNotLeakAcrossHosts()
     {
         var first = new ServiceCollection();

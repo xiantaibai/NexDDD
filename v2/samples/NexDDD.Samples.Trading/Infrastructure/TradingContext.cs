@@ -35,7 +35,7 @@ public static class TradingExtensions
     {
         services.AddScoped<ICompletedResult<PostPayment, Receipt>, ReadReceipt>();
         return services.AddNexDDD().AddHandler<PostingHandler>().AddHandler<LedgerWriter>().AddValidation()
-            .AddDatabaseIdempotency().AddIdempotencyPolicy<PostPayment, PaymentPolicy>()
-            .AddEntityFrameworkCore<TradingContext>(configure);
+            .AddEntityFrameworkCore<TradingContext>(configure)
+            .AddDatabaseIdempotency().AddIdempotencyPolicy<PostPayment, PaymentPolicy>();
     }
 }

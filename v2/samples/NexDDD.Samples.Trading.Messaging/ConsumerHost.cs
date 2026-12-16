@@ -57,14 +57,14 @@ public static class ConsumerHost
         services.AddScoped<ICompletedResult<CreateInstruction, Guid>, ExistingInstruction>();
         services.AddNexDDD().AddMultiTenancy<Access>((tenant, source) =>
                 tenant.Id is 1 or 2 && source == "delivery" ? Connection : null)
-            .AddValidation().AddHandler<CreateHandler>().AddDatabaseIdempotency()
-            .AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
-            .AddRedisLock().AddCommandLock<CreateInstruction, InstructionPolicy>()
+            .AddValidation().AddHandler<CreateHandler>()
             .AddEntityFrameworkCore<ConsumerDb>((sp, o) =>
             {
                 o.UseNpgsql(sp.GetRequiredService<IConnectionStringResolver>().Resolve("delivery"));
                 if (fault != null) o.AddInterceptors(fault);
             })
+            .AddDatabaseIdempotency().AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
+            .AddCommandLock<CreateInstruction, InstructionPolicy>().AddRedisLock()
             .AddCapTransport()
             .AddConsumer<PaymentNotice, DeviceHandler>("device", deduplicate: true, protectCommands: true)
             .AddConsumer<PaymentNotice, ReportHandler>("report", deduplicate: true);

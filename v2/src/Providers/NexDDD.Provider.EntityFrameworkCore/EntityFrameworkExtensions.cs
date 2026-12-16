@@ -20,8 +20,9 @@ public static class EntityFrameworkExtensions
         Action<IServiceProvider, DbContextOptionsBuilder> configure) where TContext : DbContext
     {
         var services = builder.Services;
-        if (services.Any(d => d.ServiceType == typeof(EfSession)))
-            throw new InvalidOperationException("一个宿主仅允许登记一个默认写上下文。");
+        if (services.Any(d => !d.IsKeyedService && (d.ServiceType == typeof(EfSession) ||
+            d.ServiceType == typeof(IUnitOfWorkManager) || d.ServiceType == typeof(TContext) && d.Lifetime != ServiceLifetime.Scoped)))
+            throw new InvalidOperationException($"请仅注册一个默认工作单元，且 {typeof(TContext).Name} 必须使用 Scoped 生命周期。");
 
         services.AddDbContext<TContext>((sp, options) =>
         {
