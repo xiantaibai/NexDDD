@@ -37,6 +37,11 @@ if (args is ["review-child", var reviewId, var phase])
     await Review.Restart(Guid.Parse(reviewId), phase);
     return;
 }
+if (args is ["metrics" or "metrics-smoke", var target])
+{
+    await Profiles.Run(target, args[0] == "metrics-smoke");
+    return;
+}
 await Pilot.Run(args.SingleOrDefault());
 
 /// <summary>编排两租户合成交易、跨进程故障、人工核实、消息重投和模拟设备验收。</summary>

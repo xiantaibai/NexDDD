@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import hashlib
 from candidate_version import version
 from candidate_evidence import archived
+from verify_metrics import summarize
 from regression import regression, check_docs, baseline
 import json
 import os
@@ -121,6 +122,14 @@ if checks != summary["packages"]["sha256"]:
 summary["checksums"] = checks
 save()
 run("migration", "bash", "eng/rehearse-migration.sh")
+run("metrics", "bash", "eng/run-pilot.sh", "metrics", output / "metrics.json")
+try:
+    summary["metrics"] = summarize(output / "metrics.json")
+except (OSError, KeyError, ValueError) as error:
+    summary["pending"].append("计量证据异常 " + str(error))
+    save()
+    raise
+save()
 if summary["pending"]:
     print("未完成验收。", *summary["pending"], flush=True)
     sys.exit(2)

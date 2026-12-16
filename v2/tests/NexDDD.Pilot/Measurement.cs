@@ -3,18 +3,27 @@ internal static class Measurement
 {
     internal static async Task<object> Run(Payments payments, Observer observer)
     {
+        var noticeMs = new List<double>(120);
+        var meterVerifyMs = new List<double>(120);
         async Task Execute(string number)
         {
             await payments.Send(1, new PostPayment(1, "P", "M", number, 1));
+            var notice = Stopwatch.GetTimestamp();
             var message = await payments.Notice(number, 1);
+            noticeMs.Add(Stopwatch.GetElapsedTime(notice).TotalMilliseconds);
             await observer.Wait(message, "device", ConsumptionResult.Success);
             await observer.Wait(message, "report", ConsumptionResult.Success);
-            await Meter.Receive(message);
+            await Meter.Register(message);
+            var verify = Stopwatch.GetTimestamp();
+            Check(await Meter.Facts(message) == (1L, 1L), "模拟端核对");
+            meterVerifyMs.Add(Stopwatch.GetElapsedTime(verify).TotalMilliseconds);
         }
 
         await using var db = new NpgsqlConnection(MessagingHost.Connection);
         await db.OpenAsync();
         for (var i = 0; i < 10; i++) await Execute($"warm-{i:D4}");
+        noticeMs.Clear();
+        meterVerifyMs.Clear();
         await using var reset = new NpgsqlCommand("SELECT pg_stat_statements_reset()", db);
         await reset.ExecuteNonQueryAsync();
         var errors = observer.Errors;
@@ -38,6 +47,6 @@ internal static class Measurement
         double Percentile(double q) => ordered[(int)Math.Ceiling(ordered.Length * q) - 1];
         return new { concurrency = 1, rounds = 3, warmup = 10, count = samples.Count,
             p50Ms = Percentile(.50), p95Ms = Percentile(.95), p99Ms = Percentile(.99),
-            sqlCalls = calls, allocatedBytes = allocated, errors = observer.Errors - errors, samplesMs = samples };
+            sqlCalls = calls, allocatedBytes = allocated, errors = observer.Errors - errors, samplesMs = samples, noticeMs, meterVerifyMs };
     }
 }

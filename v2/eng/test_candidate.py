@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 import json
+from verify_metrics import percentiles, summarize
 from regression import regression, check_docs, version
 
 from candidate_evidence import stage, archived
@@ -61,6 +62,22 @@ class CandidateTests(unittest.TestCase):
         with TemporaryDirectory() as empty, patch.dict("os.environ", NEXDDD_HISTORY_FEED=empty):
             with self.assertRaisesRegex(ValueError, "clean-only"):
                 archived(self.root / "v2")
+
+    def test_metrics_require_all_rounds(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "metrics.json"
+            path.write_text("[]")
+            with self.assertRaisesRegex(ValueError, "六档"):
+                summarize(path)
+            path.write_text(json.dumps([dict(hot=hot, width=w, round=n, samples=[])
+                                       for hot in (False, True) for w in (1, 8, 32) for n in (1, 2, 3)]))
+            with self.assertRaisesRegex(ValueError, "样本不足"):
+                summarize(path)
+
+    def test_nearest_rank(self):
+        self.assertEqual(percentiles(range(100, 0, -1)), {"p50": 50, "p95": 95, "p99": 99})
+        with self.assertRaisesRegex(ValueError, "计时无效"):
+            percentiles([1, float("nan")])
 
     def test_immutable_handoff(self):
         with TemporaryDirectory() as tmp:
