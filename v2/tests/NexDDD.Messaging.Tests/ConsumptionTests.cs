@@ -35,6 +35,7 @@ public sealed class ConsumptionTests
             services.AddSingleton<IIntegrationConsumer>(sp => new LoseAck(
                 (IIntegrationConsumer)ActivatorUtilities.CreateInstance(sp, original), observations));
             services.AddSingleton(observations);
+            services.AddSingleton<IDeliveryFailureSink, BrokenAlarm>();
             services.AddSingleton<IDeliveryFailureSink>(observations);
             services.AddScoped<IConsumptionBehavior<PaymentNotice>, CancelOnce>();
         }, new LoseCommitConfirmation(observations));
@@ -80,6 +81,12 @@ public sealed class ConsumptionTests
         Assert.Equal(TenantKind.Unresolved, scope.ServiceProvider.GetRequiredService<ICurrentTenant>().Tenant.Kind);
         await AssertRows(host, 1, 2);
         await host.StopAsync();
+    }
+
+    /// <summary>第一个告警通道不可用时，后续运维通道仍必须收到真实 CAP 耗尽通知。</summary>
+    private sealed class BrokenAlarm : IDeliveryFailureSink
+    {
+        public void Notify(DeliveryFailure failure) => throw new IOException("告警通道不可用。");
     }
 
     [Fact]

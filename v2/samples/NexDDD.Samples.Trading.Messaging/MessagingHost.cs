@@ -18,8 +18,19 @@ using Npgsql;
 
 namespace NexDDD.Samples.Trading.Messaging;
 
+/// <summary>为信封、订阅和队列就绪检查集中维护稳定的路由标识。</summary>
+public static class PaymentRoutes
+{
+    public const string Name = "account.posted";
+    public const int Version = 1;
+    public const string Topic = Name + ".v1";
+    public const string Device = "device";
+    public const string Report = "report";
+    public const string Verification = "verification";
+}
+
 /// <summary>显式定义对外到账通知，支付号与消息号承担不同的去重职责。</summary>
-[EventContract("account.posted", 1)]
+[EventContract(PaymentRoutes.Name, PaymentRoutes.Version)]
 public sealed record PaymentNotice(string PaymentNo, long AccountId, decimal Amount, bool Debit,
     string Channel = "P", string Merchant = "M") : IIntegrationEvent;
 
@@ -143,6 +154,6 @@ public sealed class Deliveries
 /// <summary>独立观察组验证 CAP 与 RabbitMQ 实际投递的消息内容。</summary>
 public sealed class DeliveryProbe(Deliveries deliveries) : ICapSubscribe
 {
-    [CapSubscribe("account.posted.v1", Group = "verification")]
+    [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Verification)]
     public void Receive(IntegrationEnvelope message) => deliveries.Accept(message);
 }

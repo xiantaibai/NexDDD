@@ -73,6 +73,9 @@ public static class ConsumptionKey
         IdempotencyRule.Digest("consume", group, partition, message.Source, message.MessageId.ToString("N"));
 }
 
+/// <summary>向消息适配器公开不可变的订阅描述，供启动时核对组、契约及版本。</summary>
+public sealed record ConsumerRoute(string Group, string Topic, Type EventType);
+
 /// <summary>封装启动阶段确定的契约、分组、事务选择和强类型消费委托。</summary>
 internal sealed record Subscription(string Group, string Topic, bool Transaction, bool Deduplicate,
     bool ProtectCommands, ConsumerOptions Options, Func<IServiceProvider, IntegrationEnvelope, Action, CancellationToken, Task> Invoke);
@@ -199,13 +202,21 @@ public static class ConsumptionExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(group);
         var topic = EventContractAttribute.For<T>().Topic;
         var services = builder.Services;
-        if (services.Any(d => !d.IsKeyedService && d.ImplementationInstance is Subscription s && s.Group == group && s.Topic == topic))
-            throw new InvalidOperationException("消费组和消息契约已经绑定。");
+        foreach (var descriptor in services)
+        {
+            if (descriptor.IsKeyedService || descriptor.ImplementationInstance is not ConsumerRoute route || route.Topic != topic)
+                continue;
+            if (route.EventType != typeof(T))
+                throw new InvalidOperationException($"主题 {topic} 已绑定 {route.EventType.Name}，请为 {typeof(T).Name} 选择独立版本。");
+            if (route.Group == group)
+                throw new InvalidOperationException($"消费组 {group} 已绑定 {topic}，请移除重复注册。");
+        }
         if (protectCommands && !transactional)
             throw new InvalidOperationException("业务命令参与消费事务需要启用工作单元。");
         services.TryAddScoped<ConsumerExecution>();
         services.TryAddScoped<THandler>();
         services.TryAddSingleton<IIntegrationConsumer, IntegrationConsumer>();
+        services.AddSingleton(new ConsumerRoute(group, topic, typeof(T)));
         services.AddSingleton(new Subscription(group, topic, transactional, deduplicate, protectCommands, options, Invoke));
         builder.RequireProvider<IMessageAuthorizer>();
         if (transactional) builder.RequireProvider<IUnitOfWorkManager>();

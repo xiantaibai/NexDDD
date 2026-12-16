@@ -19,7 +19,7 @@ if (args.Contains("--groups"))
     var sp = execution.ServiceProvider;
     var publisher = sp.GetRequiredService<IIntegrationTransport>();
     var data = JsonSerializer.SerializeToElement(new PaymentNotice("demo", 1, 100, false));
-    var envelope = new IntegrationEnvelope(Guid.NewGuid(), "account.posted", 1, DateTimeOffset.UtcNow,
+    var envelope = new IntegrationEnvelope(Guid.NewGuid(), PaymentRoutes.Name, PaymentRoutes.Version, DateTimeOffset.UtcNow,
         data, 1, "trading", "demo", null);
     await publisher.PublishAsync(envelope, default);
     using var actor = sp.GetRequiredService<IActorScope>().Enter(new Actor(ActorKind.Service, "delivery"));
@@ -47,7 +47,7 @@ if (await db.Database.EnsureCreatedAsync())
     await db.SaveChangesAsync();
 }
 await host.StartAsync();
-await MessagingHost.WaitForQueuesAsync("verification.v1");
+await MessagingHost.WaitForQueuesAsync(PaymentRoutes.Verification + ".v1");
 var key = interrupt ? "interrupt" : "sample";
 var result = await scope.ServiceProvider.GetRequiredService<ICommandDispatcher>()
     .SendAsync(new PostPayment(1, "P", "M", key, 100));

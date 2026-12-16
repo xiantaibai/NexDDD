@@ -24,3 +24,9 @@
 - M6-02 提交 1793b81。DispatchExtensions、ProviderExtensions、IdempotencyBehavior、Locks、EntityFrameworkExtensions 支持 EF 先登记，校验标准顺序、默认依赖、名称和生命周期。Trading 和 ConsumerHost 使用新顺序。验证时不构建临时容器，不解析租户业务服务。
 - 自审确认 Q25 自定义行为相对顺序不变。缺少策略所需组件在启动失败。运行时选择的名称需额外 RequireProvider。示例与候选流程见[组合说明](candidate.md)。
 - bash eng/verify.sh 在增加启动顺序负例后 38 通过，32 项分环境。PostgreSQL 30/30（之后新增 1 个离线顺序检查）。python3 eng/verify_release.py 生成 9 个候选，五种组合和 Basic、Combined 均通过。M6-03 完成。
+
+## M6-04 CAP 路由
+
+- M6-03 提交 b665a7c。Core 的 ConsumerRoute 描述不依赖 CAP。CapRoutes.cs 双向校验桥接方法和显式消费注册。样例集中 PaymentRoutes 常量。保留独立发送包和 PostgreSQL 事务适配。
+- 自审选择显式桥接，不生成动态订阅类。检查可定位错组、遗漏、重复和版本冲突。无法推断方法体，仍依赖双组实测。RouteTests、ConsumptionTests 覆盖配置与失败通知，真实告警首个接收器抛错后仍能送达其他接收器。
+- bash eng/verify.sh 常规 39 通过，32 项分环境。with-messaging.sh 实际 4/4，通过 PostgreSQL、RabbitMQ、Redis 的双组与故障复验。M6-04 完成。

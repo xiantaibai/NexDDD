@@ -70,3 +70,12 @@ if (snapshot is { Completed: false } && store is IIdempotencyRecovery recovery)
 ### 既有表升级
 
 原模型使用驱动默认的 DateTimeOffset 映射。MySQL 8.4 与 MySql.EntityFrameworkCore 10.0.12 实测会把毫秒取整到秒，仅配置精度还会令条件接管匹配不到原记录。M6 为 NexExecutions.Until 显式设置 UTC 值转换和六位小数精度，Core 契约仍为 DateTimeOffset。上线前暂停写入、备份并用对应驱动生成和复核迁移。MySQL 检查 datetime(6)，SQL Server 注意 datetimeoffset 转 datetime2(6) 前先归一到 UTC，PostgreSQL 检查带时区时间戳的精度。按原始键、执行者、状态和同一 UTC 时刻抽验，保留原表备份供回退。旧值已丢失的精度无法还原。当前自动化覆盖新建库，不代表存量表迁移已演练。
+
+## M6 CAP 路由核验
+
+示例将对外契约、主题和组放在 `PaymentRoutes`。业务处理器仍使用 `AddConsumer`，CAP 消费宿主增加一次 `AddCapRoutes<Routes>()` 即可登记桥接类，避免额外调用 AddTransient。宿主构建后、开始收消息前调用 ValidateNexDDD。检查仅查看列出的桥接类，不扫描全部程序集，不提前创建依赖租户的处理器。
+
+- 同名同版本必须对应相同的消息类型。同组重复绑定会被拒绝。事件可以并存多个版本，消费组独立。
+- 选择该核验后，本宿主全部 NexDDD 消费入口须与所有显式桥接类上的公开实例方法逐一对应。使用明确的 Group 和完整主题，方法接收 IntegrationEnvelope。漏配、错组、错版本、重复路由都会使启动失败。常量中的版本同时由契约特性与主题匹配检查保护。
+- 保留直接注册 CAP 类及显式 AddConsumer 的方式。仅发布的宿主和直接订阅原生负载的类无须参与此检查。使用通配符、动态主题或多种消息组件的宿主应显式配置并单独验证。静态检查无法证明方法体转发使用正确组，需保留真实双组投递测试。
+- 无需生成动态类型或替代 CAP 的订阅发现。Core 只公开 ConsumerRoute 描述。CAP 包不依赖 EF，事务绑定仍由 PostgreSQL 专用适配承担。失败通知的单个接收端抛错时继续通知后续接收端。

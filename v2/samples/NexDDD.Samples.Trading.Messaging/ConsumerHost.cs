@@ -52,7 +52,6 @@ public static class ConsumerHost
             options.FailedRetryCount = 4;
             options.FailedThresholdCallback = CapConsumer.NotifyFailure;
         });
-        services.AddTransient<Routes>();
         services.AddScoped<IMessageAuthorizer, Access>();
         services.AddScoped<ICompletedResult<CreateInstruction, Guid>, ExistingInstruction>();
         services.AddNexDDD().AddMultiTenancy<Access>((tenant, source) =>
@@ -65,9 +64,9 @@ public static class ConsumerHost
             })
             .AddDatabaseIdempotency().AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
             .AddCommandLock<CreateInstruction, InstructionPolicy>().AddRedisLock()
-            .AddCapTransport()
-            .AddConsumer<PaymentNotice, DeviceHandler>("device", deduplicate: true, protectCommands: true)
-            .AddConsumer<PaymentNotice, ReportHandler>("report", deduplicate: true);
+            .AddCapTransport().AddCapRoutes<Routes>()
+            .AddConsumer<PaymentNotice, DeviceHandler>(PaymentRoutes.Device, deduplicate: true, protectCommands: true)
+            .AddConsumer<PaymentNotice, ReportHandler>(PaymentRoutes.Report, deduplicate: true);
         configure?.Invoke(services);
         var host = builder.Build();
         host.Services.ValidateNexDDD();
@@ -82,7 +81,7 @@ public static class ConsumerHost
         await sp.GetRequiredService<ITenantScope>().RunAsync(TenantScope.For(1), async (scope, ct) =>
             await scope.GetRequiredService<ConsumerDb>().Database.EnsureCreatedAsync(ct));
         await host.StartAsync();
-        await MessagingHost.WaitForQueuesAsync("device.v1", "report.v1");
+        await MessagingHost.WaitForQueuesAsync(PaymentRoutes.Device + ".v1", PaymentRoutes.Report + ".v1");
     }
 
     /// <summary>示例信任专用交换机中的交易发布方，逐个核对消费组与授权租户。</summary>
@@ -90,7 +89,7 @@ public static class ConsumerHost
     {
         public ValueTask<ConsumerIdentity> VerifyAsync(string group, IntegrationEnvelope message, CancellationToken ct)
         {
-            if (message.Source != "trading" || group is not ("device" or "report") || message.TenantId is not (1 or 2))
+            if (message.Source != "trading" || group is not (PaymentRoutes.Device or PaymentRoutes.Report) || message.TenantId is not (1 or 2))
                 throw new UnauthorizedAccessException();
             return ValueTask.FromResult(new ConsumerIdentity(new Actor(ActorKind.Service, "delivery"),
                 TenantScope.For(message.TenantId.Value)));
@@ -103,12 +102,12 @@ public static class ConsumerHost
     /// <summary>CAP 只解析无业务依赖的路由，处理器由消费管线在可信范围内创建。</summary>
     public sealed class Routes(IIntegrationConsumer consumer) : ICapSubscribe
     {
-        [CapSubscribe("account.posted.v1", Group = "device")]
+        [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Device)]
         public Task Device(IntegrationEnvelope message, CancellationToken ct) =>
-            consumer.ConsumeOrThrowAsync("device", message, ct);
+            consumer.ConsumeOrThrowAsync(PaymentRoutes.Device, message, ct);
 
-        [CapSubscribe("account.posted.v1", Group = "report")]
+        [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Report)]
         public Task Report(IntegrationEnvelope message, CancellationToken ct) =>
-            consumer.ConsumeOrThrowAsync("report", message, ct);
+            consumer.ConsumeOrThrowAsync(PaymentRoutes.Report, message, ct);
     }
 }
