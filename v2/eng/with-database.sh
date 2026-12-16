@@ -14,6 +14,7 @@ case "$kind" in
         export POSTGRES_PASSWORD="$secret"
         port=5432
         args=(-e POSTGRES_PASSWORD -e POSTGRES_DB=nexddd_test postgres:17-alpine)
+        if [[ "${NEXDDD_PILOT:-}" == 1 ]]; then args+=(-c shared_preload_libraries=pg_stat_statements); fi
         readiness=(pg_isready -U postgres -h 127.0.0.1)
         ;;
     mysql)

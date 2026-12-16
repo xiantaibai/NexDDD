@@ -1,0 +1,142 @@
+using System.Linq.Expressions;
+using NexDDD.Provider.EntityFrameworkCore;
+
+/// <summary>按已授权的租户和商户数据范围使用交易命令、持久回执、CAP 登记和对账投影。</summary>
+internal sealed class Payments(IHost host)
+{
+    internal static IHost Create() => MessagingHost.Create(nex =>
+    {
+        nex.AddMultiTenancy<Access>((_, _) => MessagingHost.Connection);
+        nex.Services.AddScoped<IDataRule<Account>, Accounts>();
+        nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
+    }, exchange: "nexddd.consumers");
+
+    internal static async Task Initialize(IHost writer)
+    {
+        await using var scope = writer.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        using var actor = sp.GetRequiredService<IActorScope>().Enter(new Actor(ActorKind.Service, "cashier"));
+        var db = sp.GetRequiredService<TradingContext>();
+        Check(await db.Database.EnsureCreatedAsync(), "须为新建隔离数据库");
+        await db.Database.ExecuteSqlRawAsync("CREATE EXTENSION pg_stat_statements");
+        foreach (var tenant in new long[] { 1, 2 })
+        {
+            using var target = sp.GetRequiredService<ITenantScope>().Change(TenantScope.For(tenant));
+            db.Add(new Account(tenant, 200));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task<T> InScope<T>(long tenant, string role, Func<IServiceProvider, Task<T>> run)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        using var actor = sp.GetRequiredService<IActorScope>().Enter(new Actor(ActorKind.Service, role));
+        using var target = sp.GetRequiredService<ITenantScope>().Change(TenantScope.For(tenant));
+        return await run(sp);
+    }
+
+    internal Task<Receipt> Send(long tenant, PostPayment request) => InScope(tenant, "cashier",
+        sp => sp.GetRequiredService<ICommandDispatcher>().SendAsync(request));
+
+    internal async Task Publish(IntegrationEnvelope message)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetProvider<IIntegrationTransport>().PublishAsync(message, default);
+    }
+
+    internal async Task<IntegrationEnvelope> Notice(string number, long tenant)
+    {
+        await using var db = new NpgsqlConnection(MessagingHost.Connection);
+        await db.OpenAsync();
+        await using var query = new NpgsqlCommand("""SELECT "Content" FROM cap.published WHERE "Content" LIKE @filter""", db);
+        query.Parameters.AddWithValue("filter", "%" + number + "%");
+        await using var reader = await query.ExecuteReaderAsync();
+        var found = new List<IntegrationEnvelope>();
+        while (await reader.ReadAsync())
+        {
+            using var json = JsonDocument.Parse(reader.GetString(0));
+            var value = json.RootElement.EnumerateObject().Single(p => p.Name.Equals("value", StringComparison.OrdinalIgnoreCase)).Value;
+            var envelope = value.Deserialize<IntegrationEnvelope>(JsonSerializerOptions.Web)!;
+            if (envelope.TenantId == tenant && envelope.CorrelationId == number) found.Add(envelope);
+        }
+        return found.Single();
+    }
+
+    internal async Task<List<object>> VerifyReplay(PostPayment first)
+    {
+        var debit = first with { PaymentNo = "debit", Debit = true, Amount = 60, Merchant = "restricted" };
+        Check((await Send(1, debit)).Balance == 240, "扣费");
+        await InScope(1, "cashier", async sp =>
+        {
+            var key = new PaymentPolicy().Describe(first).Key(sp.GetRequiredService<IOperationScope>().Key);
+            var db = sp.GetRequiredService<TradingContext>();
+            var count = await db.Set<ExecutionRecord>().Where(x => x.Key == key && x.Completed)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.Until, DateTimeOffset.UtcNow.AddDays(-1)));
+            Check(count == 1 && await sp.GetRequiredService<IDatabaseIdempotencyCleanup>().DeleteExpiredAsync() == 1,
+                "清理原充值技术回执");
+            Check(!await db.Set<ExecutionRecord>().AnyAsync(x => x.Key == key), "过期回执仍存在");
+            return true;
+        });
+
+        foreach (var changed in new[] { first with { AccountId = 2 }, first with { Amount = 101 } })
+        {
+            try { await Send(1, changed); throw new InvalidOperationException("接受了换参请求"); }
+            catch (IdempotencyException error) when (error.Status == ClaimStatus.Conflict) { }
+        }
+        var original = await Send(1, first);
+        Check(original.Balance == 300, "清理后历史回执");
+        var results = new List<object>();
+        foreach (var id in new long[] { 1, 2 })
+            await InScope(id, "cashier", async sp =>
+            {
+                var db = sp.GetRequiredService<TradingContext>();
+                var balance = (await db.Set<Account>().SingleAsync(a => a.Id == id)).Balance;
+                var partition = sp.GetRequiredService<IOperationScope>().Key;
+                var entries = db.Set<Ledger>().Where(x => x.Scope == partition);
+                var ledger = await entries.CountAsync();
+                var receipt = (await entries.SingleAsync(x => x.PaymentNo == first.PaymentNo)).Balance;
+                Check(balance == (id == 1 ? 240 : 300) && ledger == (id == 1 ? 2 : 1) && receipt == 300,
+                    "当前余额、唯一充值和历史回执");
+                results.Add(new { tenant = id, balance, receipt, ledger });
+                return true;
+            });
+        return results;
+    }
+
+    internal Task CheckScope(long tenant, string role, int count, decimal total) => InScope(tenant, role, async sp =>
+    {
+        var service = sp.GetRequiredService<PaymentReport>();
+        var filter = new StatementFilter(DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1));
+        var list = await service.Rows(filter).ToListAsync();
+        var export = new List<StatementRow>();
+        await foreach (var item in service.Rows(filter).AsAsyncEnumerable()) export.Add(item);
+        var sum = await service.Filter(filter).SumAsync(x => x.Debit ? -x.Amount : x.Amount);
+        Check(list.Count == count && list.SequenceEqual(export) && sum == total && list.Sum(x => x.Net) == total &&
+            list.Count(x => x.PaymentNo == "meter" && x.Net == 100) == 1, "列表、统计、导出、交易流水");
+        return true;
+    });
+
+    /// <summary>仅允许试点内的收银和报表服务进入预置的两个合成租户。</summary>
+    private sealed class Access : ITenantAccess
+    {
+        public bool CanEnter(Actor actor, TenantScope target) => actor.Kind == ActorKind.Service &&
+            actor.Id is "cashier" or "limited" or "full" && target.Id is 1 or 2;
+    }
+
+    /// <summary>合成数据中每租户只有一个同号账户，按主键限定读写。</summary>
+    private sealed class Accounts(ICurrentContext current) : IDataRule<Account>
+    {
+        public Expression<Func<Account, bool>> Read => row => row.Id == current.RequireId();
+        public Expression<Func<Account, bool>> Write => row => row.Id == current.RequireId() && current.Actor.Id == "cashier";
+    }
+
+    /// <summary>仅收银服务通过交易处理器登记流水，受限报表不得查看其他商户。</summary>
+    private sealed class Entries(ICurrentContext current, IOperationScope partition) : IDataRule<Ledger>
+    {
+        public Expression<Func<Ledger, bool>> Read => row => row.Scope == partition.Key &&
+            (current.Actor.Id != "limited" || row.Merchant == "M");
+        public Expression<Func<Ledger, bool>> Write => _ => current.Actor.Id == "cashier";
+    }
+}

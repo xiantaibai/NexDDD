@@ -14,7 +14,7 @@ def handoff(run):
     evidence = json.loads((packages / "packages.json").read_text())
     names = (root / "eng/candidate-packages.txt").read_text().splitlines()
     expected = {f"{name}.{version}.nupkg" for name in names}
-    required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages", "handoffGuard", "migration"}
+    required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages", "handoffGuard", "pilot", "migration"}
     if (summary["pending"] or summary["sourceChanges"] or not required <= summary["stages"].keys()
             or any(summary["stages"].values()) or summary["head"] != evidence["head"]
             or summary["packages"] != evidence or evidence["version"] != version):

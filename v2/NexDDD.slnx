@@ -25,6 +25,7 @@
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/NexDDD.Pilot/NexDDD.Pilot.csproj" />
     <Project Path="tests/NexDDD.Migration/NexDDD.Migration.csproj" />
     <Project Path="tests/NexDDD.Messaging.Tests/NexDDD.Messaging.Tests.csproj" />
     <Project Path="tests/NexDDD.Redis.Tests/NexDDD.Redis.Tests.csproj" />

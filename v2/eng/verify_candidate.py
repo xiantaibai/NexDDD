@@ -83,6 +83,17 @@ for engine in ["postgres", "sqlserver", "mysql"]:
     suite(engine, "Database", "bash", "eng/with-database.sh", engine)
 suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.sh", "postgres")
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
+previous = json.loads((root.parent / "docs/development/M6-results.json").read_text())
+for group in ("base", "postgres", "sqlserver", "mysql", "redis", "cap"):
+    if group in summary:
+        missing = [name for name, status in previous[group].items() if summary[group].get(name) != status]
+        if missing:
+            raise SystemExit(f"{group} 历史结果遗漏或改变 {missing}")
+summary["added"] = sorted(set(base) - set(previous["base"]))
+save()
+run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
+summary["pilot"] = json.loads((output / "pilot.json").read_text())
+save()
 run("handoffGuard", sys.executable, "eng/test_candidate.py")
 candidate = output / "packages"
 run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
