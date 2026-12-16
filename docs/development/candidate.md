@@ -1,5 +1,7 @@
 # 本地候选与接入
 
+[从空目录接入 PostgreSQL 水电表](M8-onboarding.md)
+
 当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。参见[版本](../../v2/Directory.Build.props)、[清单](../../v2/eng/candidate-packages.txt)、[M7 验收](M7-acceptance.md)和[逐包摘要](M7-results.json)。九个运行库和一个模板，按需选择。M8 复验沿用已归档版本，不覆盖同版本目录。
 
 ## 快速开始

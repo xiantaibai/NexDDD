@@ -22,7 +22,7 @@ if (root.parent / ".git").exists():
     summary["head"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     summary["sourceChanges"] = subprocess.check_output(
         ["git", "status", "--porcelain", "--", "src", "samples", "templates", "tests", "benchmarks", "eng",
-         "Directory.Build.props", "Directory.Packages.props", "NexDDD.slnx", "NuGet.config", "global.json"],
+         "Directory.Build.props", "Directory.Packages.props", "NexDDD.slnx", "NuGet.config", "global.json", "../docs/development/M8-onboarding.md"],
         cwd=root, text=True).splitlines()
 
 
@@ -96,6 +96,9 @@ for engine in ["postgres", "sqlserver", "mysql"]:
 suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.sh", "postgres")
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
 summary["added"] = regression(summary, sql_pending=env.get("ACCEPT_EULA") != "Y")
+save()
+run("onboarding", sys.executable, "eng/verify_onboarding.py", output / "onboarding.json")
+summary["onboarding"] = json.loads((output / "onboarding.json").read_text())
 save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
 summary["pilot"] = json.loads((output / "pilot.json").read_text())
