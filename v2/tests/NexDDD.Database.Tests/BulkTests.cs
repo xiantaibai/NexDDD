@@ -36,6 +36,14 @@ public sealed class BulkTests(ITestOutputHelper output)
 
         var bulk = sp.GetRequiredService<IBulkRepository<Stock, long>>();
         var read = sp.GetRequiredService<IReadRepository<Stock, long>>();
+        await using (var batch = await sp.GetRequiredService<IUnitOfWorkManager>().BeginAsync())
+        {
+            await sp.GetRequiredService<IRepository<Stock, long>>().AddRangeAsync([new Stock(8), new Stock(9)]);
+            await batch.SaveChangesAsync();
+            Assert.Equal(2, await read.CountAsync(x => x.Id >= 8));
+            Assert.Empty(sp.GetRequiredService<List<long>>());
+        }
+        Assert.False(await read.AnyAsync(x => x.Id >= 8));
         Assert.Equal(0, await bulk.DeleteByIdsAsync([]));
         var pending = new Stock(55);
         db.Add(pending);

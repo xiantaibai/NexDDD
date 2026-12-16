@@ -110,3 +110,21 @@ WHERE [a].[Id] IN (@accounts1, @accounts2) AND [a].[Version] = CAST(3 AS bigint)
 - 数据库在独立上下文登记占位，提交时在业务事务内更新完成状态。Redis 完成标记与业务数据库之间存在故障窗口，须有独立凭证核对。不可用 Redis 代替交易流水唯一约束。
 - AddDatabaseIdempotency 同时登记 IDatabaseIdempotencyCleanup。由宿主按库显式调度，每次在已授权数据源作用域调用 `await sp.GetRequiredService<IDatabaseIdempotencyCleanup>().DeleteExpiredAsync(200, ct)`。范围 1–1000，默认 200。按过期时间及键选择，再按键、状态与截止时间删除。并发时实际删除数可少于选中数。按积压量、锁等待和业务低峰调整周期，限制每轮批次。共库中技术键是不可逆摘要，此任务覆盖该物理库的所有分区，授权给库级维护任务。禁止把它开放给普通租户。超时 Processing 只走[核实恢复](messaging.md)。
 - Trading 使用 Scope、Channel、Merchant、PaymentNo 唯一索引。技术记录过期或清理后先投影同笔流水，核对账户、金额、借贷方向，返回交易当时余额。参数变化拒绝。业务流水保留周期须满足资金对账和支付重试要求。唯一索引同时应对读后并发写的竞争，冲突方须回滚后再读。
+
+## M6 交易对账查询
+
+[PaymentReport](../../v2/samples/NexDDD.Samples.Trading/Application/PaymentReport.cs) 直接注入默认 ILinqQuery，按已核实分区、左闭右开时间区间及账户、渠道可选条件生成查询。先限定可见范围，再按白名单时间或金额排序，以唯一标识打破并列。列表投影支付号、时间和净额。单项用默认 IReadRepository 的 FindAsync、SingleOrDefaultAsync 或 GetAsync，集合用 ListAsync、FindManyAsync。组合条件可用 WhereAny、WhereAll。普通聚合根直接注入 IRepository，无需新增空接口。
+
+```csharp
+var filter = new StatementFilter(from, until, accountId, channel);
+var ordered = report.Rows(filter, "amount");
+var page = await ordered.ToPageAsync(1, 20, ct);
+var slice = await ordered.ToSliceAsync(1, 20, ct);
+var net = await report.Filter(filter).SumAsync(x => x.Debit ? -x.Amount : x.Amount, ct);
+await foreach (var item in ordered.AsAsyncEnumerable().WithCancellation(ct))
+    await writeRow(item, ct);
+```
+
+页面需要总数时用 Page，连续加载用 Slice。两者按需选择。导出直接枚举投影，避免逐行加载账户或跟踪实体。统计、AnyAsync、CountAsync 直接在过滤后的源上调用。查询依赖当前作用域，结束前应完成枚举。示例是单应用账务，租户业务还须使用 TenantDbContext 和 IDataRule。ILinqQuery 面向受信应用代码，禁止把任意查询、过滤器关闭或排序表达式交给外部客户端。
+
+集合新增用 AddRangeAsync 在同一工作单元登记，多次调用 AddAsync 后统一保存，保留租户校验、版本、审计和已有聚合事件。它不生成新事件，也不保证单条 INSERT。批量更新删除用 IBulkRepository，条件写入受限于写规则，显式 ID 集必须全匹配，不自动创建事件。带版本条件时检查预期版本，集合更新自动推进版本。需要逐项业务联动的操作使用聚合。不可用 ExecuteUpdate 直接绕开保护。

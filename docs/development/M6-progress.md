@@ -30,3 +30,10 @@
 - M6-03 提交 b665a7c。Core 的 ConsumerRoute 描述不依赖 CAP。CapRoutes.cs 双向校验桥接方法和显式消费注册。样例集中 PaymentRoutes 常量。保留独立发送包和 PostgreSQL 事务适配。
 - 自审选择显式桥接，不生成动态订阅类。检查可定位错组、遗漏、重复和版本冲突。无法推断方法体，仍依赖双组实测。RouteTests、ConsumptionTests 覆盖配置与失败通知，真实告警首个接收器抛错后仍能送达其他接收器。
 - bash eng/verify.sh 常规 39 通过，32 项分环境。with-messaging.sh 实际 4/4，通过 PostgreSQL、RabbitMQ、Redis 的双组与故障复验。M6-04 完成。
+
+## M6-05 EF 仓储与查询
+
+- M6-04 提交 3e66cd1。复用现有 ILinqQuery、泛型仓储、分页分段及集合写入口，增加 PaymentReport、Trading 运行入口和 StatementTests。BulkTests 追加集合新增保存后回滚断言。详见[交易对账](database-matrix.md)。
+- 三库首轮均为 31/32，新检查误把参数 Account 当成 COUNT，改为核对 COUNT 或 COUNT_BIG 函数调用。保留原有全部用例，另断言 Page 两条 SQL、Slice 与导出各一条、数据库端 SUM 和 EXISTS、访问范围与无跟踪。
+- 自审确认该组合没有逐行查询。未增加 ORM 封装。AddRangeAsync 是工作单元内集合新增，保留已有领域事实。直接使用 EF 原生 API 的受信业务代码仍须遵守权限边界。
+- bash eng/verify.sh 常规 39 通过，33 项分环境。with-database.sh 三库各 32/32。M6-05 完成。

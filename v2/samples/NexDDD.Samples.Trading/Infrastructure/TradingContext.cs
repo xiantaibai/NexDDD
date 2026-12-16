@@ -33,6 +33,7 @@ public static class TradingExtensions
 {
     public static INexDddBuilder AddTrading(this IServiceCollection services, Action<DbContextOptionsBuilder> configure)
     {
+        services.AddScoped<PaymentReport>();
         services.AddScoped<ICompletedResult<PostPayment, Receipt>, ReadReceipt>();
         return services.AddNexDDD().AddHandler<PostingHandler>().AddHandler<LedgerWriter>().AddValidation()
             .AddEntityFrameworkCore<TradingContext>(configure)
