@@ -28,14 +28,22 @@ internal static class Meter
             FROM "Instruction" WHERE "TenantId"=@tenant AND "BusinessKey"=@key
             """, keys);
         var receipts = await Execute("""
-            SELECT COALESCE(sum(CASE WHEN fingerprint=@fp THEN 1 ELSE -1 END),0)
+            SELECT COALESCE(sum(CASE WHEN fingerprint=@fp AND amount=@amount AND EXISTS (
+                SELECT 1 FROM "Instruction" WHERE "Id"=instruction AND "TenantId"=@tenant AND "BusinessKey"=@key
+            ) THEN 1 ELSE -1 END),0)
             FROM meter_receipt WHERE tenant=@tenant AND business=@key
-            """, keys);
-        Check(instructions >= 0 && receipts >= 0, "同键指纹冲突，禁止判定为无效果");
+            """, [.. keys, ("amount", command.Payment.Amount)]);
+        Check(instructions >= 0 && receipts >= 0, "回执或指令不一致，禁止判定为无效果");
         return (instructions, receipts);
     }
 
     internal static async Task Receive(IntegrationEnvelope message)
+    {
+        await Register(message);
+        Check(await Facts(message) == (1L, 1L), "设备指令和回执");
+    }
+
+    internal static async Task Register(IntegrationEnvelope message)
     {
         var command = new CreateInstruction(message.Data.Deserialize<PaymentNotice>()!);
         Check(!command.Payment.Debit, "扣费不得生成充值回执");
@@ -46,7 +54,6 @@ internal static class Meter
             ON CONFLICT (instruction) DO NOTHING
             """, ("tenant", message.TenantId!.Value), ("key", command.BusinessKey),
             ("fp", command.Fingerprint), ("amount", command.Payment.Amount));
-        Check(await Facts(message) == (1L, 1L), "设备指令和回执");
     }
 
     internal static async Task<object> Verify()

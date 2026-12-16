@@ -103,7 +103,7 @@ save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
 summary["pilot"] = json.loads((output / "pilot.json").read_text())
 save()
-for mode in ["concurrency"]:
+for mode in ["concurrency", "recovery"]:
     run(mode, "bash", "eng/run-pilot.sh", mode, output / f"{mode}.json")
     summary[mode] = json.loads((output / f"{mode}.json").read_text())
     save()
