@@ -9,6 +9,16 @@
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="content/**/*" Exclude="content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/" />
+    <Content Include="content/**/*" Exclude="content/NexStarter/NexStarter.csproj;content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/" />
   </ItemGroup>
+  <Target Name="PinTemplateVersion" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <GeneratedTemplate>$(IntermediateOutputPath)NexStarter.csproj</GeneratedTemplate>
+    </PropertyGroup>
+    <Copy SourceFiles="content/NexStarter/NexStarter.csproj" DestinationFiles="$(GeneratedTemplate)" />
+    <XmlPoke XmlInputPath="$(GeneratedTemplate)" Query="/Project/ItemGroup/PackageReference[@Include='NexDDD.Core']/@Version" Value="[$(PackageVersion)]" />
+    <ItemGroup>
+      <Content Include="$(GeneratedTemplate)" Pack="true" PackagePath="content/NexStarter/" />
+    </ItemGroup>
+  </Target>
 </Project>

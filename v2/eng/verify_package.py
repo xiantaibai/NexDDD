@@ -1,6 +1,7 @@
 """用全新的本地包源和缓存验证 Basic，避免误用旧包或仓库内的项目引用。"""
 
 import json
+from candidate_version import version
 from pathlib import Path
 import shutil
 import subprocess
@@ -29,8 +30,7 @@ def verify(work):
     logging = "Microsoft.Extensions.Logging.Abstractions"
     with ZipFile(package) as archive:
         spec = ET.fromstring(archive.read(f"{name}.nuspec"))
-        version = spec.findtext(".//{*}version")
-        check(spec.findtext(".//{*}id") == name and version.startswith("2.0.0-"), "包名或预发布版本错误")
+        check(spec.findtext(".//{*}id") == name and spec.findtext(".//{*}version") == version, "包名或预发布版本错误")
         check([p for p in archive.namelist() if p.endswith(".dll")] == [f"lib/net10.0/{name}.dll"],
               "核心包内程序集不符合预期")
         check({d.get("id") for d in spec.iterfind(".//{*}dependency")} == {di, logging}, "包依赖不符合允许清单")
@@ -90,9 +90,7 @@ def verify(work):
                       [f"lib/net10.0/{extension}.dll"], "外部 Provider 不得嵌入框架程序集")
         else:
             dotnet("run", "--project", project, "-c", "Release", "--no-restore")
-    output = Path("artifacts/packages")
-    output.mkdir(parents=True, exist_ok=True)
-    print("已验证", shutil.copy(package, output))
+    print("已验证隔离包", package.name)
 
 
 with TemporaryDirectory() as directory:

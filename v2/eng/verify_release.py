@@ -1,5 +1,7 @@
 """在仓库外生成本地候选、隔离缓存和消费项目，全程不访问发布服务。"""
-import hashlib
+import argparse
+from candidate_evidence import describe, resolved, seed, stage
+from candidate_version import version
 import json
 import os
 from pathlib import Path
@@ -11,8 +13,6 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[1]
 manifest = (root / "eng/candidate-packages.txt").read_text().splitlines()
-props = ET.parse(root / "Directory.Build.props")
-version = props.findtext(".//VersionPrefix") + "-" + props.findtext(".//VersionSuffix")
 projects = {p.stem: p for folder in ("src", "templates") for p in (root / folder).rglob("*.csproj")
             if ET.parse(p).findtext(".//IsPackable") == "true"}
 
@@ -88,10 +88,13 @@ def sample(work, name, publisher=False):
     return project
 
 
-def verify(work):
+def verify(work, output):
     target = work / "packages"
     target.mkdir()
     pack(target)
+    evidence = describe(target, root)
+    evidence["source"] = "本轮隔离文件源 feed，缓存内的框架包均已核对 SHA-256"
+    consumers = []
     feed = work / "feed"
     shutil.copytree(target, feed)
     include_dependencies(feed)
@@ -105,10 +108,9 @@ def verify(work):
     def check(project, database=False, company=False, messaging=None):
         require("ProjectReference" not in project.read_text(), "消费端存在项目引用")
         invoke("restore", project, "--configfile", work / "NuGet.config", "-m:1")
+        evidence["clean"][project.parent.name] = resolved(project, work / "cache", feed, evidence)
+        consumers.append(project)
         assets = json.loads((project.parent / "obj/project.assets.json").read_text())
-        require(all(d["type"] == "package" for d in assets["libraries"].values()), "消费端包含源码项目")
-        require(f"NexDDD.Core/{version}" in assets["libraries"], "核心包版本不正确")
-        require(all(Path(p).resolve() == work / "cache" for p in assets["packageFolders"]), "还原使用了非隔离缓存")
         if company:
             invoke("pack", project, "--no-restore", "-c", "Release", "-o", feed)
             return
@@ -146,18 +148,40 @@ def verify(work):
                          for name in manifest if name != "NexDDD.Templates")
     combined.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework>'
                         '<OutputType>Exe</OutputType></PropertyGroup><ItemGroup>' + references + '</ItemGroup></Project>')
-    (app / "Program.cs").write_text('System.Console.WriteLine(NexDDD.Diagnostics.NexDiagnostics.Name);')
+    names = [name for name in manifest if name != "NexDDD.Templates"]
+    (app / "Program.cs").write_text(
+        'using System.Reflection; foreach (var name in new string[] {' + ','.join(map(json.dumps, names)) +
+        '}) { var actual = Assembly.Load(name).GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;'
+        'System.Console.WriteLine(name + " " + actual); if (actual.Split((char)43)[0] != "' + version + '") throw new System.Exception(name); }')
     check(combined)
 
-    output = root / "artifacts/candidate" / version
-    output.mkdir(parents=True, exist_ok=True)
-    packages = sorted(target.glob("*.nupkg"))
-    require(not (set(p.name for p in output.glob("*.nupkg")) - set(p.name for p in packages)), "输出中存在清单外包")
-    for package in packages:
-        shutil.copy(package, output)
-    (output / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in packages))
-    print("候选清单及校验值已生成", output, len(packages))
+    # 更换缓存与模板目录，先安装已归档旧版，保留它再强制解析全部消费项目。
+    env.update(NUGET_PACKAGES=str(work / "warm"), DOTNET_CLI_HOME=str(work / "upgrade-home"))
+    evidence["previousVersion"] = seed(root, work, invoke)
+    # 模板名称相同会产生歧义。只移除旧模板注册，保留全部旧包和还原缓存。
+    invoke("new", "uninstall", "NexDDD.Templates")
+    invoke("new", "install", target / f"NexDDD.Templates.{version}.nupkg")
+    invoke("new", "nexddd", "-n", "Upgrade", "-o", "Upgrade")
+    for project in consumers:
+        if project.stem == "WaterWorks":
+            project = work / "Upgrade/Upgrade.csproj"
+        invoke("restore", project, "--force", "--configfile", work / "NuGet.config", "-m:1")
+        selection = resolved(project, work / "warm", feed, evidence)
+        evidence["upgrade"][project.parent.name] = selection
+        expected = "WaterWorks" if project.stem == "Upgrade" else project.parent.name
+        require(selection == evidence["clean"][expected], "新旧缓存的解析图不一致")
+        if project.stem in {"Combined", "Upgrade", "NexDDD.Samples.Basic"}:
+            invoke("build", project, "--no-incremental", "--no-restore", "-c", "Release")
+            invoke("run", "--project", project, "--no-build", "-c", "Release")
+    (target / "SHA256SUMS").write_text("".join(f"{value}  {key}\n" for key, value in evidence["sha256"].items()))
+    (target / "packages.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+    stage(target, output)
+    print("候选清单及校验值已生成", output, len(manifest))
 
 
-with TemporaryDirectory() as temp:
-    verify(Path(temp))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run", type=Path, help="本次验证的独立输出目录")
+    args = parser.parse_args()
+    with TemporaryDirectory() as temp:
+        verify(Path(temp), args.run.resolve() if args.run else Path(temp) / "verified")

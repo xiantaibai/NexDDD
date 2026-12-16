@@ -1,6 +1,7 @@
 """按实际测试名核对隔离复验结果，缺少必验引擎时继续其他组合并以状态 2 结束。"""
 from datetime import datetime, timezone
 import hashlib
+from candidate_version import version
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1]
 output = root / "artifacts/acceptance" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
 output.mkdir(parents=True)
-env = {k: v for k, v in os.environ.items() if not k.startswith("NEXDDD_")}
+env = {k: v for k, v in os.environ.items() if not k.startswith("NEXDDD_") or k == "NEXDDD_HISTORY_FEED"}
 env["NEXDDD_TEST_RESULTS"] = str(output / "base")
 summary = {"stages": {}, "pending": []}
 if (root.parent / ".git").exists():
@@ -82,15 +83,17 @@ for engine in ["postgres", "sqlserver", "mysql"]:
     suite(engine, "Database", "bash", "eng/with-database.sh", engine)
 suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.sh", "postgres")
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
-run("packages", sys.executable, "eng/verify_release.py")
-props = ET.parse(root / "Directory.Build.props")
-version = props.findtext(".//VersionPrefix") + "-" + props.findtext(".//VersionSuffix")
-candidate = root / "artifacts/candidate" / version
+run("handoffGuard", sys.executable, "eng/test_candidate.py")
+candidate = output / "packages"
+run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
+summary["packages"] = json.loads((candidate / "packages.json").read_text())
 files = {f"{name}.{version}.nupkg" for name in (root / "eng/candidate-packages.txt").read_text().splitlines()}
 checks = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(candidate.glob("*.nupkg"))}
 if files != checks.keys() or (candidate / "SHA256SUMS").read_text().splitlines() != [
         f"{digest}  {file}" for file, digest in checks.items()]:
     raise SystemExit("本地候选包与清单或校验值不符")
+if checks != summary["packages"]["sha256"]:
+    raise SystemExit("包元数据与实际内容不符")
 summary["checksums"] = checks
 save()
 run("migration", "bash", "eng/rehearse-migration.sh")
