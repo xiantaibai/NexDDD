@@ -20,7 +20,8 @@ public sealed partial class TradingTests
     {
         var sql = new List<string>();
         var services = new ServiceCollection();
-        services.AddScoped<IDataRule<Ledger>, Visible>();
+        var access = new Visible();
+        services.AddSingleton<IDataRule<Ledger>>(access);
         services.AddTrading(options =>
         {
             TestDatabase.Configure(options);
@@ -41,6 +42,7 @@ public sealed partial class TradingTests
                 Row(3, account: 102), Row(4, channel: "online")]);
             await unit.CompleteAsync();
         }
+        Assert.Equal(1, access.WriteSelections);
         var report = sp.GetRequiredService<PaymentReport>();
         var query = report.Rows(filter, "amount");
         sql.Clear();
@@ -78,6 +80,14 @@ public sealed partial class TradingTests
     private sealed class Visible : IDataRule<Ledger>
     {
         public Expression<Func<Ledger, bool>> Read => row => row.Merchant != "hidden";
-        public Expression<Func<Ledger, bool>> Write => _ => true;
+        public int WriteSelections { get; private set; }
+        public Expression<Func<Ledger, bool>> Write
+        {
+            get
+            {
+                WriteSelections++;
+                return _ => true;
+            }
+        }
     }
 }

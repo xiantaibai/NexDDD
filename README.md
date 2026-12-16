@@ -1,8 +1,14 @@
 # NexDDD 2.0
 
-2026-12-16 · Q1–Q133 · 15 份架构决策 · 21 项开发任务 · 14 个验收场景
+2026-12-16 · Q1–Q133 · 15 份架构决策 · M1–M5 的 21 项任务 · M6 的 7 项改造 · T01–T14
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
+
+## M6 内部试点评审
+
+- 从 [五种运行组合与注册顺序](docs/development/candidate.md) 开始。普通聚合使用泛型仓储，对账示例复用[筛选、投影与统计](docs/development/database-matrix.md)。
+- 接入消息前阅读[路由检查与故障恢复](docs/development/messaging.md)和 [Redis 保障边界](docs/development/redis.md)。已有数据库需核对 NexExecutions.Until 的 UTC 映射和精度。
+- 扩展实现见[自定义 Provider 开发指南](docs/development/provider-development-guide.md)。评审见 [M6 计划](docs/development/M6-plan.md)、[进度](docs/development/M6-progress.md)、[改造对比](docs/development/M6-provider-review.md)及[验收结果](docs/development/M6-acceptance.md)。
 
 ## 运行 2.0
 
@@ -26,7 +32,7 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 | M4 | [Redis](docs/development/redis.md)、[CAP 发布和消费](docs/development/messaging.md) |
 | M5 | [诊断和性能](docs/development/performance.md)、[候选包与迁移演练](docs/development/candidate.md) |
 
-回归入口为 `python3 v2/eng/verify_candidate.py`。全套复验包含 SQL Server 2022 Developer，需要在确认微软许可后为该命令设置 `ACCEPT_EULA=Y`。省略时可复验其他组合，脚本以 2 退出。详见[本次验收报告](docs/development/acceptance.md)和[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
+回归入口为 `python3 v2/eng/verify_candidate.py`。全套复验包含 SQL Server 2022 Developer，需要在确认微软许可后为该命令设置 `ACCEPT_EULA=Y`。省略时可复验其他组合，脚本以 2 退出。详见[M5 验收报告](docs/development/acceptance.md)和[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
 
 ## 从哪里开始
 

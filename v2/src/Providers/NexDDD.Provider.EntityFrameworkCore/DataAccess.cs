@@ -106,8 +106,9 @@ internal sealed class AccessInterceptor(IServiceProvider services) : SaveChanges
     {
         if (context is null) return;
         if (context is TenantDbContext bound) bound.CheckScope();
-        foreach (var entry in context.ChangeTracker.Entries().Where(e =>
-            e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray())
+        var changes = context.ChangeTracker.Entries().Where(e =>
+            e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
+        foreach (var entry in changes)
         {
             if (entry.Entity is IHasTenant)
             {
@@ -131,26 +132,35 @@ internal sealed class AccessInterceptor(IServiceProvider services) : SaveChanges
                     deleted.IsModified = true;
                 }
             }
-            var type = entry.Metadata.ClrType;
-            if (!services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(IDataRule<>).MakeGenericType(type)))
+        }
+
+        // 权限谓词只在同一次保存、同一个映射类型内复用，避免跨租户缓存有状态规则。
+        var catalog = services.GetRequiredService<IServiceProviderIsService>();
+        foreach (var group in changes.GroupBy(entry => entry.Metadata))
+        {
+            var type = group.Key.ClrType;
+            if (!catalog.IsService(typeof(IDataRule<>).MakeGenericType(type)))
                 continue;
             var check = typeof(AccessInterceptor).GetMethod(nameof(CheckRules),
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-                .MakeGenericMethod(type).CreateDelegate<Action<EntityEntry>>(this);
-            check(entry);
+                .MakeGenericMethod(type).CreateDelegate<Action<IGrouping<IEntityType, EntityEntry>>>(this);
+            check(group);
         }
     }
 
-    private void CheckRules<T>(EntityEntry entry) where T : class
+    private void CheckRules<T>(IGrouping<IEntityType, EntityEntry> group) where T : class
     {
         foreach (var rule in services.GetServices<IDataRule<T>>())
         {
             var predicate = rule.Write;
-            CheckFields(entry.Metadata, predicate);
+            CheckFields(group.Key, predicate);
             var allowed = predicate.Compile();
-            if (entry.State != EntityState.Added && !allowed((T)entry.OriginalValues.ToObject()) ||
-                entry.State != EntityState.Deleted && !allowed((T)entry.Entity))
-                throw new UnauthorizedAccessException("写入超出授权范围。");
+            foreach (var entry in group)
+            {
+                if (entry.State != EntityState.Added && !allowed((T)entry.OriginalValues.ToObject()) ||
+                    entry.State != EntityState.Deleted && !allowed((T)entry.Entity))
+                    throw new UnauthorizedAccessException("写入超出授权范围。");
+            }
         }
     }
 

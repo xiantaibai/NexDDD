@@ -208,6 +208,9 @@ public static class ContextExtensions
     public static INexDddBuilder AddMultiTenancy<TAccess>(this INexDddBuilder builder,
         Func<TenantScope, string, string?> lookup) where TAccess : class, ITenantAccess
     {
+        ArgumentNullException.ThrowIfNull(lookup);
+        if (builder.Services.Any(d => !d.IsKeyedService && d.ServiceType == typeof(ITenantScope)))
+            throw new InvalidOperationException("请仅调用一次 AddMultiTenancy，避免租户权限和连接解析配置不一致。");
         builder.Services.AddScoped<ITenantAccess, TAccess>();
         builder.Services.AddScoped<ITenantScope, TenantManager>();
         builder.Services.AddSingleton<IOperationScope>(sp => sp.GetRequiredService<OperationContext>());

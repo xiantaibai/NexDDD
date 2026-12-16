@@ -32,6 +32,85 @@ public sealed class RedisFactAttribute : FactAttribute
 public sealed class RedisTests(ITestOutputHelper output)
 {
     [RedisFact]
+    public async Task FailureWithoutTransactionPreservesClaimUntilVerification()
+    {
+        await using var redis = await Connect();
+        var services = new ServiceCollection();
+        var effects = new List<int>();
+        services.AddSingleton(effects);
+        services.AddSingleton<IConnectionMultiplexer>(redis);
+        services.AddNexDDD().AddHandler<FailAfterEffect>().AddRedisIdempotency()
+            .AddIdempotencyPolicy<SideEffect, EffectPolicy>();
+        await using var host = services.BuildServiceProvider(true);
+        host.ValidateNexDDD();
+        await using var scope = host.CreateAsyncScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+        var command = new SideEffect(Guid.NewGuid().ToString("N"));
+        var failure = await Assert.ThrowsAsync<IdempotencyException>(() => dispatcher.SendAsync(command));
+        Assert.Equal(ClaimStatus.Uncertain, failure.Status);
+        Assert.IsType<TimeoutException>(failure.InnerException);
+        var retry = await Assert.ThrowsAsync<IdempotencyException>(() => dispatcher.SendAsync(command));
+        Assert.Equal(ClaimStatus.Processing, retry.Status);
+        Assert.Single(effects);
+    }
+
+    [RedisFact]
+    public async Task FailureInOuterBehaviorAfterDatabaseCommitDoesNotReleaseRedisClaim()
+    {
+        await using var redis = await Connect();
+        var effects = new List<int>();
+        var services = new ServiceCollection();
+        services.AddSingleton(effects);
+        services.AddSingleton<IConnectionMultiplexer>(redis);
+        services.AddNexDDD().AddHandler<FailAfterEffect>().AddRedisIdempotency()
+            .AddIdempotencyPolicy<SideEffect, EffectPolicy>().AddCommandBehavior(typeof(LateFailure))
+            .AddEntityFrameworkCore<TradingContext>(options => options.UseNpgsql(ConnectionString()));
+        await using var host = services.BuildServiceProvider(true);
+        host.ValidateNexDDD();
+        await using var scope = host.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var dispatcher = sp.GetRequiredService<ICommandDispatcher>();
+        var command = new SideEffect(Guid.NewGuid().ToString("N"), FailInside: false);
+        var error = await Assert.ThrowsAsync<IdempotencyException>(() => dispatcher.SendAsync(command));
+        Assert.Equal(ClaimStatus.Uncertain, error.Status);
+        Assert.IsType<IOException>(error.InnerException);
+        Assert.Null(sp.GetRequiredService<IUnitOfWorkManager>().Current);
+        var retry = await Assert.ThrowsAsync<IdempotencyException>(() => dispatcher.SendAsync(command));
+        Assert.Equal(ClaimStatus.Processing, retry.Status);
+        Assert.Single(effects);
+    }
+
+    /// <summary>在内层工作单元已经提交并释放后模拟调用方失去响应。</summary>
+    private sealed class LateFailure : ICommandBehavior<SideEffect, Unit>
+    {
+        public async Task<Unit> InvokeAsync(SideEffect command, Func<CancellationToken, Task<Unit>> next, CancellationToken ct)
+        {
+            await next(ct);
+            throw new IOException("提交后响应失败。");
+        }
+    }
+
+    /// <summary>模拟执行中或响应阶段可能抛错的外部操作。</summary>
+    private sealed record SideEffect(string Key, bool FailInside = true) : ICommand;
+
+    /// <summary>按外部操作号声明不允许超时自动重做的策略。</summary>
+    private sealed class EffectPolicy : IIdempotencyPolicy<SideEffect>
+    {
+        public IdempotencyRule Describe(SideEffect request) => new("external", request.Key);
+    }
+
+    /// <summary>记录一次独立效果，再模拟响应超时。</summary>
+    private sealed class FailAfterEffect(List<int> effects) : ICommandHandler<SideEffect>
+    {
+        public Task HandleAsync(SideEffect command, CancellationToken ct)
+        {
+            effects.Add(1);
+            if (command.FailInside) throw new TimeoutException();
+            return Task.CompletedTask;
+        }
+    }
+
+    [RedisFact]
     public async Task StoreContract()
     {
         await using var redis = await Connect();
@@ -48,6 +127,13 @@ public sealed class RedisTests(ITestOutputHelper output)
         services.AddSingleton<IConnectionMultiplexer>(redis);
         await NexDDD.Tests.Contracts.ConsumptionContract.Run(services.AddNexDDD().AddRedisIdempotency(), false);
     }
+
+    private static string ConnectionString() => new NpgsqlConnectionStringBuilder
+    {
+        Host = "127.0.0.1", Username = "postgres", Database = "nexddd_test",
+        Port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!),
+        Password = Environment.GetEnvironmentVariable("NEXDDD_TEST_PASSWORD")
+    }.ConnectionString;
 
     private static Task<ConnectionMultiplexer> Connect() => ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
     {
@@ -117,19 +203,14 @@ public sealed class RedisTests(ITestOutputHelper output)
     public async Task LostLockRollsBackAndRedisFailureAfterCommitReportsUnknown()
     {
         await using var redis = await Connect();
-        var connection = new NpgsqlConnectionStringBuilder
-        {
-            Host = "127.0.0.1", Username = "postgres", Database = "nexddd_test",
-            Port = int.Parse(Environment.GetEnvironmentVariable("NEXDDD_TEST_PORT")!),
-            Password = Environment.GetEnvironmentVariable("NEXDDD_TEST_PASSWORD")
-        };
+        var connection = ConnectionString();
         var fault = new ForgetAfterCommit(redis);
         var services = new ServiceCollection();
         services.AddSingleton<IConnectionMultiplexer>(redis);
         services.AddNexDDD().AddHandler<IgnoreCancellation>().AddHandler<PostingHandler>().AddHandler<LedgerWriter>()
             .AddRedisIdempotency().AddIdempotencyPolicy<PostPayment, PaymentPolicy>()
             .AddRedisLock().AddCommandLock<LockedCommand, Resource>()
-            .AddEntityFrameworkCore<TradingContext>(o => o.UseNpgsql(connection.ConnectionString).AddInterceptors(fault));
+            .AddEntityFrameworkCore<TradingContext>(o => o.UseNpgsql(connection).AddInterceptors(fault));
         await using var host = services.BuildServiceProvider(true);
         await using (var setup = host.CreateAsyncScope())
         {

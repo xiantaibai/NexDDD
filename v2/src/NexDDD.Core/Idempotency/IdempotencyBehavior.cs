@@ -12,7 +12,8 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
 {
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
-        var surrounding = services.GetService<IUnitOfWorkManager>()?.Current;
+        var manager = services.GetService<IUnitOfWorkManager>();
+        var surrounding = manager?.Current;
         if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || pending.Active ||
             surrounding != null && services.GetService<ConsumerExecution>()?.ProtectCommands != true ||
             policies.SingleOrDefault() is not { } policy)
@@ -76,9 +77,16 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
                 }
                 throw;
             }
-            catch
+            catch (Exception failure)
             {
-                await store.ReleaseAsync(claim, CancellationToken.None);
+                // 提交后外层行为抛错、回滚未确认以及无事务执行失败都不能证明业务无效果。
+                if (manager is null || pending.Outcome is TransactionOutcome.Committed or TransactionOutcome.Unknown)
+                    throw new IdempotencyException(ClaimStatus.Uncertain, failure);
+                try { await store.ReleaseAsync(claim, CancellationToken.None); }
+                catch (Exception cleanup)
+                {
+                    throw new IdempotencyException(ClaimStatus.Uncertain, new AggregateException(failure, cleanup));
+                }
                 throw;
             }
 
@@ -100,6 +108,7 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
         finally
         {
             pending.Active = false;
+            pending.Outcome = null;
             pending.Registered = false;
             pending.Finish = null;
         }
@@ -111,6 +120,7 @@ internal sealed class PendingClaim : IUnitOfWorkParticipant
 {
     internal bool Active { get; set; }
     internal bool Registered { get; set; }
+    internal TransactionOutcome? Outcome { get; set; }
     internal Func<CancellationToken, Task>? Finish { get; set; }
 
     public async Task BeforeCommitAsync(CancellationToken ct)

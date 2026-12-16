@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/NexDDD.Core/NexDDD.Core.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Cap.PostgreSql/NexDDD.Provider.Cap.PostgreSql.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Fixtures/InvalidCore/InvalidCore.csproj" ReferenceOutputAssembly="false" />
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />

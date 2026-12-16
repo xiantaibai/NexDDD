@@ -8,6 +8,13 @@ namespace NexDDD.Core.Tests;
 public sealed class ContextTests
 {
     [Fact]
+    public void DuplicateTenantSetupCannotMixAccessAndConnectionPolicies()
+    {
+        var builder = new ServiceCollection().AddNexDDD().AddMultiTenancy<Grant>((_, _) => "original");
+        Assert.Throws<InvalidOperationException>(() => builder.AddMultiTenancy<Grant>((_, _) => "replacement"));
+    }
+
+    [Fact]
     public async Task AuthorizeCandidatesAndInvalidateEscapedScope()
     {
         var services = new ServiceCollection();

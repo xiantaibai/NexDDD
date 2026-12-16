@@ -10,6 +10,7 @@ public sealed class PublicationTests
     [Fact]
     public async Task MissingCapabilityFailsAndIndependentVersionsPreserveSnapshots()
     {
+        Assert.Same(EventContractAttribute.For<First>(), EventContractAttribute.For<First>());
         var services = new ServiceCollection();
         services.AddScoped<IIntegrationTransport, Recorder>();
         services.AddNexDDD().AddIntegrationEvents("testing");

@@ -22,7 +22,13 @@ public sealed class EventContractAttribute(string name, int version) : Attribute
     public string Topic => $"{Name}.v{Version}";
 
     public static EventContractAttribute For<T>() where T : IIntegrationEvent =>
-        typeof(T).GetCustomAttribute<EventContractAttribute>() ?? throw new InvalidOperationException("集成事件需要声明名称和版本。");
+        Contract<T>.Value ?? throw new InvalidOperationException("集成事件需要声明名称和版本。");
+
+    /// <summary>为每个不可变事件契约保留一次特性查找结果，不持有服务或租户状态。</summary>
+    private static class Contract<T> where T : IIntegrationEvent
+    {
+        internal static readonly EventContractAttribute? Value = typeof(T).GetCustomAttribute<EventContractAttribute>();
+    }
 }
 
 /// <summary>冻结消息标识、原始时间、契约和业务快照，区分公共信封和组件内部投递编号。</summary>

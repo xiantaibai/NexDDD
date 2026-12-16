@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Dispatching;
+using NexDDD.Idempotency;
 
 namespace NexDDD.UnitOfWork;
 
@@ -6,6 +8,12 @@ namespace NexDDD.UnitOfWork;
 public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : ICommandBehavior<T, R>
     where T : ICommand<R>
 {
+    private readonly IServiceProvider? _services;
+
+    /// <summary>由宿主将外层命令的占位与实际事务结果关联，保留直接构造入口。</summary>
+    public UnitOfWorkBehavior(IUnitOfWorkManager manager, IServiceProvider services) : this(manager) =>
+        _services = services;
+
     public async Task<R> InvokeAsync(T command, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         if (manager.Current is { } current)
@@ -21,6 +29,15 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
             }
         }
         await using var unit = await manager.BeginAsync(ct);
+        if (_services?.GetService<PendingClaim>() is { Active: true } pending)
+        {
+            pending.Outcome = TransactionOutcome.Unknown;
+            unit.OnFinished(outcome =>
+            {
+                pending.Outcome = outcome;
+                return ValueTask.CompletedTask;
+            });
+        }
         try
         {
             var result = await next(ct);

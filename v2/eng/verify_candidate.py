@@ -18,7 +18,8 @@ summary = {"stages": {}, "pending": []}
 if (root.parent / ".git").exists():
     summary["head"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     summary["sourceChanges"] = subprocess.check_output(
-        ["git", "status", "--porcelain", "--", "src", "samples", "templates", "tests", "benchmarks"],
+        ["git", "status", "--porcelain", "--", "src", "samples", "templates", "tests", "benchmarks", "eng",
+         "Directory.Build.props", "Directory.Packages.props", "NexDDD.slnx", "NuGet.config", "global.json"],
         cwd=root, text=True).splitlines()
 
 

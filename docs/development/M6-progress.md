@@ -43,3 +43,10 @@
 - M6-05 提交 d6c9c5f。复用独立的 Company.NexDDD.Ids，使用公开 Builder 和官方 DI 替换默认 Guid 生成器。Basic 同时校验命名 v4、默认 v7、取消和 long 序列隔离。verify_package.py 加查扩展包的唯一直接依赖与程序集清单。见[自定义 Provider 开发指南](provider-development-guide.md)。
 - 自审核对不需要改动 Core，扩展包不内嵌框架程序集。计数器仅用于进程内演示。预发布包只在本机隔离源使用。
 - bash eng/verify.sh 常规 39 通过，33 项分环境。独立包还原、pack、仅引用 Core 的包清单、默认替换与 Basic 输出均通过。M6-06 完成。
+
+## M6-07 源码与故障边界
+
+- M6-06 提交 dcd54a2。审查 v2 运行库、测试、模板、样例、基准和脚本，静态遍历 117 个 C#、Python 和 Bash 文件。详见 [Provider 审查](M6-provider-review.md)。原 ADR 与 M5 逐例记录保持不变。
+- IdempotencyBehavior / UnitOfWorkBehavior 记录真实结束结果，非事务失败及提交后外层行为失败保留 Redis 占位。DataAccess 按本次保存和映射类型复用写规则。OperationContext 拒绝重复租户配置。Publishing 缓存不可变契约。新增依赖边界和中文注释检查。候选脚本扩大源码状态检查范围。
+- 首轮抽取测试连接配置产生 CS0029 和 CS1061，统一为字符串后 Release 构建无警告无错误。with-database.sh postgres 32/32，with-redis.sh 7/7，新增失败重投场景执行次数均为一。自审确认未缓存授权闭包，仍检查每条记录的原值和新值。提交未知不能靠时间单独决定恢复。
+- bash v2/eng/verify.sh 常规 45 通过，35 项分环境。架构 12、Core 23、数据库离线 6、消息离线 2、Web 2。M6-07 源码整改完成，进入最终组合验收。
