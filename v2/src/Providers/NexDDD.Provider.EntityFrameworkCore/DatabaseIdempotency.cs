@@ -9,7 +9,7 @@ namespace NexDDD.Provider.EntityFrameworkCore;
 /// <summary>以独立短事务占位，并在业务事务内核对执行者后登记完成。</summary>
 internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactory scopes, TimeProvider clock,
     IUnitOfWorkManager manager)
-    : IIdempotencyStore
+    : IIdempotencyStore, IIdempotencyRecovery
 {
     public bool Transactional => true;
 
@@ -79,6 +79,22 @@ internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactor
         await Owned(db, claim).ExecuteDeleteAsync(ct);
     }
 
+    public async Task<bool> ResolveAsync(ExecutionRecord observed, VerifiedOutcome outcome, TimeSpan retention, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        if (observed.Completed || observed.Until > now) return false;
+        if (!Enum.IsDefined(outcome) || retention <= TimeSpan.Zero)
+            throw new ArgumentException("必须明确核实结果并指定正值保留期。");
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<EfSession>().Context;
+        var snapshot = Owned(db, observed).Where(x => x.Until == observed.Until && x.Fingerprint == observed.Fingerprint);
+        if (outcome == VerifiedOutcome.NoEffect)
+            return await snapshot.ExecuteDeleteAsync(ct) == 1;
+        var until = now + retention;
+        return await snapshot.ExecuteUpdateAsync(set => set.SetProperty(x => x.Completed, true)
+            .SetProperty(x => x.Until, until), ct) == 1;
+    }
+
     private static IQueryable<ExecutionRecord> Owned(DbContext db, ExecutionRecord claim) =>
         db.Set<ExecutionRecord>().Where(x => x.Key == claim.Key && x.Owner == claim.Owner && !x.Completed);
 }
@@ -98,6 +114,9 @@ public static class DatabaseIdempotencyExtensions
         entity.Property(x => x.Key).HasMaxLength(64);
         entity.Property(x => x.Owner).HasMaxLength(32);
         entity.Property(x => x.Fingerprint).HasMaxLength(128);
+        entity.Property(x => x.Until).HasConversion(
+            instant => instant.UtcDateTime,
+            stored => new DateTimeOffset(DateTime.SpecifyKind(stored, DateTimeKind.Utc))).HasPrecision(6);
         entity.HasIndex(x => x.Until);
         return model;
     }

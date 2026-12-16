@@ -31,6 +31,15 @@ public sealed class RedisFactAttribute : FactAttribute
 /// <summary>通过真实的键过期、所有权变化及事务提交验证 Redis 和业务库的故障边界。</summary>
 public sealed class RedisTests(ITestOutputHelper output)
 {
+    [RedisFact]
+    public async Task ConsumptionRecovery()
+    {
+        await using var redis = await Connect();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConnectionMultiplexer>(redis);
+        await NexDDD.Tests.Contracts.ConsumptionContract.Run(services.AddNexDDD().AddRedisIdempotency(), false);
+    }
+
     private static Task<ConnectionMultiplexer> Connect() => ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
     {
         EndPoints = { { "127.0.0.1", int.Parse(Environment.GetEnvironmentVariable("NEXDDD_REDIS_PORT")!) } },

@@ -8,4 +8,7 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="MySql.EntityFrameworkCore" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Contracts/*.cs" Link="Contracts/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

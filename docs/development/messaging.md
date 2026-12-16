@@ -38,3 +38,35 @@ bash eng/with-messaging.sh bash eng/with-redis.sh dotnet run -c Release --no-bui
 CAP 只接收成功或失败两类信号。适配器将取消和其他未确认结果转为带分类的异常，避免当作正常返回。提交结果未知时不释放占位，重投只能在确认完成记录后返回已处理。永久失败在本适配器也走 CAP 的有限次重试，重试耗尽以 IDeliveryFailureSink 通知。通知只提供组件记录号、主题、方向与组，调查人员从授权的 CAP 管理入口核对详情。
 
 ConsumptionTests 首轮在队列尚未确认就绪时未观察到消费。复验把两个队列的 ConsumerCount 作为启动条件，之后在交易示例入口也增加相同检查。T10 在设备组处理成功后、CAP 收到返回前抛出异常，并以新消息号再发同一笔付款。T11 在真实事务提前保存后取消，暂停下一次重试并核对设备组没有成功接收记录、设备表无遗留指令，再放行重试。另在提交后注入确认丢失，核对 UnknownOutcome 之后依据数据库结果进入 AlreadyProcessed。未获授权的来源还要触发重试耗尽通知。验证覆盖 Redis 持锁到内部命令返回之后。
+
+## M6 消费占位与人工恢复
+
+沿用原 AddConsumer 重载时，事务默认开启、消息去重须主动开启。推荐给有业务效果的入口显式设置 deduplicate。处理期限是进入核实的阈值，不能证明进程已经退出。处理器须响应传入的取消令牌。不同消费组独立配置。
+
+```csharp
+builder.AddConsumer<PaymentNotice, DeviceHandler>("device",
+    new ConsumerOptions { ProcessingTimeout = TimeSpan.FromMinutes(2), CompletedRetention = TimeSpan.FromDays(14) },
+    deduplicate: true, protectCommands: true);
+```
+
+开始事务失败、业务管线前取消、确认回滚会用不可取消的清理令牌按本次所有者释放。仍在执行返回 RetryableFailure，超时返回 UnknownOutcome。非法信封、授权拒绝、指纹冲突返回 PermanentFailure。未确认回滚、提交确认丢失、非事务管线启动后失败均按 UnknownOutcome 处置。CAP 重投先读去重状态。未启用去重的入口必须自行实施持久化业务防重，外部副作用不能靠数据库回滚撤销。
+
+1. 在受控运维环境从 CAP 记录取回原信封，核验来源、消费组和租户，暂停原执行者及竞争重投。在相同已授权分区、相同存储中检查记录。单应用分区为 `single`，多租户使用 IOperationScope.Key。
+2. 检查原交易流水、指令及外部回执。未决时不要操作。确认旧进程已停止且无在途提交后，经授权记录复核依据，再对读取的原始快照执行下列步骤。不得把该接口直接暴露给客户端。
+3. 已经产生效果选 Applied，核实无效果选 NoEffect。返回 false 表示快照变化、未超时或已经完成，重新检查。恢复动作失败也须重新读取。保留原 MessageId 重投。长期去重靠业务唯一键。
+
+```csharp
+var store = services.GetProvider<IIdempotencyStore>();
+var snapshot = await store.InspectAsync(ConsumptionKey.Create(group, partition, envelope), ct);
+if (snapshot is { Completed: false } && store is IIdempotencyRecovery recovery)
+{
+    bool changed = await recovery.ResolveAsync(snapshot, verifiedOutcome, TimeSpan.FromDays(7), ct);
+    if (!changed) throw new InvalidOperationException("请重新核实消费占位。");
+}
+```
+
+数据库恢复在独立作用域比较快照。Redis 通过 Lua 原子检查并更新或删除。Redis 无法与数据库共享本地提交，丢失 Redis 数据、未启用去重或超过保留期时仍需核对业务凭证。
+
+### 既有表升级
+
+原模型使用驱动默认的 DateTimeOffset 映射。MySQL 8.4 与 MySql.EntityFrameworkCore 10.0.12 实测会把毫秒取整到秒，仅配置精度还会令条件接管匹配不到原记录。M6 为 NexExecutions.Until 显式设置 UTC 值转换和六位小数精度，Core 契约仍为 DateTimeOffset。上线前暂停写入、备份并用对应驱动生成和复核迁移。MySQL 检查 datetime(6)，SQL Server 注意 datetimeoffset 转 datetime2(6) 前先归一到 UTC，PostgreSQL 检查带时区时间戳的精度。按原始键、执行者、状态和同一 UTC 时刻抽验，保留原表备份供回退。旧值已丢失的精度无法还原。当前自动化覆盖新建库，不代表存量表迁移已演练。

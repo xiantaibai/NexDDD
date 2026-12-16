@@ -1,6 +1,7 @@
 using DotNetCore.CAP;
 using DotNetCore.CAP.Messages;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NexDDD.Integration;
 
 namespace NexDDD.Provider.Cap;
@@ -27,6 +28,15 @@ public static class CapConsumer
         using var scope = failure.ServiceProvider.CreateScope();
         var item = failure.Message;
         foreach (var sink in scope.ServiceProvider.GetServices<IDeliveryFailureSink>())
-            sink.Notify(new DeliveryFailure(item.GetId(), item.GetName(), item.GetGroup(), failure.MessageType.ToString()));
+        {
+            try
+            {
+                sink.Notify(new DeliveryFailure(item.GetId(), item.GetName(), item.GetGroup(), failure.MessageType.ToString()));
+            }
+            catch (Exception)
+            {
+                scope.ServiceProvider.GetService<ILogger<ConsumptionException>>()?.LogError("消费失败通知未送达，已继续通知其他订阅方。");
+            }
+        }
     }
 }

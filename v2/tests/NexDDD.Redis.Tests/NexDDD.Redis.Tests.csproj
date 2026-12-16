@@ -3,4 +3,7 @@
     <ProjectReference Include="../../src/Providers/NexDDD.Provider.Redis/NexDDD.Provider.Redis.csproj" />
     <ProjectReference Include="../../samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Contracts/*.cs" Link="Contracts/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

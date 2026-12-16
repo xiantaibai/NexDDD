@@ -57,9 +57,25 @@ internal sealed class ConsumerExecution
     internal HashSet<string> Locks { get; } = [];
 }
 
+/// <summary>设置单条订阅的幂等窗口。超时后只接受人工核实，不强制中止或自动接管。</summary>
+public sealed class ConsumerOptions
+{
+    /// <summary>处理期限，默认一分钟，必须为正且不超过 3650 天。超时不代表业务已经停止。</summary>
+    public TimeSpan ProcessingTimeout { get; init; } = TimeSpan.FromMinutes(1);
+    /// <summary>成功标记保留时间，默认七天，必须为正且不超过 3650 天。过期后需要业务唯一键防重。</summary>
+    public TimeSpan CompletedRetention { get; init; } = TimeSpan.FromDays(7);
+}
+
+/// <summary>为消费入口及授权运维提供相同的占位定位规则，分区须取自已核实的操作范围。</summary>
+public static class ConsumptionKey
+{
+    public static string Create(string group, string partition, IntegrationEnvelope message) =>
+        IdempotencyRule.Digest("consume", group, partition, message.Source, message.MessageId.ToString("N"));
+}
+
 /// <summary>封装启动阶段确定的契约、分组、事务选择和强类型消费委托。</summary>
 internal sealed record Subscription(string Group, string Topic, bool Transaction, bool Deduplicate,
-    bool ProtectCommands, Func<IServiceProvider, IntegrationEnvelope, CancellationToken, Task> Invoke);
+    bool ProtectCommands, ConsumerOptions Options, Func<IServiceProvider, IntegrationEnvelope, Action, CancellationToken, Task> Invoke);
 
 /// <summary>建立可信入口后再创建处理器作用域，事务完成前不向消息组件确认成功。</summary>
 internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerable<Subscription> subscriptions)
@@ -71,7 +87,8 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
     {
         var parent = ActivityContext.TryParse(message.TraceParent, null, out _) ? message.TraceParent : null;
         using var measurement = NexDiagnostics.Begin("message.consume", ActivityKind.Consumer, parent);
-        if (message.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(message.Source) || message.OccurredAt == default ||
+        if (message.Data.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ||
+            message.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(message.Source) || message.OccurredAt == default ||
             !_routes.TryGetValue((group, message.Topic), out var route))
             return ConsumptionResult.PermanentFailure;
         try
@@ -116,9 +133,9 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
         var clock = sp.GetRequiredService<TimeProvider>();
         var store = route.Deduplicate ? sp.GetProvider<IIdempotencyStore>() : null;
         var partition = sp.GetService<IOperationScope>()?.Key ?? "single";
-        var key = IdempotencyRule.Digest("consume", route.Group, partition, message.Source, message.MessageId.ToString("N"));
+        var key = ConsumptionKey.Create(route.Group, partition, message);
         var claim = new ExecutionRecord(key, Guid.NewGuid().ToString("N"),
-            IdempotencyRule.Digest(message.Topic, message.Data.GetRawText()), clock.GetUtcNow().AddMinutes(1), false);
+            IdempotencyRule.Digest(message.Topic, message.Data.GetRawText()), clock.GetUtcNow() + route.Options.ProcessingTimeout, false);
         if (store != null)
         {
             if (route.Transaction != store.Transactional)
@@ -127,27 +144,37 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
             if (state == ClaimStatus.Completed) return ConsumptionResult.AlreadyProcessed;
             if (state != ClaimStatus.Acquired) throw new IdempotencyException(state);
         }
-        var confirmedRollback = false;
+        var started = false;
+        var outcome = TransactionOutcome.Unknown;
         try
         {
             await using var unit = route.Transaction ? await sp.GetRequiredService<IUnitOfWorkManager>().BeginAsync(ct) : null;
-            unit?.OnFinished(outcome =>
+            unit?.OnFinished(result =>
             {
-                confirmedRollback = outcome == TransactionOutcome.RolledBack;
+                outcome = result;
                 return ValueTask.CompletedTask;
             });
             sp.GetRequiredService<ConsumerExecution>().ProtectCommands = route.ProtectCommands;
-            await route.Invoke(sp, message, ct);
+            await route.Invoke(sp, message, () => started = true, ct);
             ct.ThrowIfCancellationRequested();
             if (store != null)
-                await store.CompleteAsync(claim, clock.GetUtcNow().AddDays(7), ct);
+                await store.CompleteAsync(claim, clock.GetUtcNow() + route.Options.CompletedRetention, ct);
             if (unit != null) await unit.CompleteAsync(ct);
             return ConsumptionResult.Success;
         }
-        catch
+        catch (Exception failure)
         {
-            if (store != null && confirmedRollback)
-                await store.ReleaseAsync(claim, CancellationToken.None);
+            // 只有尚未进入业务管线或事务已确认回滚时，才有足够证据释放。
+            if (failure is CommitOutcomeUnknownException || started && outcome != TransactionOutcome.RolledBack)
+                throw new IdempotencyException(ClaimStatus.Uncertain, failure);
+            if (store != null)
+            {
+                try { await store.ReleaseAsync(claim, CancellationToken.None); }
+                catch (Exception cleanup)
+                {
+                    throw new IdempotencyException(ClaimStatus.Uncertain, new AggregateException(failure, cleanup));
+                }
+            }
             throw;
         }
     }
@@ -159,7 +186,16 @@ public static class ConsumptionExtensions
     public static INexDddBuilder AddConsumer<T, THandler>(this INexDddBuilder builder, string group,
         bool transactional = true, bool deduplicate = false, bool protectCommands = false)
         where T : IIntegrationEvent where THandler : class, IIntegrationHandler<T>
+        => builder.AddConsumer<T, THandler>(group, new ConsumerOptions(), transactional, deduplicate, protectCommands);
+
+    public static INexDddBuilder AddConsumer<T, THandler>(this INexDddBuilder builder, string group,
+        ConsumerOptions options, bool transactional = true, bool deduplicate = false, bool protectCommands = false)
+        where T : IIntegrationEvent where THandler : class, IIntegrationHandler<T>
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (options.ProcessingTimeout <= TimeSpan.Zero || options.CompletedRetention <= TimeSpan.Zero ||
+            options.ProcessingTimeout > TimeSpan.FromDays(3650) || options.CompletedRetention > TimeSpan.FromDays(3650))
+            throw new ArgumentOutOfRangeException(nameof(options), "消费处理期限和完成保留期必须大于零且不超过 3650 天。");
         ArgumentException.ThrowIfNullOrWhiteSpace(group);
         var topic = EventContractAttribute.For<T>().Topic;
         var services = builder.Services;
@@ -170,13 +206,13 @@ public static class ConsumptionExtensions
         services.TryAddScoped<ConsumerExecution>();
         services.TryAddScoped<THandler>();
         services.TryAddSingleton<IIntegrationConsumer, IntegrationConsumer>();
-        services.AddSingleton(new Subscription(group, topic, transactional, deduplicate, protectCommands, Invoke));
+        services.AddSingleton(new Subscription(group, topic, transactional, deduplicate, protectCommands, options, Invoke));
         builder.RequireProvider<IMessageAuthorizer>();
         if (transactional) builder.RequireProvider<IUnitOfWorkManager>();
         if (deduplicate) builder.RequireProvider<IIdempotencyStore>();
         return builder;
 
-        static async Task Invoke(IServiceProvider sp, IntegrationEnvelope envelope, CancellationToken ct)
+        static async Task Invoke(IServiceProvider sp, IntegrationEnvelope envelope, Action entering, CancellationToken ct)
         {
             var item = envelope.Data.Deserialize<T>() ?? throw new JsonException();
             foreach (var validator in sp.GetServices<IInputValidator<T>>())
@@ -190,6 +226,8 @@ public static class ConsumptionExtensions
                 var inner = next;
                 next = token => behavior.InvokeAsync(item, envelope, inner, token);
             }
+            ct.ThrowIfCancellationRequested();
+            entering();
             await next(ct);
         }
     }

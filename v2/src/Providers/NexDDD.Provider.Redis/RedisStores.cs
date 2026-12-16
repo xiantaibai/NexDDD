@@ -8,7 +8,7 @@ using StackExchange.Redis;
 namespace NexDDD.Provider.Redis;
 
 /// <summary>在 Redis 内原子比较指纹、所有者和期限，处理中占位保留到明确释放或接管。</summary>
-internal sealed class RedisExecutions(IConnectionMultiplexer redis, TimeProvider clock) : IIdempotencyStore
+internal sealed class RedisExecutions(IConnectionMultiplexer redis, TimeProvider clock) : IIdempotencyStore, IIdempotencyRecovery
 {
     private IDatabase Db => redis.GetDatabase();
     public bool Transactional => false;
@@ -40,6 +40,29 @@ internal sealed class RedisExecutions(IConnectionMultiplexer redis, TimeProvider
         end
         return 0
         """;
+
+    private const string Resolve = """
+        local current = redis.call('hmget',KEYS[1],'owner','fingerprint','until','done')
+        if current[1] ~= ARGV[1] or current[2] ~= ARGV[2] or current[3] ~= ARGV[3] or current[4] ~= '0' then return 0 end
+        if ARGV[4] == '0' then return redis.call('del',KEYS[1]) end
+        redis.call('hset',KEYS[1],'until',ARGV[5],'done','1')
+        redis.call('pexpire',KEYS[1],ARGV[6])
+        return 1
+        """;
+
+    public async Task<bool> ResolveAsync(ExecutionRecord observed, VerifiedOutcome outcome, TimeSpan retention, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var now = clock.GetUtcNow();
+        if (observed.Completed || observed.Until > now) return false;
+        if (!Enum.IsDefined(outcome) || retention <= TimeSpan.Zero)
+            throw new ArgumentException("必须明确核实结果并指定正值保留期。");
+        var applied = await Db.ScriptEvaluateAsync(Resolve, [Key(observed.Key)],
+            [observed.Owner, observed.Fingerprint is null ? "-" : "+" + observed.Fingerprint,
+                observed.Until.ToUnixTimeMilliseconds(), outcome == VerifiedOutcome.NoEffect ? 0 : 1,
+                (now + retention).ToUnixTimeMilliseconds(), (long)Math.Ceiling(retention.TotalMilliseconds)]);
+        return (long)applied == 1;
+    }
 
     public async Task<ClaimStatus> ClaimAsync(ExecutionRecord claim, bool allowTakeover, CancellationToken ct)
     {

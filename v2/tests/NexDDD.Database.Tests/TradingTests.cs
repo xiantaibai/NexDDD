@@ -41,6 +41,10 @@ public sealed class TradingSchema : IAsyncLifetime
 public sealed partial class TradingTests : IClassFixture<TradingSchema>
 {
     [DatabaseFact]
+    public Task ConsumptionRecovery() => NexDDD.Tests.Contracts.ConsumptionContract.Run(
+        new ServiceCollection().AddTrading(TestDatabase.Configure), true);
+
+    [DatabaseFact]
     public async Task T01AndT02ConcurrentDuplicateAndFingerprintConflict()
     {
         var gate = new Gate();
