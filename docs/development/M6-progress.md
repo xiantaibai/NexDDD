@@ -37,3 +37,9 @@
 - 三库首轮均为 31/32，新检查误把参数 Account 当成 COUNT，改为核对 COUNT 或 COUNT_BIG 函数调用。保留原有全部用例，另断言 Page 两条 SQL、Slice 与导出各一条、数据库端 SUM 和 EXISTS、访问范围与无跟踪。
 - 自审确认该组合没有逐行查询。未增加 ORM 封装。AddRangeAsync 是工作单元内集合新增，保留已有领域事实。直接使用 EF 原生 API 的受信业务代码仍须遵守权限边界。
 - bash eng/verify.sh 常规 39 通过，33 项分环境。with-database.sh 三库各 32/32。M6-05 完成。
+
+## M6-06 外部 Provider 规范
+
+- M6-05 提交 d6c9c5f。复用独立的 Company.NexDDD.Ids，使用公开 Builder 和官方 DI 替换默认 Guid 生成器。Basic 同时校验命名 v4、默认 v7、取消和 long 序列隔离。verify_package.py 加查扩展包的唯一直接依赖与程序集清单。见[自定义 Provider 开发指南](provider-development-guide.md)。
+- 自审核对不需要改动 Core，扩展包不内嵌框架程序集。计数器仅用于进程内演示。预发布包只在本机隔离源使用。
+- bash eng/verify.sh 常规 39 通过，33 项分环境。独立包还原、pack、仅引用 Core 的包清单、默认替换与 Basic 输出均通过。M6-06 完成。

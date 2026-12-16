@@ -82,6 +82,12 @@ def verify(work):
               f"消费端还原图异常 {list(restored)}")
         if sample == extension:
             dotnet("pack", project, "-c", "Release", "--no-restore", "-o", feed)
+            with ZipFile(feed / f"{extension}.{version}.nupkg") as custom:
+                spec = ET.fromstring(custom.read(f"{extension}.nuspec"))
+                check([d.get("id") for d in spec.iterfind(".//{*}dependency")] == [name],
+                      "外部 Provider 的唯一直接包依赖应为 Core")
+                check([item for item in custom.namelist() if item.endswith(".dll")] ==
+                      [f"lib/net10.0/{extension}.dll"], "外部 Provider 不得嵌入框架程序集")
         else:
             dotnet("run", "--project", project, "-c", "Release", "--no-restore")
     output = Path("artifacts/packages")

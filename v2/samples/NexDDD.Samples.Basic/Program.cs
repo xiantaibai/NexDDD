@@ -9,11 +9,25 @@ using NexDDD.Validation;
 var services = new ServiceCollection();
 services.AddScoped<Catalog>();
 services.AddNexDDD().AddHandlersFrom(typeof(CreateProduct).Assembly).AddValidation()
+    .AddProvider<IIdGenerator<Guid>, GuidGenerator>("random", ServiceLifetime.Singleton).UseCompanyGuids()
     .AddCompanyIds().AddCompanyIds("preview").RequireProvider<IIdGenerator<long>>("preview");
 await using var host = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 host.ValidateNexDDD();
 await using var scope = host.CreateAsyncScope();
 var sp = scope.ServiceProvider;
+var guids = sp.GetProvider<IIdGenerator<Guid>>();
+if (sp.GetServices<IIdGenerator<Guid>>().Count() != 1 || guids is not CompanyGuidGenerator ||
+    (await guids.NextAsync()).Version != 7 || (await sp.GetProvider<IIdGenerator<Guid>>("random").NextAsync()).Version != 4)
+    throw new InvalidOperationException("默认标识替换影响了命名实现。");
+try
+{
+    await guids.NextAsync(new CancellationToken(true));
+    throw new InvalidOperationException("自定义标识生成器未响应取消。");
+}
+catch (OperationCanceledException cancelled) when (cancelled.CancellationToken.IsCancellationRequested)
+{
+    Console.WriteLine("自定义标识包已验证默认替换、命名隔离和取消。");
+}
 var dispatcher = sp.GetRequiredService<IDispatcher>();
 var id = await dispatcher.SendAsync(new CreateProduct("水表", [new Detail(1)]));
 var name = await dispatcher.QueryAsync(new GetProduct(id));
