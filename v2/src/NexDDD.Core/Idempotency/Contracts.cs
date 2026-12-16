@@ -48,6 +48,13 @@ public sealed record ExecutionRecord(string Key, string Owner, string? Fingerpri
 /// <summary>区分本次占有、重复、参数冲突、待核实和失去所有权。</summary>
 public enum ClaimStatus { Acquired, Processing, Completed, Conflict, Uncertain, LostOwnership }
 
+/// <summary>声明实现的固定事务能力，供启动检查读取。能力随请求变化的存储应省略此特性。</summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class StoreTransactionAttribute(bool transactional) : Attribute
+{
+    public bool Transactional { get; } = transactional;
+}
+
 /// <summary>协调独立占位、条件完成和按执行者释放，不允许旧执行者覆盖新进度。</summary>
 public interface IIdempotencyStore
 {

@@ -81,6 +81,54 @@ public sealed class ConsumptionTests
         Assert.Equal(TenantKind.Unresolved, scope.ServiceProvider.GetRequiredService<ICurrentTenant>().Tenant.Kind);
         await AssertRows(host, 1, 2);
         await host.StopAsync();
+        await CheckBeginRetry();
+    }
+
+    private static async Task CheckBeginRetry()
+    {
+        var fault = new FailFirstBegin();
+        using var host = ConsumerHost.Create(services => services.AddSingleton<IConsumptionBehavior<PaymentNotice>>(fault), fault);
+        var consumer = host.Services.GetRequiredService<IIntegrationConsumer>();
+        var message = Message("begin-once", 2);
+        Assert.Equal(ConsumptionResult.RetryableFailure, await consumer.ConsumeAsync("device", message));
+        Assert.True(fault.Failed);
+        Assert.Equal(0, fault.Calls);
+        Assert.Equal(ConsumptionResult.Success, await consumer.ConsumeAsync("device", message));
+        Assert.Equal(ConsumptionResult.AlreadyProcessed, await consumer.ConsumeAsync("device", message));
+        Assert.Equal(1, fault.Calls);
+        Assert.Equal(ConsumptionResult.Success, await consumer.ConsumeAsync("report", message));
+        Assert.Equal(ConsumptionResult.AlreadyProcessed, await consumer.ConsumeAsync("report", message));
+        Assert.Equal(2, fault.Calls);
+        var key = new CreateInstruction(message.Data.Deserialize<PaymentNotice>()!).BusinessKey;
+        await using var db = new NpgsqlConnection(ConsumerHost.Connection);
+        await db.OpenAsync();
+        foreach (var table in new[] { "Instruction", "Report" })
+        {
+            await using var query = new NpgsqlCommand(
+                $"""SELECT count(*) FROM "{table}" WHERE "TenantId" = 2 AND "BusinessKey" = @key""", db);
+            query.Parameters.AddWithValue("key", key);
+            Assert.Equal(1L, await query.ExecuteScalarAsync());
+        }
+    }
+
+    /// <summary>只中断首次显式事务启动，并统计两组实际进入处理器的次数。</summary>
+    private sealed class FailFirstBegin : DbTransactionInterceptor, IConsumptionBehavior<PaymentNotice>
+    {
+        public bool Failed;
+        public int Calls;
+        public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(DbConnection connection,
+            TransactionStartingEventData data, InterceptionResult<DbTransaction> result, CancellationToken ct = default)
+        {
+            if (Failed || data.Context!.ChangeTracker.HasChanges()) return new(result);
+            Failed = true;
+            throw new TimeoutException();
+        }
+
+        public Task InvokeAsync(PaymentNotice item, IntegrationEnvelope message, Func<CancellationToken, Task> next, CancellationToken ct)
+        {
+            Calls++;
+            return next(ct);
+        }
     }
 
     /// <summary>第一个告警通道不可用时，后续运维通道仍必须收到真实 CAP 耗尽通知。</summary>

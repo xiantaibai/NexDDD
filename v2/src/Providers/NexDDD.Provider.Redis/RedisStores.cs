@@ -8,6 +8,7 @@ using StackExchange.Redis;
 namespace NexDDD.Provider.Redis;
 
 /// <summary>在 Redis 内原子比较指纹、所有者和期限，处理中占位保留到明确释放或接管。</summary>
+[StoreTransaction(false)]
 internal sealed class RedisExecutions(IConnectionMultiplexer redis, TimeProvider clock) : IIdempotencyStore, IIdempotencyRecovery
 {
     private IDatabase Db => redis.GetDatabase();

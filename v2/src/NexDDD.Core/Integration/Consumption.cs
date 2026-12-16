@@ -1,3 +1,4 @@
+using System.Reflection;
 using NexDDD.Diagnostics;
 using System.Diagnostics;
 using System.Text.Json;
@@ -220,7 +221,11 @@ public static class ConsumptionExtensions
         services.AddSingleton(new Subscription(group, topic, transactional, deduplicate, protectCommands, options, Invoke));
         builder.RequireProvider<IMessageAuthorizer>();
         if (transactional) builder.RequireProvider<IUnitOfWorkManager>();
-        if (deduplicate) builder.RequireProvider<IIdempotencyStore>();
+        if (deduplicate)
+        {
+            builder.RequireProvider<IIdempotencyStore>();
+            services.AddSingleton<INexDddConfigurationCheck>(new StoreCheck(services, group, topic, transactional));
+        }
         return builder;
 
         static async Task Invoke(IServiceProvider sp, IntegrationEnvelope envelope, Action entering, CancellationToken ct)
@@ -240,6 +245,22 @@ public static class ConsumptionExtensions
             ct.ThrowIfCancellationRequested();
             entering();
             await next(ct);
+        }
+    }
+
+    /// <summary>与默认单服务解析顺序一致，只检查最终选中的类型，工厂和动态能力仍由消费入口核实。</summary>
+    private sealed class StoreCheck(IServiceCollection services, string group, string topic, bool transaction)
+        : INexDddConfigurationCheck
+    {
+        public void Validate()
+        {
+            var descriptor = services.LastOrDefault(s => !s.IsKeyedService && s.ServiceType == typeof(IIdempotencyStore));
+            var type = descriptor?.ImplementationType ?? descriptor?.ImplementationInstance?.GetType();
+            var capability = type?.GetCustomAttribute<StoreTransactionAttribute>();
+            if (capability == null || capability.Transactional == transaction) return;
+            var registration = transaction ? "AddDatabaseIdempotency" : "AddRedisIdempotency";
+            throw new InvalidOperationException(
+                $"消费组 {group} 的主题 {topic} 需要 Transactional={transaction}，默认存储 {type!.Name} 实际 Transactional={capability.Transactional}。请用 {registration} 配置匹配的默认存储，或核对消费事务模式。");
         }
     }
 }

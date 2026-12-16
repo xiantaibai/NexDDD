@@ -8,6 +8,7 @@ using NexDDD.UnitOfWork;
 namespace NexDDD.Provider.EntityFrameworkCore;
 
 /// <summary>以独立短事务占位，并在业务事务内核对执行者后登记完成。</summary>
+[StoreTransaction(true)]
 internal sealed class DatabaseIdempotency(EfSession session, IServiceScopeFactory scopes, TimeProvider clock,
     IUnitOfWorkManager manager)
     : IIdempotencyStore, IIdempotencyRecovery
