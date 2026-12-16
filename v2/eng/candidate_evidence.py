@@ -53,17 +53,26 @@ def resolved(project, cache, feed, evidence):
     return sorted(selected)
 
 
-def seed(root, work, invoke):
-    # 只接受与 M6 归档逐字节相符的旧包。模板由 dotnet new 安装，业务包经 NuGet 还原。
-    hashes = json.loads((root.parent / "docs/development/M6-results.json").read_text())["checksums"]
+# 原包来源独立于回归用例基线，只有下一候选变更版本才执行跨版本升级。
+history = Path(__file__).resolve().parents[2] / "docs/development/M7-results.json"
+
+
+def archived(root):
+    hashes = json.loads(history.read_text())["checksums"]
     old = next(x for x in hashes if x.startswith("NexDDD.Core."))[len("NexDDD.Core."):-6]
     origin = Path(os.getenv("NEXDDD_HISTORY_FEED", root / "artifacts/candidate" / old))
-    references = []
     for file, expected in hashes.items():
         package = origin / file
         if not package.is_file() or digest(package) != expected:
-            raise ValueError(f"请将 M6 原始包放入 {origin}，缺失或不匹配 {file}")
-        shutil.copy(package, work / "feed")
+            raise ValueError(f"请将 {history.stem} 原包放入 {origin}，缺失或不匹配 {file}。可单独运行 verify.sh 或 verify_release.py --clean-only。")
+    return old, origin, hashes
+
+
+def seed(root, work, invoke):
+    old, origin, hashes = archived(root)
+    references = []
+    for file in hashes:
+        shutil.copy(origin / file, work / "feed")
         name = file.removesuffix(f".{old}.nupkg")
         if name == "NexDDD.Templates":
             invoke("new", "install", work / "feed" / file)

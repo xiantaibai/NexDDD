@@ -2,11 +2,66 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+import json
+from regression import regression, check_docs, version
 
-from candidate_evidence import stage
+from candidate_evidence import stage, archived
+from unittest.mock import patch
 
 
 class CandidateTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[2]
+        self.results = json.loads((self.root / "docs/development/M7-results.json").read_text())
+
+    def test_remove_upgrade_from_all_groups(self):
+        name = next(n for n in self.results["base"] if "UpgradeAndRollbackPopulatedExecutions" in n)
+        for group in ("base", "postgres", "mysql", "sqlserver"):
+            del self.results[group][name]
+        with self.assertRaisesRegex(ValueError, "base.*UpgradeAndRollbackPopulatedExecutions"):
+            regression(self.results)
+
+    def test_remove_snowflake(self):
+        name = next(n for n in self.results["base"] if ".Snowflake.Tests." in n)
+        del self.results["base"][name]
+        with self.assertRaisesRegex(ValueError, "base.*" + name):
+            regression(self.results)
+
+    def test_applicable_skip_and_changed_status(self):
+        name = next(n for n in self.results["postgres"] if "UpgradeAndRollback" in n)
+        self.results["postgres"][name] = "NotExecuted"
+        with self.assertRaisesRegex(ValueError, "postgres.*" + name):
+            regression(self.results)
+        self.results["postgres"][name] = "Passed"
+        self.results["base"][name] = "Passed"
+        with self.assertRaisesRegex(ValueError, "base.*" + name):
+            regression(self.results)
+
+    def test_missing_group(self):
+        del self.results["redis"]
+        with self.assertRaisesRegex(ValueError, "redis"):
+            regression(self.results)
+
+    def test_baseline_and_new(self):
+        self.assertEqual([], regression(self.results))
+        self.results["base"]["New.Feature"] = "Passed"
+        self.assertEqual(["New.Feature"], regression(self.results))
+
+    def test_current_guides(self):
+        check_docs()
+        home = (self.root / "README.md").read_text()
+        with self.assertRaisesRegex(ValueError, "版本"):
+            check_docs(home.replace(version, "outdated"))
+        with self.assertRaisesRegex(ValueError, "包数"):
+            check_docs(home.replace("本地候选包 ", "本地候选包 0"))
+        with self.assertRaisesRegex(ValueError, "无效链接"):
+            check_docs(home.replace("docs/development/candidate.md", "missing.md"))
+
+    def test_missing_original_packages(self):
+        with TemporaryDirectory() as empty, patch.dict("os.environ", NEXDDD_HISTORY_FEED=empty):
+            with self.assertRaisesRegex(ValueError, "clean-only"):
+                archived(self.root / "v2")
+
     def test_immutable_handoff(self):
         with TemporaryDirectory() as tmp:
             source = Path(tmp) / "build"

@@ -4,13 +4,13 @@
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
 
-## M6 内部试点评审
+## 当前内部试点
 
-本地候选已完成九步复验，80 个不同用例通过。包含 PostgreSQL、SQL Server、MySQL、Redis 及 CAP + PostgreSQL + RabbitMQ 组合。人大金仓单列待验。
+当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。使用 [M7 原始包及其验收记录](docs/development/M7-acceptance.md)，共 94 项适用用例。未公开发布。
 
-- 从 [五种运行组合与注册顺序](docs/development/candidate.md) 开始。普通聚合使用泛型仓储，对账示例复用[筛选、投影与统计](docs/development/database-matrix.md)。
-- 接入消息前阅读[路由检查与故障恢复](docs/development/messaging.md)和 [Redis 保障边界](docs/development/redis.md)。已有数据库需核对 NexExecutions.Until 的 UTC 映射和精度。
-- 扩展实现见[自定义 Provider 开发指南](docs/development/provider-development-guide.md)。评审见 [M6 计划](docs/development/M6-plan.md)、[进度](docs/development/M6-progress.md)、[改造对比](docs/development/M6-provider-review.md)及[验收结果](docs/development/M6-acceptance.md)。
+- [快速开始与候选包](docs/development/candidate.md) · [构建版本](v2/Directory.Build.props) · [包清单](v2/eng/candidate-packages.txt)
+- 默认模板只依赖 Core 及微软 DI。按需选择 [EF Core 数据访问](docs/development/database-matrix.md)、[Redis](docs/development/redis.md)、[CAP](docs/development/messaging.md)、[Snowflake](v2/src/Providers/NexDDD.Provider.Snowflake/README.md)、[Web 与缓存](docs/development/web.md)及[诊断](docs/development/performance.md)。
+- [存量库升级与限制](docs/development/M7-pilot.md) · [自定义扩展](docs/development/provider-development-guide.md)。业务数据库验证 PostgreSQL、SQL Server 和 MySQL。CAP 同事务适配仅覆盖 PostgreSQL，Redis 与业务库不保证原子提交。人大金仓待独立验证，不声明支持。
 
 ## 运行 2.0
 
@@ -24,7 +24,9 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 
 验证脚本构建项目，执行单元和架构测试，然后在仓库外使用本地 NuGet 包运行 Basic。示例在内存中创建商品、领取创建事件并按标识查询，不需要数据库或 Web 宿主。
 
-**M5 候选验收通过。** PostgreSQL、SQL Server 和 MySQL 已分别完成持久化实测，消息验证覆盖 PostgreSQL、CAP 与 RabbitMQ 组合。人大金仓单列专项，暂不声明支持。当前版本 2.0.0-alpha.1 仅在本地打包，尚未正式发布。
+## 历史里程碑
+
+[历史 M5](docs/development/acceptance.md) · [历史 M6](docs/development/M6-acceptance.md) · [M7](docs/development/M7-acceptance.md)
 
 | 阶段 | 复验说明 |
 |---|---|

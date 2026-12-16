@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 import hashlib
 from candidate_version import version
+from candidate_evidence import archived
+from regression import regression, check_docs, baseline
 import json
 import os
 from pathlib import Path
@@ -61,11 +63,21 @@ def suite(stage, project, *wrapper):
         "--logger", "trx", "--results-directory", output / stage)
     actual = inspect(stage)
     if expected != actual.keys() or set(actual.values()) != {"Passed"}:
-        raise SystemExit(f"{stage} 用例存在缺失、跳过或失败")
+        bad = (expected ^ actual.keys()) | {name for name, status in actual.items() if status != "Passed"}
+        raise SystemExit(f"{stage} 用例存在缺失、跳过或失败 {sorted(bad)}")
     print(f"{stage} 共 {len(actual)} 项通过", flush=True)
 
 
 print("本轮结果目录", output, flush=True)
+check_docs()
+summary["regressionBaseline"] = baseline.name
+try:
+    archived(root)
+except ValueError as error:
+    summary["pending"].append(str(error))
+    save()
+    print(error, flush=True)
+    sys.exit(2)
 run("matrix", sys.executable, "eng/verify_matrix.py")
 run("base", "bash", "eng/verify.sh")
 base = inspect("base")
@@ -83,13 +95,7 @@ for engine in ["postgres", "sqlserver", "mysql"]:
     suite(engine, "Database", "bash", "eng/with-database.sh", engine)
 suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.sh", "postgres")
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
-previous = json.loads((root.parent / "docs/development/M6-results.json").read_text())
-for group in ("base", "postgres", "sqlserver", "mysql", "redis", "cap"):
-    if group in summary:
-        missing = [name for name, status in previous[group].items() if summary[group].get(name) != status]
-        if missing:
-            raise SystemExit(f"{group} 历史结果遗漏或改变 {missing}")
-summary["added"] = sorted(set(base) - set(previous["base"]))
+summary["added"] = regression(summary, sql_pending=env.get("ACCEPT_EULA") != "Y")
 save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
 summary["pilot"] = json.loads((output / "pilot.json").read_text())

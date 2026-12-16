@@ -1,6 +1,6 @@
 """在仓库外生成本地候选、隔离缓存和消费项目，全程不访问发布服务。"""
 import argparse
-from candidate_evidence import describe, resolved, seed, stage
+from candidate_evidence import archived, history, describe, resolved, seed, stage
 from candidate_version import version
 import json
 import os
@@ -88,11 +88,26 @@ def sample(work, name, publisher=False):
     return project
 
 
-def verify(work, output):
+def verify(work, output, clean_only=False):
     target = work / "packages"
     target.mkdir()
-    pack(target)
+    reuse = False
+    if not clean_only:
+        old, origin, hashes = archived(root)
+        reuse = old == version
+    if reuse:
+        for file in hashes:
+            shutil.copy(origin / file, target)
+    else:
+        pack(target)
     evidence = describe(target, root)
+    evidence["mode"] = "temporary" if clean_only else "original" if reuse else "upgrade"
+    if reuse:
+        previous = json.loads(history.read_text())
+        require(evidence["sha256"] == hashes, "原包复制后摘要不一致")
+        require(set(manifest) == set(evidence["dependencies"]), "原包清单不一致")
+        evidence["validationHead"] = evidence["head"]
+        evidence["head"] = previous["head"]
     evidence["source"] = "本轮隔离文件源 feed，缓存内的框架包均已核对 SHA-256"
     consumers = []
     feed = work / "feed"
@@ -156,24 +171,25 @@ def verify(work, output):
         'System.Console.WriteLine(name + " " + actual); if (actual.Split((char)43)[0] != "' + version + '") throw new System.Exception(name); }')
     check(combined)
 
-    # 更换缓存与模板目录，先安装已归档旧版，保留它再强制解析全部消费项目。
-    env.update(NUGET_PACKAGES=str(work / "warm"), DOTNET_CLI_HOME=str(work / "upgrade-home"))
-    evidence["previousVersion"] = seed(root, work, invoke)
-    # 模板名称相同会产生歧义。只移除旧模板注册，保留全部旧包和还原缓存。
-    invoke("new", "uninstall", "NexDDD.Templates")
-    invoke("new", "install", target / f"NexDDD.Templates.{version}.nupkg")
-    invoke("new", "nexddd", "-n", "Upgrade", "-o", "Upgrade")
-    for project in consumers:
-        if project.stem == "WaterWorks":
-            project = work / "Upgrade/Upgrade.csproj"
-        invoke("restore", project, "--force", "--configfile", work / "NuGet.config", "-m:1")
-        selection = resolved(project, work / "warm", feed, evidence)
-        evidence["upgrade"][project.parent.name] = selection
-        expected = "WaterWorks" if project.stem == "Upgrade" else project.parent.name
-        require(selection == evidence["clean"][expected], "新旧缓存的解析图不一致")
-        if project.stem in {"Combined", "Upgrade", "NexDDD.Samples.Basic", "NexDDD.Samples.MeterIds"}:
-            invoke("build", project, "--no-incremental", "--no-restore", "-c", "Release")
-            invoke("run", "--project", project, "--no-build", "-c", "Release")
+    if not reuse and not clean_only:
+        # 更换缓存与模板目录，先安装已归档旧版，保留它再强制解析全部消费项目。
+        env.update(NUGET_PACKAGES=str(work / "warm"), DOTNET_CLI_HOME=str(work / "upgrade-home"))
+        evidence["previousVersion"] = seed(root, work, invoke)
+        # 模板名称相同会产生歧义。只移除旧模板注册，保留全部旧包和还原缓存。
+        invoke("new", "uninstall", "NexDDD.Templates")
+        invoke("new", "install", target / f"NexDDD.Templates.{version}.nupkg")
+        invoke("new", "nexddd", "-n", "Upgrade", "-o", "Upgrade")
+        for project in consumers:
+            if project.stem == "WaterWorks":
+                project = work / "Upgrade/Upgrade.csproj"
+            invoke("restore", project, "--force", "--configfile", work / "NuGet.config", "-m:1")
+            selection = resolved(project, work / "warm", feed, evidence)
+            evidence["upgrade"][project.parent.name] = selection
+            expected = "WaterWorks" if project.stem == "Upgrade" else project.parent.name
+            require(selection == evidence["clean"][expected], "新旧缓存的解析图不一致")
+            if project.stem in {"Combined", "Upgrade", "NexDDD.Samples.Basic", "NexDDD.Samples.MeterIds"}:
+                invoke("build", project, "--no-incremental", "--no-restore", "-c", "Release")
+                invoke("run", "--project", project, "--no-build", "-c", "Release")
     (target / "SHA256SUMS").write_text("".join(f"{value}  {key}\n" for key, value in evidence["sha256"].items()))
     (target / "packages.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
     stage(target, output)
@@ -183,6 +199,7 @@ def verify(work, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=Path, help="本次验证的独立输出目录")
+    parser.add_argument("--clean-only", action="store_true", help="只验证临时包的干净还原，不作交接")
     args = parser.parse_args()
     with TemporaryDirectory() as temp:
-        verify(Path(temp), args.run.resolve() if args.run else Path(temp) / "verified")
+        verify(Path(temp), args.run.resolve() if args.run else Path(temp) / "verified", args.clean_only)

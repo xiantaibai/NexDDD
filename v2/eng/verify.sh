@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+python3 eng/regression.py
+python3 eng/test_candidate.py
 dotnet --version
 dotnet restore NexDDD.slnx -m:1 --configfile NuGet.config
 dotnet build NexDDD.slnx -m:1 -c Release --no-restore

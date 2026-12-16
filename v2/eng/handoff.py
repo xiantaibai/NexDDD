@@ -12,6 +12,8 @@ def handoff(run):
     summary = json.loads((run / "summary.json").read_text())
     packages = run / "packages"
     evidence = json.loads((packages / "packages.json").read_text())
+    if evidence.get("mode") != "upgrade":
+        raise ValueError("原包复验或临时构建不产生新候选，禁止交接。")
     names = (root / "eng/candidate-packages.txt").read_text().splitlines()
     expected = {f"{name}.{version}.nupkg" for name in names}
     required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages", "handoffGuard", "pilot", "migration"}

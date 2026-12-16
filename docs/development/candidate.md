@@ -1,4 +1,29 @@
-# 本地候选包与切换回退演练
+# 本地候选与接入
+
+当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。参见[版本](../../v2/Directory.Build.props)、[清单](../../v2/eng/candidate-packages.txt)、[M7 验收](M7-acceptance.md)和[逐包摘要](M7-results.json)。九个运行库和一个模板，按需选择。M8 复验沿用已归档版本，不覆盖同版本目录。
+
+## 快速开始
+
+解压 M7 原包到私有本地目录。先在该目录执行 `sha256sum -c SHA256SUMS`，再对照 M7 记录的 checksums。使用 .NET 10 SDK，在空目录把 FEED 设为已核验的原包目录绝对路径。仅在允许获取微软官方依赖的环境中执行以下还原，离线时将微软依赖放入独立可信源。模板只运行内存示例。
+
+```bash
+export DOTNET_CLI_HOME="$PWD/home" NUGET_PACKAGES="$PWD/cache"
+dotnet new install "$FEED/NexDDD.Templates.2.0.0-alpha.2.nupkg"
+dotnet new nexddd -n WaterWorks -o WaterWorks
+dotnet restore WaterWorks --source "$FEED" --source https://api.nuget.org/v3/index.json
+dotnet run --no-restore --project WaterWorks
+```
+
+## 从仓库验证
+
+- 无原包时，在仓库根目录运行 `python3 v2/eng/verify_matrix.py`、`python3 v2/eng/test_candidate.py` 和 `bash v2/eng/verify.sh`。最后一项使用临时 Core 和独立缓存。完成构建并具备 Docker 后，`python3 v2/eng/verify_release.py --clean-only` 可单独做全套临时包干净安装。临时产物不作为归档原包。
+- 完整验收先把 M7 原包放在 `v2/artifacts/candidate/2.0.0-alpha.2/` 或将 `NEXDDD_HISTORY_FEED` 设为其绝对路径。执行 `python3 v2/eng/verify_candidate.py`。缺件或摘要错误在构建前以状态 2 停止。仅测试环境已确认 SQL Server Developer 许可时设置 `ACCEPT_EULA=Y`，否则该组保留为待验。需要本机 Docker、Bash、Python 3、OpenSSL、.NET 10 SDK 和旧版回调所需的 .NET 8 运行时。
+- 历史用例由 [regression.py](../../v2/eng/regression.py) 选择，原包档案由 [candidate_evidence.py](../../v2/eng/candidate_evidence.py) 独立选择。与归档版本相同只验证原包消费。若可交接项目确实变更，必须先使用未占用的预发布版本，验证新源空缓存和保留旧包的升级。完整通过后方可执行 `python3 v2/eng/handoff.py 本轮结果目录` 交接新版本到本机。原包复验与临时包均拒绝交接。不向外部源发包。
+
+## 历史 M5、M6 操作记录
+
+下文保留原批次证据，命令和包数仅对应历史版本。M6 见[历史验收](M6-acceptance.md)。
+
 
 2026-12-15 在 Linux x64 以 SDK 10.0.405 复验。需要 Bash、Python 3、OpenSSL、Docker 和可还原依赖的网络。旧回调另需 .NET 8 运行时。演练只使用临时容器与合成交易，禁止将脚本指向业务数据库。
 
