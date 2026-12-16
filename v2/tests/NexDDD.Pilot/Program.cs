@@ -22,6 +22,11 @@ if (args is ["child", var point, var marker])
     await Faults.Child(point, marker);
     return;
 }
+if (args is ["concurrency", var path])
+{
+    await Concurrency.Run(path);
+    return;
+}
 await Pilot.Run(args.SingleOrDefault());
 
 /// <summary>编排两租户合成交易、跨进程故障、人工核实、消息重投和模拟设备验收。</summary>

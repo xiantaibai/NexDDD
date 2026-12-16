@@ -1,7 +1,7 @@
 /// <summary>隔离模拟设备端点。先核对设备服务的持久指令，再按指令号独立登记设备回执。</summary>
 internal static class Meter
 {
-    private static async Task<long> Execute(string sql, params (string Name, object Value)[] parameters)
+    internal static async Task<long> Execute(string sql, params (string Name, object Value)[] parameters)
     {
         await using var db = new NpgsqlConnection(ConsumerHost.Connection);
         await db.OpenAsync();

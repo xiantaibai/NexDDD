@@ -11,7 +11,29 @@ internal sealed class Payments(IHost host)
         nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
     }, exchange: "nexddd.consumers");
 
-    internal static async Task Initialize(IHost writer)
+    internal static IHost CreateBatch(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? timing = null) =>
+        MessagingHost.Create(nex =>
+        {
+            nex.AddMultiTenancy<Access>((_, _) => MessagingHost.Connection);
+            nex.Services.AddScoped<IDataRule<Account>, BatchAccounts>();
+            nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
+        }, timing, exchange: "nexddd.consumers");
+
+    /// <summary>试点预置账户清单。租户号与账户主键相互独立。</summary>
+    private sealed class BatchAccounts(ICurrentContext current) : IDataRule<Account>
+    {
+        internal static long[] Owned(long tenant) => tenant switch
+        {
+            1 => Enumerable.Range(101, 40).Select(i => (long)i).ToArray(),
+            2 => [201, 202],
+            _ => []
+        };
+        private readonly long[] _accounts = Owned(current.RequireId());
+        public Expression<Func<Account, bool>> Read => row => _accounts.Contains(row.Id);
+        public Expression<Func<Account, bool>> Write => row => _accounts.Contains(row.Id) && current.Actor.Id == "cashier";
+    }
+
+    internal static async Task Initialize(IHost writer, bool batch = false)
     {
         await using var scope = writer.Services.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -22,13 +44,15 @@ internal sealed class Payments(IHost host)
         foreach (var tenant in new long[] { 1, 2 })
         {
             using var target = sp.GetRequiredService<ITenantScope>().Change(TenantScope.For(tenant));
-            db.Add(new Account(tenant, 200));
-            await db.SaveChangesAsync();
-            db.ChangeTracker.Clear();
+            await using var entry = writer.Services.CreateAsyncScope();
+            var seed = entry.ServiceProvider.GetRequiredService<TradingContext>();
+            foreach (var id in batch ? BatchAccounts.Owned(tenant) : new[] { tenant })
+                seed.Add(new Account(id, 200));
+            await seed.SaveChangesAsync();
         }
     }
 
-    private async Task<T> InScope<T>(long tenant, string role, Func<IServiceProvider, Task<T>> run)
+    internal async Task<T> InScope<T>(long tenant, string role, Func<IServiceProvider, Task<T>> run)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var sp = scope.ServiceProvider;
@@ -39,6 +63,9 @@ internal sealed class Payments(IHost host)
 
     internal Task<Receipt> Send(long tenant, PostPayment request) => InScope(tenant, "cashier",
         sp => sp.GetRequiredService<ICommandDispatcher>().SendAsync(request));
+
+    internal Task<Receipt> Post(long tenant, PostPayment request, CancellationToken ct) =>
+        InScope(tenant, "cashier", sp => sp.GetRequiredService<IConcurrencyRetry>().SendAsync(request, 64, ct));
 
     internal async Task Publish(IntegrationEnvelope message)
     {

@@ -103,6 +103,10 @@ save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
 summary["pilot"] = json.loads((output / "pilot.json").read_text())
 save()
+for mode in ["concurrency"]:
+    run(mode, "bash", "eng/run-pilot.sh", mode, output / f"{mode}.json")
+    summary[mode] = json.loads((output / f"{mode}.json").read_text())
+    save()
 run("handoffGuard", sys.executable, "eng/test_candidate.py")
 candidate = output / "packages"
 run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
