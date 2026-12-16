@@ -14,6 +14,13 @@ public sealed class TradingContext(DbContextOptions<TradingContext> options) : D
 {
     protected override void OnModelCreating(ModelBuilder model)
     {
+        ConfigureBusinessTables(model);
+        model.ConfigureDatabaseIdempotency();
+    }
+
+    /// <summary>供同一交易示例在既有业务表上独立演练不同版本的占位映射。</summary>
+    public static void ConfigureBusinessTables(ModelBuilder model)
+    {
         model.Entity<Account>().Property(x => x.Balance).HasPrecision(18, 2);
         var ledger = model.Entity<Ledger>();
         ledger.Property(x => x.Amount).HasPrecision(18, 2);
@@ -23,7 +30,7 @@ public sealed class TradingContext(DbContextOptions<TradingContext> options) : D
         ledger.Property(x => x.Merchant).HasMaxLength(32);
         ledger.Property(x => x.PaymentNo).HasMaxLength(64);
         ledger.HasIndex(x => new { x.Scope, x.Channel, x.Merchant, x.PaymentNo }).IsUnique();
-        model.ConfigureNexDDD().ConfigureDatabaseIdempotency();
+        model.ConfigureNexDDD();
         model.AuditChanges<Ledger>(nameof(Ledger.Amount), nameof(Ledger.Debit), nameof(Ledger.Balance));
     }
 }
