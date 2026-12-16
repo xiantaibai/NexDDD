@@ -1,6 +1,6 @@
 # NexDDD 2.0
 
-2026-12-15 · Q1–Q133 · 15 份架构决策 · 21 项开发任务 · 14 个验收场景
+2026-12-16 · Q1–Q133 · 15 份架构决策 · 21 项开发任务 · 14 个验收场景
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
 
@@ -16,7 +16,7 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 
 验证脚本构建项目，执行单元和架构测试，然后在仓库外使用本地 NuGet 包运行 Basic。示例在内存中创建商品、领取创建事件并按标识查询，不需要数据库或 Web 宿主。
 
-2.0 已进入候选验证。**尚未完成全部验收**。SQL Server 仍需隔离实测。人大金仓单列专项，暂不声明支持。下列记录对应各阶段实际执行结果。
+**M5 候选验收通过。** PostgreSQL、SQL Server 和 MySQL 已分别完成持久化实测，消息验证覆盖 PostgreSQL、CAP 与 RabbitMQ 组合。人大金仓单列专项，暂不声明支持。当前版本 2.0.0-alpha.1 仅在本地打包，尚未正式发布。
 
 | 阶段 | 复验说明 |
 |---|---|
@@ -26,7 +26,7 @@ dotnet run --project samples/NexDDD.Samples.Basic -c Release --no-build
 | M4 | [Redis](docs/development/redis.md)、[CAP 发布和消费](docs/development/messaging.md) |
 | M5 | [诊断和性能](docs/development/performance.md)、[候选包与迁移演练](docs/development/candidate.md) |
 
-完整回归入口为 `python3 v2/eng/verify_candidate.py`。详见[本次验收报告](docs/development/acceptance.md)和[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
+回归入口为 `python3 v2/eng/verify_candidate.py`。全套复验包含 SQL Server 2022 Developer，需要在确认微软许可后为该命令设置 `ACCEPT_EULA=Y`。省略时可复验其他组合，脚本以 2 退出。详见[本次验收报告](docs/development/acceptance.md)和[交接记录](docs/nexddd-2.0/PROGRESS.md)。数据库、消息和迁移脚本要求本机 Docker、OpenSSL 及相应镜像。回退演练还需 .NET 8 运行时。
 
 ## 从哪里开始
 

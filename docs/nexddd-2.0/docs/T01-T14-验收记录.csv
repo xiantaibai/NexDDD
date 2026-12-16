@@ -45,3 +45,16 @@ T06,提交断线,M2-04,让数据库完成提交后阻断调用方确认，另测
 T06,提交断线,M2-04,让数据库完成提交后阻断调用方确认，另测证据不可读,已提交只返回原结果，未知期间无二次扣账或入账,MySQL 8.4.13,c4e88eb,业务提交响应到达后切断测试 TCP 连接。可核实时返回 300，不可读时为 Uncertain，重放后余额 300 且只一笔流水。,真实断线通过,../../../v2/tests/NexDDD.Database.Tests/CommitDisconnectTests.cs
 T03,版本冲突,M2-04,两个独立上下文读取同版本，分别加 100 和 50，显式安全重试失败方,一次冲突，最终 350、两笔流水,PostgreSQL 17.12,7a8996c,显式重试一次，在确认冲突事务回滚后改用全新作用域重读和重算，最终余额 350、流水 2 笔。已开启的工作单元拒绝重试。,显式重试通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
 T03,版本冲突,M2-04,两个独立上下文读取同版本，分别加 100 和 50，显式安全重试失败方,一次冲突，最终 350、两笔流水,MySQL 8.4.13,7a8996c,显式重试一次，在确认冲突事务回滚后改用全新作用域重读和重算，最终余额 350、流水 2 笔。已开启的工作单元拒绝重试。,显式重试通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T01,同键并发,M2-04,用同步屏障暂停首个执行者，再提交相同交易，完成后重试,一笔流水、余额 300、处理中及已完成两种响应,SQL Server 2022 Developer 16.00.4335,5a3be1e,同键竞争期间返回处理中，完成后返回原回执。余额 300，流水 1 笔。,本地通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T02,异参复用,M2-04,同一支付号换金额,拒绝复用，原回执不泄露,SQL Server 2022 Developer 16.00.4335,5a3be1e,同一支付号变更金额被拒绝，原流水唯一。,本地通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T03,版本冲突,M2-04,两个独立上下文读取同版本，分别加 100 和 50，显式安全重试失败方,一次冲突，最终 350、两笔流水,SQL Server 2022 Developer 16.00.4335,5a3be1e,不同请求并发有一次冲突，回滚后重算，余额 350、流水 2 笔。,本地通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T03,版本冲突,M2-04,两个独立上下文读取同版本，分别加 100 和 50，显式安全重试失败方,一次冲突，最终 350、两笔流水,SQL Server 2022 Developer 16.00.4335,5a3be1e,显式重试改用新作用域，重读后余额 350。已开启工作单元时禁止重试。,显式重试通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T04,嵌套失败,M4-02,提前保存后内层抛错，外层捕获并请求提交,无成功流水、完成标记、关键变更审计及待发记录,SQL Server 2022 Developer 16.00.4335,5a3be1e,内层失败撤销已写余额、流水和占位，保持 200。消息登记另由 PostgreSQL 与 CAP 验证。,局部通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T05,旧执行者恢复,M2-04,暂停旧执行者，条件接管后恢复旧操作,旧完成影响零行，旧事务整体回滚，新占位保留,SQL Server 2022 Developer 16.00.4335,5a3be1e,旧执行者不能完成或释放新占位，接管者成功入账 1 次，余额 300。,本地通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T06,提交断线,M2-04,让数据库完成提交后阻断调用方确认，另测证据不可读,已提交只返回原结果，未知期间无二次扣账或入账,SQL Server 2022 Developer 16.00.4335,5a3be1e,提交后注入异常。可核实时返回原回执，无法读取时返回未决。,故障注入通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T06,提交断线,M2-04,让数据库完成提交后阻断调用方确认，另测证据不可读,已提交只返回原结果，未知期间无二次扣账或入账,SQL Server 2022 Developer 16.00.4335,5a3be1e,真实 TCP 提交回包中断。两种回执可用性下重放各仅入账一次，余额 300、版本 2。,真实断线通过,../../../v2/tests/NexDDD.Database.Tests/CommitDisconnectTests.cs
+T07,审计失败,M4-02,分别使普通审计和关键审计写入失败,前者告警并成功，后者业务及待发消息回滚,SQL Server 2022 Developer 16.00.4335,5a3be1e,普通审计失败发出告警，关键审计失败时业务与完成标记回滚。待发撤销另验 CAP 组合。,局部通过,../../../v2/tests/NexDDD.Database.Tests/AuditTests.cs
+T08,归属越界,M3-02,共库与独库交替，98 个合法与 2 个越界 ID，另做条件批量,明确 ID 全回滚，条件批量只改授权记录，版本推进,SQL Server 2022 Developer 16.00.4335,5a3be1e,100 个 ID 含 2 个越界项时全回滚，条件更新仅 98 行。SQL 包含租户、部门、软删除及版本条件。,通过,../../../v2/tests/NexDDD.Database.Tests/IsolationTests.cs
+T12,输入与时间,M4-02,无 HTTP 触发嵌套错误，以替代时钟跨越业务午夜,字段路径正确，原事件与审计时间点一致，业务日期正确,SQL Server 2022 Developer 16.00.4335,5a3be1e,凭证与流水采用同一 UTC 时刻，上海营业日已跨日，时间区间左闭右开。消息时间另验 CAP 组合。,局部通过,../../../v2/tests/NexDDD.Database.Tests/AuditTests.cs
+T13,撤权,M3-03,曾成功充值后撤销权限，再命中同键,无历史结果，无新增流水,SQL Server 2022 Developer 16.00.4335,5a3be1e,撤权后重放遭拒绝，余额 300、流水 1 笔，未返回历史回执。,通过,../../../v2/tests/NexDDD.Database.Tests/TradingTests.cs
+T14,缓存隔离,M3-03,同租户不同可见范围执行相同列表、导出、汇总,各入口结果一致，用户间无越权数据,SQL Server 2022 Developer 16.00.4335,5a3be1e,列表、导出与汇总遵循可见范围，已核对缓存隔离和撤权。,通过,../../../v2/tests/NexDDD.Database.Tests/CacheTests.cs

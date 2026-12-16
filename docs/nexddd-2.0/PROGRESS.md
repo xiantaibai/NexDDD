@@ -1,5 +1,7 @@
 # NexDDD 2.0 交接记录
 
+**2026-12-16，M5 候选验收通过。** 代码基线 `5a3be1e`。三种目标数据库实测、Redis、CAP、候选包、模板和迁移回退均已通过。参见[验收报告](../development/acceptance.md)和[逐例结果](../development/acceptance-results.json)。历史记录中的 SQL Server 待验项已补齐。人大金仓专项仍需目标版本、兼容模式、受支持驱动和测试环境。未发布 NuGet 包。
+
 本地 xiantaibai/NexDDD 的 develop-2.0 从 bc18d6c 开始。远端 master 仍为该提交，远端 develop-2.0 的 62cb361 提供计划与约定。已将同内容的本地设计资料移动到该目录，保留任务表实测状态。未合并分支或推送。
 
 在仓库根目录运行 `bash v2/eng/verify.sh`。需要 SDK 10.0.405、Bash、Python 3 和 nuget.org。当前云环境 SDK 位于 /tmp/dotnet，8.0.428 只用于旧版对照。真实数据库、消息和 T01–T14 的验收结果分开记录，未验证的组合不可发布。
@@ -32,3 +34,4 @@
 | M5-03 | 2026-12-15 | 以 f58bb2e 执行 python3 v2/eng/verify_candidate.py，另从干净归档构建 2.0 和旧版回调 | 8 步各返回 0，常规 32 通过、26 分环境运行。两库各 21 实库与 3 离线、Redis 3、CAP 3 通过。9 个包校验正常，回退对账成功。旧版 Core 有 311 条警告。汇总退出 2，SQL Server 尚无真实运行证据。 | 待有权使用的隔离 SQL Server 或许可确认后复验。金仓单列专项。 |
 | M1-06 | 2026-12-16 | 按已确认的许可在 v2 运行 ACCEPT_EULA=Y bash eng/with-database.sh sqlserver，核对 DatabaseProbe 与镜像摘要 | 驱动报告 16.00.4335，建表、回滚 10.25、提交 20.37 和新连接读取通过。首次套件另有 1 项工作单元测试超时，移交 M2-05。金仓缺版本、兼容模式和测试库，独立列项。 | M2-05，复查 SQL Server 锁等待语义与三库实测 |
 | M2-05 | 2026-12-16 | 在 v2 执行 verify.sh、with-database.sh 的 postgres、sqlserver、mysql 及 Basic.Database、Trading。实库 SQL 见[矩阵](../development/database-matrix.md) | SQL Server 首轮 23 通过、1 超时。调整观察语句验证锁错误 1222 和提交后两次可见性，不改业务实现。复跑三库各 21 项实库与 3 项离线通过，均 0 跳过。常规 32 通过、26 分环境，两示例通过。 | M5-03，执行三库全套候选复验 |
+| M5-03 | 2026-12-16 | 在已获许可的临时进程运行 ACCEPT_EULA=Y python3 v2/eng/verify_candidate.py，以 5a3be1e 为代码基线，复查空目录构建、[性能基线](../development/performance.md)与[回退](../development/candidate.md) | 退出 0。9 步通过，常规 32 通过、26 分环境执行。三库各 21 实库和 3 离线、Redis 3、CAP 3 全通过，共 58 个不同测试名。9 包校验、5 个消费项目与切流回退通过。已清理临时容器。详见[评审](../development/acceptance.md)。 | 候选可供代码评审。金仓另行专项验证，未推送、合并或发布。 |
