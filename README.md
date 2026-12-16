@@ -8,6 +8,7 @@ NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0
 
 当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。使用 [M7 原始包及其验收记录](docs/development/M7-acceptance.md)，共 94 项适用用例。未公开发布。
 
+- [M8 验收与内部试点建议](docs/development/M8-acceptance.md) · [分组测试、故障与性能数据](docs/development/M8-results.json) · [开发进度](docs/development/M8-progress.md)
 - [快速开始与候选包](docs/development/candidate.md) · [构建版本](v2/Directory.Build.props) · [包清单](v2/eng/candidate-packages.txt) · [从空目录接入水电表](docs/development/M8-onboarding.md)
 - 默认模板只依赖 Core 及微软 DI。按需选择 [EF Core 数据访问](docs/development/database-matrix.md)、[Redis](docs/development/redis.md)、[CAP](docs/development/messaging.md)、[Snowflake](v2/src/Providers/NexDDD.Provider.Snowflake/README.md)、[Web 与缓存](docs/development/web.md)及[诊断](docs/development/performance.md)。
 - [存量库升级与限制](docs/development/M7-pilot.md) · [自定义扩展](docs/development/provider-development-guide.md)。业务数据库验证 PostgreSQL、SQL Server 和 MySQL。CAP 同事务适配仅覆盖 PostgreSQL，Redis 与业务库不保证原子提交。人大金仓待独立验证，不声明支持。

@@ -1,0 +1,1717 @@
+{
+  "stages": {
+    "matrix": 0,
+    "base": 0,
+    "postgres": 0,
+    "sqlserver": 0,
+    "mysql": 0,
+    "redis": 0,
+    "cap": 0,
+    "onboarding": 0,
+    "pilot": 0,
+    "concurrency": 0,
+    "recovery": 0,
+    "handoffGuard": 0,
+    "packages": 0,
+    "migration": 0,
+    "metrics": 0
+  },
+  "pending": [],
+  "head": "b671943f930ac5ea5b61867d12da3cc7c951ce24",
+  "sourceChanges": [],
+  "regressionBaseline": "M7-results.json",
+  "base": {
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.DomainCompilesWithOnlyTheBaseClassLibrary": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.DomainNamespaceAndSourceDirectoryAgree": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.ImplementationAndPublicContractsUseOnlyApprovedAssemblies": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsMicrosoftExtensionsInDomain": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsThirdPartyInterfaceInPublicContract": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsTransitivePackageEvenIfNotDirectlyReferenced": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RestoreGraphContainsOnlyApprovedPackages": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Cap\", cap: True, ef: False, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Cap.PostgreSql\", cap: True, ef: True, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"EntityFrameworkCore\", cap: False, ef: True, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Redis\", cap: False, ef: False, redis: True)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Snowflake\", cap: False, ef: False, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.TypesAndPublicOptionsDescribeResponsibilitiesInChinese": "Passed",
+    "NexDDD.Core.Tests.ConsumptionRecoveryTests.FailedBeginReleasesOnlyThisClaim": "Passed",
+    "NexDDD.Core.Tests.ConsumptionRecoveryTests.NonTransactionalFailureAfterEffectMustBeVerified": "Passed",
+    "NexDDD.Core.Tests.ContextTests.AuthorizeCandidatesAndInvalidateEscapedScope": "Passed",
+    "NexDDD.Core.Tests.ContextTests.DuplicateTenantSetupCannotMixAccessAndConnectionPolicies": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.BehaviorsPreserveRegistrationOrderAndFilterByRequestKind": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.CancellationStopsOtherSubscribersAndClearsPendingEvents": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.DuplicateCommandsAndInvalidBehaviorsFailAtRegistration": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.EventLoopHasABoundAndFailurePropagates": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.NestedCommandDefersEventsAndEachHandlerIsAwaited": "Passed",
+    "NexDDD.Core.Tests.DomainTests.IdentityIsExplicitAndIndependentOfEventSupport": "Passed",
+    "NexDDD.Core.Tests.DomainTests.InvalidAmountDoesNotChangeBalanceOrRaiseAnEvent(amount: -1)": "Passed",
+    "NexDDD.Core.Tests.DomainTests.InvalidAmountDoesNotChangeBalanceOrRaiseAnEvent(amount: 0)": "Passed",
+    "NexDDD.Core.Tests.DomainTests.StrongIdIsAvailableBeforePersistenceAndEventsAreTakenOnce": "Passed",
+    "NexDDD.Core.Tests.DomainTests.ValueEqualityIncludesRuntimeTypeAndNullableComponents": "Passed",
+    "NexDDD.Core.Tests.OuterCommandTests.InnerPolicyCannotStartIndependentExecution": "Passed",
+    "NexDDD.Core.Tests.PermissionTests.QueryAndCommandFailClosedWithoutChecker": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.MissingRequirementDoesNotLeakAcrossHosts": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.NamedProvidersRespectTheirScopeAndDisposeWithIt": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.RejectInvalidLifetimeAndExplainMissingNames": "Passed",
+    "NexDDD.Core.Tests.PublicationTests.MissingCapabilityFailsAndIndependentVersionsPreserveSnapshots": "Passed",
+    "NexDDD.Core.Tests.RegistrationTests.DefaultGuidGeneratorHonorsCancellationAndLongRequiresConfiguration": "Passed",
+    "NexDDD.Core.Tests.RegistrationTests.UtcInstantAndBusinessDayAreIndependentOfHostTimeZone": "Passed",
+    "NexDDD.Core.Tests.ValidationTests.ReportsEveryPathWithoutFollowingCyclesOrExecutingHandlers": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "NotExecuted",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "NotExecuted",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "NotExecuted",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "NotExecuted",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "NotExecuted",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "NotExecuted",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "NotExecuted",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "NotExecuted",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "NotExecuted",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "NotExecuted",
+    "NexDDD.Messaging.Tests.ConsumptionTests.RejectDuplicateGroupAndContract": "Passed",
+    "NexDDD.Messaging.Tests.ConsumptionTests.T10T11TwoGroupsCancelReplayAndUnknownCommit": "NotExecuted",
+    "NexDDD.Messaging.Tests.PublicationTests.T04T07T09T12AtomicPublicationAndProcessRecovery": "NotExecuted",
+    "NexDDD.Messaging.Tests.RouteTests.MatchBothDirectionsWithoutResolvingHandlers": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: False, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: True, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: False, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: True, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: True)": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.ConsumptionRecovery": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.ExpiryTakeoverAndConditionalCompletion": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.FailureInOuterBehaviorAfterDatabaseCommitDoesNotReleaseRedisClaim": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.FailureWithoutTransactionPreservesClaimUntilVerification": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.LostLockRollsBackAndRedisFailureAfterCommitReportsUnknown": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.RenewalAndLossNeverReleaseANewerLease": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.StoreContract": "NotExecuted",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.CancellationAndInvalidClockDoNotConsumeSlots": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.ConcurrentNodesUseEntireSequenceThenFailClosed": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.ConflictingRegistrationAndInvalidNodeAreRejected": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.HostOwnsLeaseAndOtherNodesRemainIndependent": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.MissingCorruptOrReinitializedStateIsRejected": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.RestartSkipsReservedWindowAndRollbackNeverIssues": "Passed",
+    "NexDDD.Web.Tests.HttpTests.ProductApiPreservesHttpStatusAndRedactsUnknownErrors(legacy: False)": "Passed",
+    "NexDDD.Web.Tests.HttpTests.ProductApiPreservesHttpStatusAndRedactsUnknownErrors(legacy: True)": "Passed"
+  },
+  "postgres": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "sqlserver": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "mysql": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "redis": {
+    "NexDDD.Redis.Tests.RedisTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.ExpiryTakeoverAndConditionalCompletion": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.FailureInOuterBehaviorAfterDatabaseCommitDoesNotReleaseRedisClaim": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.FailureWithoutTransactionPreservesClaimUntilVerification": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.LostLockRollsBackAndRedisFailureAfterCommitReportsUnknown": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.RenewalAndLossNeverReleaseANewerLease": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.StoreContract": "Passed"
+  },
+  "cap": {
+    "NexDDD.Messaging.Tests.ConsumptionTests.RejectDuplicateGroupAndContract": "Passed",
+    "NexDDD.Messaging.Tests.ConsumptionTests.T10T11TwoGroupsCancelReplayAndUnknownCommit": "Passed",
+    "NexDDD.Messaging.Tests.PublicationTests.T04T07T09T12AtomicPublicationAndProcessRecovery": "Passed",
+    "NexDDD.Messaging.Tests.RouteTests.MatchBothDirectionsWithoutResolvingHandlers": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: False, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: True, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: False, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: True, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: True)": "Passed"
+  },
+  "added": [],
+  "onboarding": {
+    "guideSha256": "367dec9bb17055660a258a49b3fa9972bd9d779c6ba0501cd922703263d82a00",
+    "direct": {
+      "NexDDD.Core": "[2.0.0-alpha.2]",
+      "NexDDD.Provider.EntityFrameworkCore": "[2.0.0-alpha.2]",
+      "Microsoft.Extensions.DependencyInjection": "[10.0.16]",
+      "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4]"
+    },
+    "original": {
+      "NexDDD.Core": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+      "NexDDD.Provider.EntityFrameworkCore": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd"
+    },
+    "libraries": [
+      "Microsoft.EntityFrameworkCore.Abstractions/10.0.16",
+      "Microsoft.EntityFrameworkCore.Analyzers/10.0.16",
+      "Microsoft.EntityFrameworkCore.Relational/10.0.16",
+      "Microsoft.EntityFrameworkCore/10.0.16",
+      "Microsoft.Extensions.Caching.Abstractions/10.0.16",
+      "Microsoft.Extensions.Caching.Memory/10.0.16",
+      "Microsoft.Extensions.Configuration.Abstractions/10.0.16",
+      "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16",
+      "Microsoft.Extensions.DependencyInjection/10.0.16",
+      "Microsoft.Extensions.Logging.Abstractions/10.0.16",
+      "Microsoft.Extensions.Logging/10.0.16",
+      "Microsoft.Extensions.Options/10.0.16",
+      "Microsoft.Extensions.Primitives/10.0.16",
+      "NexDDD.Core/2.0.0-alpha.2",
+      "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+      "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4",
+      "Npgsql/10.0.4"
+    ],
+    "isolatedLocalFeed": true,
+    "projectReferences": 0,
+    "facts": [
+      {
+        "tenant": 11,
+        "role": "auditor",
+        "rows": 5,
+        "sum": 50
+      },
+      {
+        "tenant": 11,
+        "role": "restricted",
+        "rows": 4,
+        "sum": 40
+      },
+      {
+        "tenant": 22,
+        "role": "auditor",
+        "rows": 5,
+        "sum": 50
+      },
+      {
+        "tenant": 22,
+        "role": "restricted",
+        "rows": 4,
+        "sum": 40
+      }
+    ]
+  },
+  "pilot": {
+    "payments": [
+      {
+        "tenant": 1,
+        "balance": 240.0,
+        "receipt": 300.0,
+        "ledger": 2
+      },
+      {
+        "tenant": 2,
+        "balance": 300.0,
+        "receipt": 300.0,
+        "ledger": 1
+      }
+    ],
+    "notices": [
+      "01a27ec0-2a03-7ee6-8061-4ab9b23e2a12",
+      "01a27ec0-3a09-7685-b397-3f6a593fd791",
+      "01a27ec0-3dcb-7bc0-bbb1-37a35e381b6b"
+    ],
+    "device": {
+      "instructions": 2,
+      "receipts": 2,
+      "reports": 3
+    },
+    "recovery": {
+      "noEffectMs": 445.7425,
+      "appliedMs": 32.9035,
+      "commitMs": 214.5537
+    },
+    "audit": [
+      {
+        "MessageId": "01a27ec0-2a03-7ee6-8061-4ab9b23e2a12",
+        "TenantId": 1,
+        "Key": "2DA06AE75865784B13103A3BA9F9AAE67BA6A616D609098C7CEF7298E5B7E30E",
+        "Owner": "7e2a63b5b27a4ee7b82c4d4fe46e44b3",
+        "Fingerprint": "A9371629AA81478478352086892EA6EFFBEF2A085798B7FA36525FF7BCE2A998",
+        "Until": "2026-12-16T12:08:32.913105+00:00",
+        "reviewer": "pilot-review",
+        "decision": "NoEffect",
+        "instructions": 0,
+        "receipts": 0,
+        "staleRejected": true
+      },
+      {
+        "MessageId": "85db6eae-4a14-4489-8069-8c32754dca99",
+        "TenantId": 1,
+        "Key": "C9860D355882A2BE1AF2E1EE27D899BEB79FE39DAB1B97071BE55A80BE4BB071",
+        "Owner": "145129c2d2a044ca9d0802e4442d0e3e",
+        "Fingerprint": "A9371629AA81478478352086892EA6EFFBEF2A085798B7FA36525FF7BCE2A998",
+        "Until": "2026-12-16T12:08:35.339456+00:00",
+        "reviewer": "pilot-review",
+        "decision": "Applied",
+        "instructions": 1,
+        "receipts": 1,
+        "staleRejected": true
+      }
+    ],
+    "performance": {
+      "concurrency": 1,
+      "rounds": 3,
+      "warmup": 10,
+      "count": 120,
+      "p50Ms": 33.766,
+      "p95Ms": 60.3739,
+      "p99Ms": 105.3715,
+      "sqlCalls": 8072,
+      "allocatedBytes": 131435320,
+      "errors": 0,
+      "samplesMs": [
+        38.7748,
+        29.4129,
+        29.8227,
+        29.1216,
+        43.6917,
+        45.9525,
+        27.4118,
+        25.7306,
+        27.9512,
+        29.9142,
+        40.7867,
+        42.6083,
+        36.3617,
+        28.3603,
+        27.5153,
+        30.6462,
+        44.7287,
+        35.5161,
+        48.7318,
+        37.2885,
+        44.1726,
+        36.1745,
+        37.9162,
+        33.4387,
+        32.5306,
+        55.2875,
+        42.5639,
+        42.6406,
+        37.6138,
+        50.4303,
+        35.2743,
+        33.9978,
+        38.1825,
+        38.135,
+        33.647,
+        58.3668,
+        38.365,
+        39.6897,
+        44.6389,
+        26.8223,
+        32.7763,
+        29.3085,
+        30.4231,
+        36.8613,
+        31.9853,
+        34.7188,
+        26.8075,
+        25.6029,
+        28.3688,
+        43.8417,
+        47.0858,
+        32.8098,
+        31.0558,
+        35.7266,
+        73.9981,
+        33.967,
+        42.8533,
+        31.2719,
+        34.9279,
+        28.3102,
+        31.3374,
+        29.3735,
+        27.7213,
+        31.546,
+        38.5594,
+        40.7752,
+        32.5474,
+        27.974,
+        36.7273,
+        30.8003,
+        27.2727,
+        28.8475,
+        28.7139,
+        34.9099,
+        34.8246,
+        30.177,
+        41.852,
+        33.4014,
+        39.6531,
+        30.0293,
+        44.637,
+        35.2901,
+        26.8794,
+        30.9835,
+        33.766,
+        32.6035,
+        30.8304,
+        27.2321,
+        26.4414,
+        31.1953,
+        35.4225,
+        33.5446,
+        43.5557,
+        38.4567,
+        27.8625,
+        131.7009,
+        37.3836,
+        36.6271,
+        29.7308,
+        32.0528,
+        36.6356,
+        34.2673,
+        33.6177,
+        50.1264,
+        66.3385,
+        105.3715,
+        60.3739,
+        54.0096,
+        61.1781,
+        30.7589,
+        28.2892,
+        27.64,
+        24.9395,
+        26.9803,
+        28.0267,
+        31.5098,
+        35.0787,
+        29.6,
+        86.0031,
+        29.2479
+      ],
+      "noticeMs": [
+        3.4704,
+        0.75,
+        0.7598,
+        1.0678,
+        0.7032,
+        1.3993,
+        1.5233,
+        0.6621,
+        0.8925,
+        0.5738,
+        4.4363,
+        1.8019,
+        0.7937,
+        0.9366,
+        0.8708,
+        1.2319,
+        0.9788,
+        0.8467,
+        0.7153,
+        1.309,
+        0.972,
+        0.987,
+        1.2393,
+        1.0069,
+        0.6306,
+        1.2734,
+        0.7505,
+        1.4076,
+        1.2469,
+        1.2489,
+        1.1907,
+        1.0718,
+        0.7707,
+        0.8841,
+        1.327,
+        1.0368,
+        1.1111,
+        1.6678,
+        1.3504,
+        0.6915,
+        3.8702,
+        0.8512,
+        1.8293,
+        0.4806,
+        0.6423,
+        0.5432,
+        0.8432,
+        0.9513,
+        1.1686,
+        1.1096,
+        1.4893,
+        1.1359,
+        1.4574,
+        0.771,
+        1.1644,
+        0.911,
+        1.1576,
+        1.0505,
+        3.9396,
+        1.8528,
+        1.2518,
+        1.514,
+        1.0575,
+        1.1618,
+        0.6917,
+        1.9173,
+        0.76,
+        1.1175,
+        0.7287,
+        1.1977,
+        0.9938,
+        1.616,
+        0.7316,
+        1.1497,
+        2.0017,
+        2.242,
+        1.1086,
+        1.0836,
+        1.1556,
+        1.8904,
+        1.579,
+        1.4856,
+        1.253,
+        1.4271,
+        0.7883,
+        1.6684,
+        1.3866,
+        0.4767,
+        0.6649,
+        1.9281,
+        1.3434,
+        0.9863,
+        3.5949,
+        2.6351,
+        1.4061,
+        2.3009,
+        2.5568,
+        0.8394,
+        1.3473,
+        1.351,
+        0.6569,
+        0.8159,
+        0.7852,
+        1.0472,
+        0.6863,
+        0.8672,
+        0.7419,
+        0.7369,
+        0.6666,
+        2.0784,
+        0.9514,
+        0.9418,
+        0.6683,
+        0.9803,
+        0.7216,
+        0.8001,
+        0.9382,
+        1.3301,
+        1.2383,
+        0.6443
+      ],
+      "meterVerifyMs": [
+        1.649,
+        1.2974,
+        1.905,
+        1.4185,
+        3.2135,
+        1.5191,
+        1.2169,
+        1.3571,
+        1.6676,
+        1.2246,
+        1.5582,
+        2.588,
+        1.8652,
+        1.208,
+        1.4888,
+        1.773,
+        1.7592,
+        1.3775,
+        1.3849,
+        1.3967,
+        1.5409,
+        1.7873,
+        1.603,
+        1.1303,
+        1.2582,
+        5.6345,
+        1.4686,
+        1.7323,
+        1.7802,
+        2.0435,
+        1.3775,
+        1.4379,
+        1.3588,
+        1.6027,
+        1.3786,
+        1.7053,
+        1.551,
+        1.6875,
+        1.3087,
+        1.3537,
+        1.6231,
+        1.319,
+        1.7019,
+        1.7784,
+        1.3902,
+        1.1865,
+        1.4964,
+        1.3506,
+        1.4194,
+        3.9113,
+        1.6398,
+        1.4786,
+        1.2514,
+        1.7115,
+        2.2072,
+        1.6475,
+        1.9969,
+        1.5724,
+        1.3963,
+        1.4584,
+        1.3105,
+        1.6554,
+        1.2041,
+        1.419,
+        1.5665,
+        1.8257,
+        1.2454,
+        1.5549,
+        1.4549,
+        1.7577,
+        1.1633,
+        1.2034,
+        1.6412,
+        2.3018,
+        1.7439,
+        1.5311,
+        1.4673,
+        1.3246,
+        1.5871,
+        1.4107,
+        1.5349,
+        1.0817,
+        1.6096,
+        3.1215,
+        1.3555,
+        2.1121,
+        1.17,
+        1.3632,
+        1.221,
+        1.7102,
+        1.3212,
+        1.6736,
+        2.0075,
+        1.1595,
+        1.1061,
+        1.6337,
+        1.7658,
+        5.3623,
+        1.2773,
+        1.7161,
+        1.415,
+        1.9009,
+        1.7636,
+        1.985,
+        2.2341,
+        1.6266,
+        2.0308,
+        2.0693,
+        1.3683,
+        1.2789,
+        1.3165,
+        1.0912,
+        1.2966,
+        1.4176,
+        1.3729,
+        1.2601,
+        1.3912,
+        2.0621,
+        1.5094,
+        1.2488
+      ]
+    }
+  },
+  "concurrency": {
+    "seed": "fixed-101-201",
+    "width": 8,
+    "timeoutSeconds": 60,
+    "maxRetries": 64,
+    "conflicts": 4,
+    "processing": 16,
+    "rollbackRetries": 28,
+    "deliveryRetries": 0,
+    "errors": 0,
+    "unknown": 0,
+    "reportsBeforeDevice": 2,
+    "facts": [
+      {
+        "tenant": 1,
+        "number": "same",
+        "AccountId": 101,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a27ec0-8848-7ad8-a07d-a4c1d3dff633",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "compete",
+        "AccountId": 102,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a27ec0-8a65-7921-8ff3-afc27e368f3c",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-0",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 201.0,
+        "MessageId": "01a27ec0-8ac0-7c0b-95c0-8cee1b209efa",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-1",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 203.0,
+        "MessageId": "01a27ec0-8b24-7a45-a848-0617fe6b0fbf",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-2",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 205.0,
+        "MessageId": "01a27ec0-8b64-703d-be0d-325c54cacf29",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-3",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 208.0,
+        "MessageId": "01a27ec0-8bb3-7409-935f-592d84536c02",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-4",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 207.0,
+        "MessageId": "01a27ec0-8b9d-7743-83d5-b01d15ae0664",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-5",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 202.0,
+        "MessageId": "01a27ec0-8af6-7e73-9223-5e08cffe5be6",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-6",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 204.0,
+        "MessageId": "01a27ec0-8b43-7c11-adae-968b4e9a5a4e",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-7",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 206.0,
+        "MessageId": "01a27ec0-8b80-718c-bd4e-d2a6b1501f14",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "parallel",
+        "AccountId": 105,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a27ec0-8c50-7db6-8ef1-cd99bd014346",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 2,
+        "number": "parallel",
+        "AccountId": 201,
+        "Amount": 50,
+        "balance": 250,
+        "MessageId": "01a27ec0-8c50-780a-b3a4-400195fe9e51",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "later",
+        "AccountId": 101,
+        "Amount": 7,
+        "balance": 307,
+        "MessageId": "01a27ec0-8d0a-731d-b86b-e3d1e0a07650",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      }
+    ],
+    "replay": {
+      "cleared": 4,
+      "current": 307,
+      "historical": 300,
+      "MessageId": "a655a092-75d6-4fd8-9b93-c3dd743e255f",
+      "deviceCalls": 5,
+      "reportCalls": 5
+    }
+  },
+  "recovery": {
+    "id": "86b60878-787f-4dfe-92af-d6248093f02e",
+    "TenantId": 1,
+    "MessageId": "8691fffc-e15b-4dbc-8787-caa45fab9213",
+    "BusinessKey": "79981A046F4F130932C935ECD06F85D2B61F5F7F571F799B0DC2F43CFE439F2D",
+    "Source": "isolated-meter",
+    "Operator": "operator",
+    "snapshot": {
+      "Key": "2ABF12B9FCE57E688E767F6A71389D5C51377FE1D9FDC23C54ACEBD1487E5D13",
+      "Owner": "5fc4c6eb8a8c486c860d09a08d1f003f",
+      "Fingerprint": "00477B94AD6AB81A7C409BEBC30A55A8BB9B20E1A658C6AC52A510E6F341CCD5",
+      "Until": "2026-12-16T12:09:17.16134+00:00",
+      "Completed": false
+    },
+    "events": [
+      {
+        "at": "2026-12-16T12:08:17.433896+00:00",
+        "actor": "alice",
+        "event": "Pending"
+      },
+      {
+        "at": "2026-12-16T12:08:17.720344+00:00",
+        "actor": "bob",
+        "event": "Mismatch"
+      },
+      {
+        "at": "2026-12-16T12:08:17.734489+00:00",
+        "actor": "bob",
+        "event": "Mismatch"
+      },
+      {
+        "at": "2026-12-16T12:08:18.248945+00:00",
+        "actor": "operator",
+        "event": "Self"
+      },
+      {
+        "at": "2026-12-16T12:08:18.254891+00:00",
+        "actor": "alice",
+        "event": "Denied"
+      },
+      {
+        "at": "2026-12-16T12:08:18.256605+00:00",
+        "actor": "alice",
+        "event": "Stale"
+      },
+      {
+        "at": "2026-12-16T12:08:19.132103+00:00",
+        "actor": "bob",
+        "event": "Concurrent"
+      }
+    ],
+    "final": {
+      "id": "86b60878-787f-4dfe-92af-d6248093f02e",
+      "result": "Matched",
+      "decision": "Applied",
+      "reviewer": "alice",
+      "snapshot": "2ABF12B9FCE57E688E767F6A71389D5C51377FE1D9FDC23C54ACEBD1487E5D13",
+      "decided_at": "2026-12-16T12:08:19.124871+00:00",
+      "finished_at": "2026-12-16T12:08:21.921268+00:00"
+    },
+    "instructions": 1,
+    "receipts": 1,
+    "ledger": 1,
+    "balance": 300,
+    "timeline": [
+      "registered-pending",
+      "late-confirmed",
+      "intent-exit75",
+      "resolved-exit76",
+      "matched-exit0"
+    ]
+  },
+  "packages": {
+    "head": "dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "sdk": "10.0.405",
+    "version": "2.0.0-alpha.2",
+    "dependencies": {
+      "NexDDD.Caching": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "Microsoft.Extensions.Caching.Abstractions": "10.0.0"
+      },
+      "NexDDD.Core": {
+        "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.0",
+        "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
+      },
+      "NexDDD.Observability": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "OpenTelemetry.Extensions.Hosting": "1.16.0"
+      },
+      "NexDDD.Provider.Cap": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "DotNetCore.CAP": "10.1.0"
+      },
+      "NexDDD.Provider.Cap.PostgreSql": {
+        "NexDDD.Provider.Cap": "2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2",
+        "DotNetCore.CAP.PostgreSql": "10.1.0"
+      },
+      "NexDDD.Provider.EntityFrameworkCore": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "Microsoft.EntityFrameworkCore.Relational": "10.0.16"
+      },
+      "NexDDD.Provider.Redis": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "StackExchange.Redis": "2.10.1"
+      },
+      "NexDDD.Provider.Snowflake": {
+        "NexDDD.Core": "2.0.0-alpha.2"
+      },
+      "NexDDD.Templates": {},
+      "NexDDD.Web": {
+        "NexDDD.Core": "2.0.0-alpha.2"
+      }
+    },
+    "sha256": {
+      "NexDDD.Caching.2.0.0-alpha.2.nupkg": "8642dd13726697fb500e1cd8cf8ae9a8cdfb07afee352120cf0c28d906143eb0",
+      "NexDDD.Core.2.0.0-alpha.2.nupkg": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+      "NexDDD.Observability.2.0.0-alpha.2.nupkg": "f6c539178431ef44cbff10b93769902705b6b02cd8c146c2d8b53bd9d5558b67",
+      "NexDDD.Provider.Cap.2.0.0-alpha.2.nupkg": "fa89b28a96cd7e9be20e2fb8e3b2c346ade09848ddb3494e02447e0321cd7d8d",
+      "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.2.nupkg": "e19cc7c3e29b97f87b203e38f353d8a375c5623b9473099a3cb2921b350716b2",
+      "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.2.nupkg": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+      "NexDDD.Provider.Redis.2.0.0-alpha.2.nupkg": "69fa8e37e9b0542b24ec2a379afa0381b92dbcbb1b496df8554166e80791ddf4",
+      "NexDDD.Provider.Snowflake.2.0.0-alpha.2.nupkg": "62ed49093bec120b16babe7699caea814f224736a833ae2bb0eeaa0c7723091d",
+      "NexDDD.Templates.2.0.0-alpha.2.nupkg": "9f272427ea576cf55b652011d6ba0a7eb8deea44946a78d2f100ce38596fe27f",
+      "NexDDD.Web.2.0.0-alpha.2.nupkg": "f5d6e0af8b5a012ad215444ca0dffda9a6d707dd846130fa11543b1b224a8cc4"
+    },
+    "clean": {
+      "Company.NexDDD.Ids": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.MeterIds": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Snowflake/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Basic": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Basic.Database": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading.Messaging.Publisher": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading.Messaging": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "NexDDD.Provider.Redis/2.0.0-alpha.2"
+      ],
+      "WaterWorks": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "Combined": [
+        "NexDDD.Caching/2.0.0-alpha.2",
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Observability/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "NexDDD.Provider.Redis/2.0.0-alpha.2",
+        "NexDDD.Provider.Snowflake/2.0.0-alpha.2",
+        "NexDDD.Web/2.0.0-alpha.2"
+      ]
+    },
+    "upgrade": {},
+    "mode": "original",
+    "validationHead": "b671943f930ac5ea5b61867d12da3cc7c951ce24",
+    "source": "本轮隔离文件源 feed，缓存内的框架包均已核对 SHA-256"
+  },
+  "checksums": {
+    "NexDDD.Caching.2.0.0-alpha.2.nupkg": "8642dd13726697fb500e1cd8cf8ae9a8cdfb07afee352120cf0c28d906143eb0",
+    "NexDDD.Core.2.0.0-alpha.2.nupkg": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+    "NexDDD.Observability.2.0.0-alpha.2.nupkg": "f6c539178431ef44cbff10b93769902705b6b02cd8c146c2d8b53bd9d5558b67",
+    "NexDDD.Provider.Cap.2.0.0-alpha.2.nupkg": "fa89b28a96cd7e9be20e2fb8e3b2c346ade09848ddb3494e02447e0321cd7d8d",
+    "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.2.nupkg": "e19cc7c3e29b97f87b203e38f353d8a375c5623b9473099a3cb2921b350716b2",
+    "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.2.nupkg": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+    "NexDDD.Provider.Redis.2.0.0-alpha.2.nupkg": "69fa8e37e9b0542b24ec2a379afa0381b92dbcbb1b496df8554166e80791ddf4",
+    "NexDDD.Provider.Snowflake.2.0.0-alpha.2.nupkg": "62ed49093bec120b16babe7699caea814f224736a833ae2bb0eeaa0c7723091d",
+    "NexDDD.Templates.2.0.0-alpha.2.nupkg": "9f272427ea576cf55b652011d6ba0a7eb8deea44946a78d2f100ce38596fe27f",
+    "NexDDD.Web.2.0.0-alpha.2.nupkg": "f5d6e0af8b5a012ad215444ca0dffda9a6d707dd846130fa11543b1b224a8cc4"
+  },
+  "metrics": {
+    "profiles": [
+      {
+        "hot": false,
+        "concurrency": 1,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 10.7542,
+            "p95": 20.9738,
+            "p99": 37.0087
+          },
+          "returned": {
+            "p50": 12.9047,
+            "p95": 25.0414,
+            "p99": 43.1974
+          },
+          "device": {
+            "p50": 27.4452,
+            "p95": 52.3729,
+            "p99": 84.3562
+          },
+          "report": {
+            "p50": 23.6112,
+            "p95": 44.4194,
+            "p99": 65.3599
+          },
+          "receipt": {
+            "p50": 30.2508,
+            "p95": 60.1638,
+            "p99": 105.9436
+          },
+          "meterWrite": {
+            "p50": 1.6157,
+            "p95": 5.1716,
+            "p99": 10.9075
+          },
+          "verify": {
+            "p50": 2.123,
+            "p95": 4.1823,
+            "p99": 6.9974
+          },
+          "end": {
+            "p50": 32.7704,
+            "p95": 63.3069,
+            "p99": 110.1867
+          }
+        },
+        "elapsedMs": 37602.2315,
+        "perSecond": 26.647,
+        "sql": {
+          "background": 0,
+          "unattributed": 22119,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8092,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1167351776,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          8.0886,
+          1.7437,
+          2.0923
+        ]
+      },
+      {
+        "hot": false,
+        "concurrency": 8,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 17.0423,
+            "p95": 24.6309,
+            "p99": 34.1385
+          },
+          "returned": {
+            "p50": 19.6684,
+            "p95": 28.5324,
+            "p99": 41.4898
+          },
+          "device": {
+            "p50": 83.7424,
+            "p95": 144.7026,
+            "p99": 275.6049
+          },
+          "report": {
+            "p50": 64.5072,
+            "p95": 110.9577,
+            "p99": 186.522
+          },
+          "receipt": {
+            "p50": 86.7182,
+            "p95": 147.4955,
+            "p99": 303.6663
+          },
+          "meterWrite": {
+            "p50": 1.4041,
+            "p95": 3.1296,
+            "p99": 6.9327
+          },
+          "verify": {
+            "p50": 2.2964,
+            "p95": 3.6741,
+            "p99": 5.2634
+          },
+          "end": {
+            "p50": 88.7766,
+            "p95": 151.3313,
+            "p99": 308.4267
+          }
+        },
+        "elapsedMs": 17768.0016,
+        "perSecond": 56.394,
+        "sql": {
+          "background": 0,
+          "unattributed": 22077,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8052,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1154670248,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          4.0578,
+          2.9591,
+          3.6151
+        ]
+      },
+      {
+        "hot": false,
+        "concurrency": 32,
+        "warmup": 32,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 48.1349,
+            "p95": 70.5347,
+            "p99": 78.4894
+          },
+          "returned": {
+            "p50": 52.6799,
+            "p95": 74.8325,
+            "p99": 84.8973
+          },
+          "device": {
+            "p50": 303.5683,
+            "p95": 611.5222,
+            "p99": 778.879
+          },
+          "report": {
+            "p50": 223.811,
+            "p95": 410.7539,
+            "p99": 576.9171
+          },
+          "receipt": {
+            "p50": 308.0872,
+            "p95": 615.296,
+            "p99": 783.5598
+          },
+          "meterWrite": {
+            "p50": 1.5433,
+            "p95": 3.1456,
+            "p99": 5.694
+          },
+          "verify": {
+            "p50": 2.5014,
+            "p95": 4.6356,
+            "p99": 8.1944
+          },
+          "end": {
+            "p50": 309.9147,
+            "p95": 617.276,
+            "p99": 788.4751
+          }
+        },
+        "elapsedMs": 17797.8354,
+        "perSecond": 56.299,
+        "sql": {
+          "background": 0,
+          "unattributed": 22075,
+          "framework": 13026,
+          "transaction": 12028,
+          "messaging": 8050,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1149479584,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          4.3115,
+          3.7751,
+          6.0309
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 1,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 9.3012,
+            "p95": 15.9145,
+            "p99": 27.9335
+          },
+          "returned": {
+            "p50": 11.0921,
+            "p95": 19.9064,
+            "p99": 32.3688
+          },
+          "device": {
+            "p50": 23.4494,
+            "p95": 41.8355,
+            "p99": 62.3796
+          },
+          "report": {
+            "p50": 20.2298,
+            "p95": 36.2628,
+            "p99": 57.0415
+          },
+          "receipt": {
+            "p50": 25.9471,
+            "p95": 45.6481,
+            "p99": 71.1188
+          },
+          "meterWrite": {
+            "p50": 1.4739,
+            "p95": 4.3237,
+            "p99": 7.4762
+          },
+          "verify": {
+            "p50": 1.9489,
+            "p95": 3.7494,
+            "p99": 7.6378
+          },
+          "end": {
+            "p50": 28.0604,
+            "p95": 48.1868,
+            "p99": 76.6931
+          }
+        },
+        "elapsedMs": 32168.617,
+        "perSecond": 31.148,
+        "sql": {
+          "background": 0,
+          "unattributed": 22108,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8080,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1149881576,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          4.9558,
+          6.2555,
+          10.4396
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 8,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 98.3628,
+            "p95": 199.8269,
+            "p99": 277.0742
+          },
+          "returned": {
+            "p50": 100.7729,
+            "p95": 203.7794,
+            "p99": 279.4732
+          },
+          "device": {
+            "p50": 149.7807,
+            "p95": 258.522,
+            "p99": 381.7219
+          },
+          "report": {
+            "p50": 121.5067,
+            "p95": 221.736,
+            "p99": 326.9507
+          },
+          "receipt": {
+            "p50": 153.7177,
+            "p95": 262.4744,
+            "p99": 395.4865
+          },
+          "meterWrite": {
+            "p50": 2.0867,
+            "p95": 5.4015,
+            "p99": 9.4375
+          },
+          "verify": {
+            "p50": 3.1766,
+            "p95": 7.3561,
+            "p99": 12.3744
+          },
+          "end": {
+            "p50": 157.0582,
+            "p95": 265.697,
+            "p99": 397.4103
+          }
+        },
+        "elapsedMs": 29052.789,
+        "perSecond": 34.489,
+        "sql": {
+          "background": 0,
+          "unattributed": 34596,
+          "framework": 28641,
+          "transaction": 27643,
+          "messaging": 11199,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 16500,
+          "meter": 1002
+        },
+        "allocatedBytes": 2534814768,
+        "rollbackConflicts": 3123,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          7.9182,
+          8.1575,
+          7.69
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 32,
+        "warmup": 32,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 568.7529,
+            "p95": 925.6821,
+            "p99": 1106.8196
+          },
+          "returned": {
+            "p50": 572.8448,
+            "p95": 928.5902,
+            "p99": 1110.7365
+          },
+          "device": {
+            "p50": 863.1407,
+            "p95": 1222.6418,
+            "p99": 1423.8947
+          },
+          "report": {
+            "p50": 709.4168,
+            "p95": 1054.0889,
+            "p99": 1239.4749
+          },
+          "receipt": {
+            "p50": 867.0498,
+            "p95": 1225.3671,
+            "p99": 1428.4063
+          },
+          "meterWrite": {
+            "p50": 2.2278,
+            "p95": 7.7069,
+            "p99": 11.489
+          },
+          "verify": {
+            "p50": 3.4876,
+            "p95": 12.745,
+            "p99": 19.5166
+          },
+          "end": {
+            "p50": 870.2757,
+            "p95": 1227.5942,
+            "p99": 1437.0762
+          }
+        },
+        "elapsedMs": 35973.4365,
+        "perSecond": 27.854,
+        "sql": {
+          "background": 0,
+          "unattributed": 56220,
+          "framework": 55656,
+          "transaction": 54654,
+          "messaging": 16614,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 38112,
+          "meter": 1002
+        },
+        "allocatedBytes": 4912871760,
+        "rollbackConflicts": 8526,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          8.1501,
+          10.377,
+          14.4633
+        ]
+      }
+    ],
+    "raw": "metrics.json.gz",
+    "sha256": "e2ef184856647b075e92a012b99937ecbbedaeb9a9c83291a1f231abe82c4544"
+  },
+  "groupSummary": {
+    "base": {
+      "retained": 94,
+      "added": [],
+      "passed": 58,
+      "failed": [],
+      "notExecuted": 36
+    },
+    "postgres": {
+      "retained": 33,
+      "added": [],
+      "passed": 33,
+      "failed": [],
+      "notExecuted": 0
+    },
+    "sqlserver": {
+      "retained": 33,
+      "added": [],
+      "passed": 33,
+      "failed": [],
+      "notExecuted": 0
+    },
+    "mysql": {
+      "retained": 33,
+      "added": [],
+      "passed": 33,
+      "failed": [],
+      "notExecuted": 0
+    },
+    "redis": {
+      "retained": 7,
+      "added": [],
+      "passed": 7,
+      "failed": [],
+      "notExecuted": 0
+    },
+    "cap": {
+      "retained": 10,
+      "added": [],
+      "passed": 10,
+      "failed": [],
+      "notExecuted": 0
+    }
+  },
+  "loadedAssemblies": {
+    "NexDDD.Core": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Caching": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Web": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Observability": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Redis": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Cap": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Cap.PostgreSql": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Snowflake": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b"
+  },
+  "temporaryCleanInstall": {
+    "archiveAvailable": false,
+    "consumers": 9,
+    "upgrade": false,
+    "mode": "temporary",
+    "exit": 0
+  },
+  "independentFeedSha256": {
+    "Microsoft.EntityFrameworkCore.10.0.16.nupkg": "a224d64675e2b7ed7cf5a195247f8476ec4acfc414b0bc0b7d5161095acb7884",
+    "Microsoft.EntityFrameworkCore.Abstractions.10.0.16.nupkg": "1e8380464af5e3047db9a2ef0ccf8561df8b8c2763f1b105db7c70388117c420",
+    "Microsoft.EntityFrameworkCore.Analyzers.10.0.16.nupkg": "0141634da8ac1980f0d516b8c813f80201a3da81b870bfe6002e0c18fbcca6fb",
+    "Microsoft.EntityFrameworkCore.Relational.10.0.16.nupkg": "caef2d7ea17e2850d1c17135da026179ed96f8c6d6c40a33e097f35ad5959bec",
+    "Microsoft.Extensions.Caching.Abstractions.10.0.16.nupkg": "a48ac2afbedd896886f30e680db53901c2aad38d730ba2f9f0ad7380e79eb43e",
+    "Microsoft.Extensions.Caching.Memory.10.0.16.nupkg": "2868568a04c1623cfc634ce32f7b0213ea5b333beae8b4cfa5363b8eded5e323",
+    "Microsoft.Extensions.Configuration.Abstractions.10.0.16.nupkg": "5ffe86c373eda2bb35c8f73397359058f638200f6f874dc082d35dcacaa98b5d",
+    "Microsoft.Extensions.DependencyInjection.10.0.16.nupkg": "68bb743999b51a8133e3471ddd26b6f362147b07f523114a37eff5e7b34898f7",
+    "Microsoft.Extensions.DependencyInjection.Abstractions.10.0.16.nupkg": "21dad509c3aadc685fbc2582c0025cd47b8e8aac3e22298c427b6a88e8713b9a",
+    "Microsoft.Extensions.Logging.10.0.16.nupkg": "4cb643f4088572091563fb31a78ef8a3160812dbee03db234a1cedb29f81994e",
+    "Microsoft.Extensions.Logging.Abstractions.10.0.16.nupkg": "9723ec98158c42bdaded0c849fd3549e8aad48333ec001c46b0d133f8b06f4e4",
+    "Microsoft.Extensions.Options.10.0.16.nupkg": "4f90d08579dc7791da395cfa5943823d4f8f8e031150250e0ed5a2a8d1998680",
+    "Microsoft.Extensions.Primitives.10.0.16.nupkg": "940c23bf8d7b27a99bbcb2b2dd07de4f93914e24cfa0494c8bfb921350913ff4",
+    "NexDDD.Core.2.0.0-alpha.2.nupkg": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+    "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.2.nupkg": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+    "Npgsql.10.0.4.nupkg": "3ef2134a36d7a99a3b2d8944d876f9c19c68c02ac7ac5ce5f482790d2f3250b5",
+    "Npgsql.EntityFrameworkCore.PostgreSQL.10.0.4.nupkg": "8d45277d3cd71b09013f37e203fc56973675b35f29c3a5570017e7d0ef7d36a6"
+  },
+  "environment": {
+    "system": "Debian 13 x86_64",
+    "processor": "AMD EPYC 9V74",
+    "visibleCpu": 5,
+    "cpuQuota": 4,
+    "memoryGiB": 16,
+    "sdk": "10.0.405",
+    "runtimes": [
+      "10.0.16",
+      "8.0.34"
+    ],
+    "isolatedImages": [
+      "postgres:17-alpine",
+      "mcr.microsoft.com/mssql/server:2022-latest (Developer)",
+      "mysql:8.4",
+      "redis:7-alpine",
+      "rabbitmq:4-alpine"
+    ],
+    "startedUtc": "20261216T120433.410116Z"
+  },
+  "m7Reference": {
+    "evidence": "M7-results.json",
+    "sha256": "ad3f8c21dc15501a103f35dbbe9c93c8ba966d07e6cfe6a1a8b26aeab7086427",
+    "source": "dfc04dee7d1637ca72789ebbbdf313505f49c05b"
+  },
+  "extraChecks": {
+    "python": 10,
+    "separateStages": [
+      "onboarding",
+      "concurrency",
+      "recovery",
+      "metrics"
+    ],
+    "notExecutedApplicable": [],
+    "failed": []
+  }
+}
