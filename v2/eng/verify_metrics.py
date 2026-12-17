@@ -15,7 +15,7 @@ def percentiles(values):
     return {f"p{n}": round(ordered[math.ceil(len(ordered) * n / 100) - 1], 4) for n in (50, 95, 99)}
 
 
-def summarize(path):
+def summarize(path, *, verify=False):
     rounds = json.loads(path.read_text())
     if not isinstance(rounds, list) or len(rounds) != 18:
         raise ValueError("需要六档各三轮原始计量")
@@ -55,7 +55,11 @@ def summarize(path):
                                 deliveryRetries=total("deliveryRetries"), errors=total("errors"), unknown=total("unknown"),
                                 noticeProbesMs=[r["noticeMs"] for r in group]))
     archive = path.with_suffix(".json.gz")
-    archive.write_bytes(gzip.compress(path.read_bytes(), mtime=0))
+    if verify:
+        if gzip.decompress(archive.read_bytes()) != path.read_bytes():
+            raise ValueError("压缩计量与原始记录不一致")
+    else:
+        archive.write_bytes(gzip.compress(path.read_bytes(), mtime=0))
     return dict(profiles=results, raw=archive.name, sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
 
 

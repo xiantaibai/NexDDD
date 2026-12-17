@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 import json
+from test_handoff import HandoffTests
 from verify_metrics import percentiles, summarize
 from regression import regression, check_docs, version
 

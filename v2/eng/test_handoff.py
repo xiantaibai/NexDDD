@@ -1,0 +1,161 @@
+"""在临时目录中直接调用交接入口，所有包均为合成占位，禁止复制到候选目录。"""
+from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from candidate_evidence import digest
+from handoff import handoff
+from verify_metrics import summarize
+
+
+class HandoffTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        run = cls.run_dir = Path(cls.tmp.name)
+        root = Path(__file__).resolve().parents[1]
+        source = json.loads((root.parent / "docs/development/M8-results.json").read_text())
+        cls.version = "2.0.0-test.9"
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=root).strip()
+        folder = run / "packages"
+        folder.mkdir()
+        hashes = {}
+        for name in (root / "eng/candidate-packages.txt").read_text().splitlines():
+            file = folder / f"{name}.{cls.version}.nupkg"
+            file.write_text(name)
+            hashes[file.name] = digest(file)
+        (folder / "SHA256SUMS").write_text("".join(f"{hashes[n]}  {n}\n" for n in sorted(hashes)))
+        graph = {"Combined": sorted(f"{n}/{cls.version}" for n in source["packages"]["dependencies"] if n != "NexDDD.Templates")}
+        packages = dict(mode="upgrade", version=cls.version, previousVersion="2.0.0-alpha.2", head=head,
+                        sha256=hashes, clean=graph, upgrade=graph, dependencies=source["packages"]["dependencies"])
+        (folder / "packages.json").write_text(json.dumps(packages))
+        source.update(head=head, packages=packages, checksums=hashes, complete=True)
+        history = source["onboarding"]
+        history["loaded"] = {name: "2.0.0-alpha.2" for name in history["original"]}
+        target = deepcopy(history)
+        for name in target["original"]:
+            target["original"][name] = hashes[f"{name}.{cls.version}.nupkg"]
+            target["loaded"][name] = cls.version
+            target["direct"][name] = f"[{cls.version}]"
+        source["onboarding"] = dict(history=history, target=target)
+        for key in ("pilot", "onboarding", "concurrency", "recovery"):
+            (run / f"{key}.json").write_text(json.dumps(source[key]))
+        raw = []
+        for hot in (False, True):
+            for width in (1, 8, 32):
+                for i in range(1, 4):
+                    rows = [dict(number=f"{hot}-{width}-{i}-{n}", account=1 if hot else n % 32, retries=0,
+                                 commit=1, returned=2, device=3, report=3, receipt=4, meterWrite=1, verify=1, end=5)
+                            for n in range(334)]
+                    raw.append(dict(hot=hot, width=width, round=i, warmup=32, samples=rows, elapsedMs=1000,
+                                    sql=dict(verification=1002, meter=334), allocated=1000, deliveryRetries=0,
+                                    errors=0, unknown=0, noticeMs=1))
+        (run / "metrics.json").write_text(json.dumps(raw))
+        source["metrics"] = summarize(run / "metrics.json")
+        cls.good = source
+
+    def attempt(self, summary, error=None):
+        (self.run_dir / "summary.json").write_text(json.dumps(summary))
+        with patch("handoff.version", self.version), patch("acceptance.source", return_value=(self.good["head"], [])), patch("handoff.stage") as copy:
+            if error:
+                with self.assertRaisesRegex(ValueError, error):
+                    handoff(self.run_dir)
+                copy.assert_not_called()
+            else:
+                handoff(self.run_dir)
+                copy.assert_called_once()
+
+    def test_upgrade(self):
+        self.attempt(self.good)
+
+    def test_absent_stage(self):
+        for key in ("onboarding", "concurrency", "recovery", "metrics"):
+            with self.subTest(key=key):
+                data = deepcopy(self.good)
+                del data["stages"][key]
+                self.attempt(data, key)
+
+    def test_interrupted(self):
+        data = deepcopy(self.good)
+        data["complete"] = False
+        self.attempt(data, "未完成")
+        del data["stages"]["metrics"]
+        del data["metrics"]
+        self.attempt(data, "metrics")
+
+    def test_missing_summary_and_round(self):
+        data = deepcopy(self.good)
+        del data["metrics"]
+        self.attempt(data, "metrics")
+        data = deepcopy(self.good)
+        data["metrics"]["profiles"][1]["rounds"].pop()
+        self.attempt(data, "metrics")
+
+    def test_failure_or_pending(self):
+        for key, change in (("pending", ["未验"]), ("sourceChanges", ["changed"]), ("head", "other")):
+            with self.subTest(key=key):
+                self.attempt(dict(self.good, **{key: change}), key)
+        for code in (1, False, None):
+            data = deepcopy(self.good)
+            data["stages"]["migration"] = code
+            self.attempt(data, "migration")
+
+    def test_modes(self):
+        path = self.run_dir / "packages/packages.json"
+        previous = path.read_bytes()
+        try:
+            for mode in ("original", "temporary"):
+                path.write_text(json.dumps(dict(self.good["packages"], mode=mode)))
+                self.attempt(self.good, "禁止交接")
+        finally:
+            path.write_bytes(previous)
+
+    def test_target_version_and_source(self):
+        from verify_onboarding import target_packages, checked_package
+        with self.assertRaisesRegex(SystemExit, "版本"):
+            target_packages(self.run_dir / "packages")
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / ".nupkg.metadata").write_text(json.dumps({"source": tmp}))
+            with self.assertRaisesRegex(SystemExit, "来源"):
+                checked_package(path, self.run_dir, "digest")
+            (path / "test.nupkg").write_text("wrong")
+            with self.assertRaisesRegex(SystemExit, "摘要"):
+                checked_package(path, path, "digest")
+
+    def test_target_does_not_fall_back_to_history(self):
+        data = deepcopy(self.good)
+        data["onboarding"]["target"] = data["onboarding"]["history"]
+        path = self.run_dir / "onboarding.json"
+        previous = path.read_bytes()
+        try:
+            path.write_text(json.dumps(data["onboarding"]))
+            self.attempt(data, "onboarding target")
+        finally:
+            path.write_bytes(previous)
+
+    def test_stale_or_damaged_evidence(self):
+        for key in ("onboarding", "concurrency", "recovery"):
+            self.attempt(dict(self.good, **{key: {}}), key)
+        path = self.run_dir / "metrics.json.gz"
+        before = path.read_bytes()
+        try:
+            path.write_bytes(b"damaged")
+            self.attempt(self.good, "metrics")
+        finally:
+            path.write_bytes(before)
+        self.attempt(dict(self.good, checksums={}), "packages")
+
+    def test_atomic_interruption(self):
+        from acceptance import save
+        with TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            save(run, {"complete": False})
+            with patch("pathlib.Path.replace", side_effect=OSError("中断")), self.assertRaises(OSError):
+                save(run, {"complete": True})
+            self.assertIs(json.loads((run / "summary.json").read_text())["complete"], False)

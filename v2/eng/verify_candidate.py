@@ -1,6 +1,6 @@
 """按实际测试名核对隔离复验结果，缺少必验引擎时继续其他组合并以状态 2 结束。"""
 from datetime import datetime, timezone
-import hashlib
+from acceptance import save as atomic_save, source, validate
 from candidate_version import version
 from candidate_evidence import archived
 from verify_metrics import summarize
@@ -18,17 +18,15 @@ output = root / "artifacts/acceptance" / datetime.now(timezone.utc).strftime("%Y
 output.mkdir(parents=True)
 env = {k: v for k, v in os.environ.items() if not k.startswith("NEXDDD_") or k == "NEXDDD_HISTORY_FEED"}
 env["NEXDDD_TEST_RESULTS"] = str(output / "base")
-summary = {"stages": {}, "pending": []}
-if (root.parent / ".git").exists():
-    summary["head"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
-    summary["sourceChanges"] = subprocess.check_output(
-        ["git", "status", "--porcelain", "--", "src", "samples", "templates", "tests", "benchmarks", "eng",
-         "Directory.Build.props", "Directory.Packages.props", "NexDDD.slnx", "NuGet.config", "global.json", "../docs/development/M8-onboarding.md"],
-        cwd=root, text=True).splitlines()
+head, changes = source()
+summary = {"stages": {}, "pending": [], "complete": False, "head": head, "sourceChanges": changes}
 
 
 def save():
-    (output / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    atomic_save(output, summary)
+
+
+save()
 
 
 def run(stage, *command):
@@ -98,7 +96,12 @@ suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
 summary["added"] = regression(summary, sql_pending=env.get("ACCEPT_EULA") != "Y")
 save()
-run("onboarding", sys.executable, "eng/verify_onboarding.py", output / "onboarding.json")
+candidate = output / "packages"
+run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
+summary["packages"] = json.loads((candidate / "packages.json").read_text())
+summary["checksums"] = summary["packages"]["sha256"]
+save()
+run("onboarding", sys.executable, "eng/verify_onboarding.py", output / "onboarding.json", candidate)
 summary["onboarding"] = json.loads((output / "onboarding.json").read_text())
 save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
@@ -109,18 +112,6 @@ for mode in ["concurrency", "recovery"]:
     summary[mode] = json.loads((output / f"{mode}.json").read_text())
     save()
 run("handoffGuard", sys.executable, "eng/test_candidate.py")
-candidate = output / "packages"
-run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
-summary["packages"] = json.loads((candidate / "packages.json").read_text())
-files = {f"{name}.{version}.nupkg" for name in (root / "eng/candidate-packages.txt").read_text().splitlines()}
-checks = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(candidate.glob("*.nupkg"))}
-if files != checks.keys() or (candidate / "SHA256SUMS").read_text().splitlines() != [
-        f"{digest}  {file}" for file, digest in checks.items()]:
-    raise SystemExit("本地候选包与清单或校验值不符")
-if checks != summary["packages"]["sha256"]:
-    raise SystemExit("包元数据与实际内容不符")
-summary["checksums"] = checks
-save()
 run("migration", "bash", "eng/rehearse-migration.sh")
 run("metrics", "bash", "eng/run-pilot.sh", "metrics", output / "metrics.json")
 try:
@@ -133,4 +124,7 @@ save()
 if summary["pending"]:
     print("未完成验收。", *summary["pending"], flush=True)
     sys.exit(2)
+validate(output, summary, version)
+summary["complete"] = True
+save()
 print("本轮自动化复验全部通过。评审仍须核对性能基线、迁移风险和适用组合。")
