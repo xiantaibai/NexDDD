@@ -12,7 +12,8 @@ from water_facts import verify_facts
 
 root = Path(__file__).resolve().parents[1]
 required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages",
-            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison"}
+            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison",
+            "registry", "unique"}
 
 
 def source():
@@ -46,7 +47,7 @@ def validate(run, summary, version, *, handoff=False):
     check(summary.get("head") == head, "head")
     check(not changes, "sourceChanges")
     check(regression(summary) == summary.get("added"), "added")
-    for name in ("pilot", "onboarding", "concurrency", "recovery", "water", "limits"):
+    for name in ("pilot", "onboarding", "concurrency", "recovery", "water", "limits", "registry", "unique"):
         path = run / f"{name}.json"
         check(path.is_file() and summary.get(name) and json.loads(path.read_text()) == summary[name], name)
     check(summary["pilot"]["performance"]["count"] == 120 and not summary["pilot"]["performance"]["errors"], "pilot")
@@ -99,6 +100,29 @@ def validate(run, summary, version, *, handoff=False):
     check(graph.get("isolated") and graph.get("version") == version and graph.get("projectReferences") == 0
           and graph["sha256"] == {n: hashes[f"{n}.{version}.nupkg"] for n in modules}
           and graph == json.loads((run / "water.dependencies.json").read_text()), "waterDependencies")
+
+    arms = summary["registry"]
+    native, nex = arms["Native"], arms["Nex"]
+    check(native["cases"] == nex["cases"] and
+          {"create-detail", "duplicate-number", "tenant-reuse", "merchant-detail", "one-writer", "conditional-update",
+           "revoked-after-read", "named-page", "named-slice", "named-export", "named-counts", "cancel-stream"}
+          <= set(nex["cases"]), "registry 用例")
+    check(not native["sha256"] and nex["sha256"] == {n: graph["sha256"][n] for n in framework}, "registry 包来源")
+    for arm in (native, nex):
+        check(all(len(arm["sql"][key]) == count for key, count in
+                  (("page", 2), ("slice", 1), ("export", 1), ("summary", 1))) and
+              arm["costs"]["application"]["lines"] > 0, "registry 计量")
+
+    collision = summary["unique"]
+    check(collision["constraint"] == "payment_unique" and collision["state"] == "23505" and
+          collision["Unique"] == collision["reads"] == 1 and collision["outcome"] == "RolledBack" and
+          collision["unrelatedRejected"] is True and collision["withoutRollbackRejected"] is True and
+          len(collision["facts"]) == 1, "unique 回滚与重读")
+    fact = collision["facts"][0]
+    check((fact["tenant"], fact["number"], fact["Account"], fact["Amount"], fact["receipt"], fact["current"],
+           fact["report"], fact["ack"]) == (11, "legacy", 701, 100, 300, 300, 1, 1) and
+          fact["instruction"] == fact["ackInstruction"] and fact["MessageId"] == fact["reportMessage"] and
+          json.loads((run / "unique.dependencies.json").read_text()) == graph, "unique 逐笔结果与依赖")
 
     limits = summary["limits"]
     check(limits["limits"] == dict(perKey=1, fullRejected=1, canceled=1, timedOut=1, exceptionReleased=True, idle=0),

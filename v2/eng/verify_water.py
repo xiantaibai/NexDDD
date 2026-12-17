@@ -54,7 +54,7 @@ def build(work, packages):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["functional", "comparison", "smoke", "limits"])
+    parser.add_argument("mode", choices=["functional", "unique", "comparison", "smoke", "limits"])
     parser.add_argument("output", type=Path)
     parser.add_argument("--packages", type=Path)
     args = parser.parse_args()

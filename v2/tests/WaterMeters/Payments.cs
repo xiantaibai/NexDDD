@@ -82,6 +82,10 @@ sealed class Client(IHost host)
         return await action(sp);
     }
 
+    internal static bool Recheck(Exception? cause, TransactionOutcome? outcome) =>
+        cause is PostgresException { SqlState: "23505", ConstraintName: "payment_unique" } &&
+        outcome == TransactionOutcome.RolledBack;
+
     internal async Task<decimal> Pay(long tenant, Charge c, CancellationToken ct, string user = "cashier",
         Attempt? attempt = null)
     {
@@ -96,8 +100,7 @@ sealed class Client(IHost host)
         {
             Interlocked.Increment(ref Processing);
         }
-        catch (DbUpdateException e) when (e.InnerException is PostgresException
-            { SqlState: "23505", ConstraintName: "payment_unique" } && Current.Value.Outcome == TransactionOutcome.RolledBack)
+        catch (DbUpdateException e) when (Recheck(e.InnerException, Current.Value.Outcome))
         {
             Interlocked.Increment(ref Unique);
         }

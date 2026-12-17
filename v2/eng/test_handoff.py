@@ -64,7 +64,7 @@ class HandoffTests(unittest.TestCase):
             target["loaded"][name] = cls.version
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
-        source["stages"].update(water=0, limits=0, comparison=0)
+        source["stages"].update(water=0, limits=0, comparison=0, registry=0, unique=0)
         original = json.loads((root.parent / "docs/development/M9-results.json").read_text())
         source["limits"] = original["limits"]
         source["water"] = original["water"]
@@ -74,7 +74,17 @@ class HandoffTests(unittest.TestCase):
             sha256={n: hashes[f"{n}.{cls.version}.nupkg"] for n in ("NexDDD.Core", "NexDDD.Provider.Cap",
                 "NexDDD.Provider.Cap.PostgreSql", "NexDDD.Provider.Redis", "NexDDD.Provider.EntityFrameworkCore")})
         (run / "water.dependencies.json").write_text(json.dumps(source["waterDependencies"]))
-        for key in ("pilot", "onboarding", "concurrency", "recovery", "water"):
+        (run / "unique.dependencies.json").write_text(json.dumps(source["waterDependencies"]))
+        fact = dict(tenant=11, number="legacy", Account=701, Amount=100, receipt=300, current=300,
+                    instruction="cmd", ackInstruction="cmd", MessageId="msg", reportMessage="msg", report=1, ack=1)
+        source["unique"] = dict(constraint="payment_unique", state="23505", Unique=1, reads=1, outcome="RolledBack",
+                                unrelatedRejected=True, withoutRollbackRejected=True, facts=[fact])
+        app = dict(cases=["create-detail", "duplicate-number", "tenant-reuse", "merchant-detail", "one-writer",
+                          "conditional-update", "revoked-after-read", "named-page", "named-slice", "named-export",
+                          "named-counts", "cancel-stream"], costs=dict(application=dict(lines=1)), sha256={},
+                   sql=dict(page=["count", "page"], slice=["slice"], export=["export"], summary=["group"]))
+        source["registry"] = dict(Native=app, Nex=dict(app, sha256=target["original"]))
+        for key in ("pilot", "onboarding", "concurrency", "recovery", "water", "registry", "unique"):
             (run / f"{key}.json").write_text(json.dumps(source[key]))
         raw = []
         for hot in (False, True):
@@ -105,10 +115,11 @@ class HandoffTests(unittest.TestCase):
         self.attempt(self.good)
 
     def test_absent_stage(self):
-        for key in ("onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison"):
+        for key in ("onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison",
+                    "registry", "unique"):
             with self.subTest(key=key):
                 data = deepcopy(self.good)
-                del data["stages"][key]
+                data["stages"].pop(key, None)
                 self.attempt(data, key)
 
     def test_interrupted(self):
@@ -217,7 +228,7 @@ class HandoffTests(unittest.TestCase):
         before = path.read_bytes()
         try:
             evidence = data[group]
-            change(evidence if group == "water" else evidence["processes"])
+            change(evidence["processes"] if group == "limits" else evidence)
             path.write_text(json.dumps(evidence))
             self.attempt(data, group + ".*" + field)
         finally:
@@ -276,3 +287,9 @@ class HandoffTests(unittest.TestCase):
         verify_facts(water, processes)
         self.assertEqual(water, self.good["water"])
         self.assertEqual(processes, self.good["limits"]["processes"])
+
+    def test_registry_and_index_evidence(self):
+        self.tamper("unique", lambda data: data.update(outcome="Unknown"), "回滚")
+        self.tamper("unique", lambda data: data["facts"][0].update(receipt=400), "逐笔")
+        self.tamper("registry", lambda data: data["Native"].update(cases=[]), "用例")
+        self.tamper("registry", lambda data: data["Nex"]["sql"].update(page=["count"]), "计量")

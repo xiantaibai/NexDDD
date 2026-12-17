@@ -146,14 +146,20 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--arm", choices=("Native", "Nex"))
     parser.add_argument("--diagnose", action="store_true")
+    parser.add_argument("--packages", type=Path)
     args = parser.parse_args()
+    if args.packages:
+        from verify_onboarding import target_packages
+        packages = target_packages(args.packages.resolve())
+    else:
+        packages = archived(root)
     if args.diagnose:
-        args.output.write_text(json.dumps(diagnose(archived(root)), ensure_ascii=False, indent=2) + "\n")
+        args.output.write_text(json.dumps(diagnose(packages), ensure_ascii=False, indent=2) + "\n")
         raise SystemExit(0)
     results = {}
     for arm in ([args.arm] if args.arm else ["Native", "Nex"]):
         with TemporaryDirectory() as tmp:
-            results[arm] = exercise(Path(tmp).resolve(), arm, archived(root))
+            results[arm] = exercise(Path(tmp).resolve(), arm, packages)
     if len(results) == 2:
         require(results["Native"]["cases"] == results["Nex"]["cases"], "黑盒用例不同")
         for name in ("Microsoft.EntityFrameworkCore/", "Npgsql.EntityFrameworkCore.PostgreSQL/"):

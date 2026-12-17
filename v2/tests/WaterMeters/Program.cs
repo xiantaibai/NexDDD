@@ -1,3 +1,4 @@
+if (args is ["unique", var result]) { await IndexRace.Run(result); return; }
 if (args is ["smoke" or "comparison", var raw]) { await Comparison.Run(raw, args[0] == "smoke"); return; }
 if (args is ["writer", var mode, var dir]) { await Writers.Child(mode, dir); return; }
 if (args is ["limits", var path])

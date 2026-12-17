@@ -6,7 +6,7 @@ import re
 from candidate_version import version
 
 root = Path(__file__).resolve().parents[1]
-baseline = root.parent / "docs/development/M8-results.json"
+baseline = root.parent / "docs/development/M9-results.json"
 groups = ("base", "postgres", "sqlserver", "mysql", "redis", "cap")
 
 
