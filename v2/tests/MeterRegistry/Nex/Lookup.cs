@@ -15,6 +15,7 @@ sealed class Lookup(IReadRepository<Meter, Guid> read, ILinqQuery<Meter> meters)
         meters.Query().WhereInPeriod(x => x.Installed, f.From, f.Until)
             .WhereIf(f.Number != null, x => x.Number == f.Number)
             .WhereIf(f.Merchant != null, x => x.Merchant == f.Merchant)
+            .WhereIf(f.NamePrefix != null, x => x.Name.StartsWith(f.NamePrefix!))
             .WhereIf(f.Active != null, x => x.Active == f.Active);
 
     private static readonly Dictionary<string, Func<IQueryable<Meter>, IOrderedQueryable<Meter>>> Sort = new()

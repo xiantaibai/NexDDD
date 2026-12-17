@@ -6,7 +6,7 @@ sealed record User(string Id, long Tenant, string? Merchant)
 
 /// <summary>安装区间左闭右开，未填写的业务条件不参与查询。</summary>
 sealed record Filter(DateTimeOffset From, DateTimeOffset Until, string? Number = null,
-    string? Merchant = null, bool? Active = null);
+    string? Merchant = null, bool? Active = null, string? NamePrefix = null);
 
 /// <summary>列表和导出只返回目录所需字段。</summary>
 sealed record Row(string Number, string Name, string Merchant, bool Active, DateTimeOffset Installed);

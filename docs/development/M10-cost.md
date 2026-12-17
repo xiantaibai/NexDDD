@@ -43,3 +43,46 @@ python3 v2/eng/registry_cost.py "$out/cost.json"
 | NexDDD | 1411.10 | 1487.20 | 5053.10 | 1124.08 | 1719.85 |
 
 这些数字包含启动、缓存和先后顺序影响。首次真实排错发生在搭建试验期间，缺少连续人工计时。后续受控反例另计自动排错时间。业务人员首次接入耗时、求助次数及采纳意愿待试用，不以这里的执行时间估计。
+
+## 一次需求变更
+
+M10-02 的 01db4db 为变更前版本。给表名增加可选前缀，先只加输入和期望，旧查询在 named-page 断言失败。随后共同契约增加一个可选参数，每端各在 Filtered 增加一行。每个应用涉及两个文件、两处，新增 2 行删除 1 行。列表、连续加载、导出、汇总四个调用入口均未改动。两个实现都能做到一次修改，复用来自应用把筛选集中在一个方法。可从仓库根目录核对手写变更。
+
+```bash
+git diff --unified=0 01db4db HEAD -- v2/tests/MeterRegistry/Common/Contracts.cs v2/tests/MeterRegistry/Native/Lookup.cs v2/tests/MeterRegistry/Nex/Lookup.cs
+```
+
+| 最终计量 | 原生 EF | NexDDD |
+|---|---:|---:|
+| 应用手写非空非注释 C# 行 | 168 | 139 |
+| 其中查询行 | 55 | 33 |
+| 其中领域行 | 19 | 20 |
+| 类型数 | 13 | 13 |
+| 直接引用 / 实际包数 | 4 / 15 | 4 / 17 |
+
+与原有 Statement 对照，档案和流水都需要先得到受限的 ILinqQuery，组合 WhereInPeriod 和业务条件，再以 OrderByAllowed 选择白名单排序并追加租户内唯一键。两端都保留按业务分别设计的 DTO、允许字段、时间条件与拒绝策略。不同业务没有共同的支付与档案规则，无需新增通用 CRUD 类、仓储接口或查询规范层。
+
+**建议保留的原生 EF 用法**包括模型配置、唯一索引、Npgsql 指定约束异常映射、分组及 DTO 投影、AsAsyncEnumerable 流式导出。业务查询从受限入口开始，不直接暴露 DbSet 给调用者。专用报表继续用 LINQ，聚合不引用 EF 或 IQueryable。框架 API 变更为零。
+
+### 生成 SQL 和权限
+
+| 路径 | 两端实测 SQL | 数据库端行为 |
+|---|---:|---|
+| Page，含空页 | 2 | 同一条件 count(*)，再 LIMIT/OFFSET |
+| Slice | 1 | 多取一行判断 HasMore |
+| 导出 | 1 | 排序后流式枚举，测试端才收集对比 |
+| 按状态汇总 | 1 | GROUP BY Active 和 count(*) |
+
+列表示例只选 Number、Name、Merchant、Active、Installed 五列。表名前缀进入 LIKE，时间为 UTC 左闭右开，排序末位固定 Number。授权外商户和跨租户记录不可见。更新条件同时包含主键、租户、商户和版本。读取后撤销写权限也须失败，重读确认版本未推进。计量窗口仅包含业务查询，不含建库、诊断和独立重读。这里按 EF 数据库命令计，未观察到逐行额外查询，不能据此推断大数据量的索引计划。
+
+### 三种可复现的接入错误
+
+从仓库根目录运行 `python3 v2/eng/registry_cost.py /tmp/registry-errors.json --diagnose`。省略配置只发生在临时副本中，缺陷未触发或未指向指定能力时即失败。脚本只输出允许的修复提示。以下是首次反例的自动触发时间，包含准备、还原及运行至失败的时间。恢复正确配置后的整套耗时见对应成功记录。
+
+| 错误 | 定位与修复 | 毫秒 |
+|---|---|---:|
+| 首次原生还原 NU1603 | Meters.csproj 明确选用本地可得的 EF Core、Relational 10.0.16 | 1876.29 |
+| 缺 ITenantAccess | AddNexDDD 后调用 AddMultiTenancy&lt;Session&gt;，先建立主体，再进入租户 | 12515.00 |
+| 商户写保护缺并发条件 | OnModelCreating 为 Merchant 配置 IsConcurrencyToken，再 ConfigureNexDDD(this) | 11707.13 |
+
+第一项来自搭建时的真实错误，后两项通过主动省略注册和映射在实际数据库环境触发。三项均为自动排错演练，未采集真人排错时长。

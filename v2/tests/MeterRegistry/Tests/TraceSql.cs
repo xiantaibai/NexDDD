@@ -20,4 +20,18 @@ sealed class TraceSql : DbCommandInterceptor
         if (AfterRead is { } hook && command.CommandText.StartsWith("SELECT", StringComparison.Ordinal)) await hook();
         return result;
     }
+
+    public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData data,
+        int result, CancellationToken ct = default)
+    {
+        statements?.Add(command.CommandText);
+        return ValueTask.FromResult(result);
+    }
+
+    public override ValueTask<object?> ScalarExecutedAsync(DbCommand command, CommandExecutedEventData data,
+        object? result, CancellationToken ct = default)
+    {
+        statements?.Add(command.CommandText);
+        return ValueTask.FromResult(result);
+    }
 }

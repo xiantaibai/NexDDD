@@ -63,7 +63,11 @@ await Reject<Missing>(() => Rename(other, first, "拒绝"), "foreign-change");
 a.CanWrite = false;
 await Reject<UnauthorizedAccessException>(() => Rename(a, first, "拒绝"), "revoked");
 a.CanWrite = true;
+trace.Start();
 Check(await Call(owner, app => app.Change(second, 1, null)), "deactivate");
+var writeSql = trace.Stop();
+var condition = writeSql.Single(cmd => cmd.Contains("UPDATE")).Split("WHERE").Last();
+Check(new[] { "Id", "TenantId", "Merchant", "Version" }.All(key => condition.Contains($"\"{key}\"")), "conditional-update");
 Check(await Find(owner, second) is { Active: false, Version: 2 }, "inactive-detail");
 await Reject<InvalidOperationException>(() => Rename(owner, second, "停用后改名", 2), "inactive-rule");
 
@@ -115,5 +119,58 @@ Check((await Read(a, q => q.Summary(filter))).Values.Sum() == 3, "merchant-group
 Check(await Read(other, q => Export(q, filter)) == "001,002", "tenant-filter");
 Check(await Read(owner, q => Export(q, filter with { Number = "001" })) == "001", "number");
 Check(await Read(owner, q => Export(q, filter with { Merchant = "B", Active = false })) == "002", "combined");
+// 验证新条件在多种终端上一致，记录实际送入数据库的筛选、排序和投影。
+var named = filter with { NamePrefix = "表00" };
+var namedPage = await Measure("namedPage", 2, q => q.Page(named, "state", 1, 3));
+Check(namedPage.Total == 3 && Numbers(namedPage.Items) == "002,003,004", "named-page");
+Check(Numbers((await Measure("namedSlice", 1, q => q.Slice(named, "time", 1, 2))).Items) == "002,003", "named-slice");
+Check(await Measure("namedExport", 1, q => Export(q, named)) == "002,003,004", "named-export");
+var namedCounts = await Measure("namedSummary", 1, q => q.Summary(named));
+Check(namedCounts[true] == 2 && namedCounts[false] == 1, "named-counts");
+Check(await Read(a, q => Export(q, named)) == "003,004", "named-merchant");
+Check(await Read(a, q => Export(q, named with { Merchant = "B" })) == "", "merchant-intersection");
+var next = await Read(owner, q => q.Slice(filter, "state", 1, 2));
+Check(next.HasMore && Numbers(next.Items) == "002,001", "stable-state");
+var empty = await Measure("empty", 2, q => q.Page(filter, "time", 5, 2));
+Check(empty.Total == 4 && empty.Items.Count == 0, "empty-page");
+Check(await Read(owner, q => Export(q, new Filter(start.AddDays(1).ToOffset(TimeSpan.FromHours(8)), start.AddDays(2)))) == "004",
+    "inclusive-from-exclusive-until");
+await Reject<ArgumentOutOfRangeException>(() => Read(owner, q => q.Summary(new Filter(start, start))), "empty-period");
+await Reject<ArgumentException>(() => Read(owner, q => q.Page(filter, "private", 1, 2)), "bad-sort");
+await Reject<ArgumentOutOfRangeException>(() => Read(owner, q => q.Slice(filter, "time", 1, 501)), "size-limit");
+var canceled = new CancellationToken(true);
+await Reject<OperationCanceledException>(() => Read(owner, q => q.Page(filter, "time", 1, 2, canceled)), "cancel-page");
+await Reject<OperationCanceledException>(() => Read(owner, q => q.Slice(filter, "time", 1, 2, canceled)), "cancel-slice");
+await Reject<OperationCanceledException>(() => Read(owner, q => q.Summary(filter, canceled)), "cancel-summary");
+await Reject<OperationCanceledException>(() => Read(owner, async q =>
+{
+    await foreach (var _ in q.Export(filter, "time").WithCancellation(canceled)) { }
+    return false;
+}), "cancel-stream");
+trace.AfterRead = () => { a.CanWrite = false; return Task.CompletedTask; };
+await Reject<UnauthorizedAccessException>(() => Rename(a, first, "读取后撤权", 2), "revoked-after-read");
+trace.AfterRead = null;
+a.CanWrite = true;
+Check(await Find(a, first) is { Version: 2 } unchanged && unchanged.Name == (pair[0] ? "东区" : "西区"), "revoked-rollback");
+
+foreach (var (operation, commands) in sql)
+{
+    foreach (var command in commands)
+    {
+        Check(command.Contains("WHERE") && command.Contains("\"TenantId\"") && command.Contains("\"Installed\" >=")
+            && command.Contains("\"Installed\" <"), operation + "-where");
+        if (operation.StartsWith("named", StringComparison.Ordinal)) Check(command.Contains("LIKE"), operation + "-like");
+        if (operation.EndsWith("summary", StringComparison.OrdinalIgnoreCase))
+            Check(command.Contains("GROUP BY") && command.Contains("count(*)"), operation + "-server-aggregate");
+        else if (!command.Contains("count(*)"))
+        {
+            var columns = command.Split('\n')[0];
+            Check(columns.Split(',').Length == 5 && !columns.Contains("Version") && !columns.Contains("TenantId")
+                && command.Contains("ORDER BY") && command.Contains(", m.\"Number\""), operation + "-projection");
+            if (!operation.EndsWith("export", StringComparison.OrdinalIgnoreCase))
+                Check(command.Contains("LIMIT") && command.Contains("OFFSET"), operation + "-server-page");
+        }
+    }
+}
 Console.WriteLine("档案黑盒通过 " + cases.Count);
-await File.WriteAllTextAsync(args[0], JsonSerializer.Serialize(new { cases, sql, schemaMs, firstMs, elapsedMs = clock.Elapsed.TotalMilliseconds }));
+await File.WriteAllTextAsync(args[0], JsonSerializer.Serialize(new { cases, sql, writeSql, schemaMs, firstMs, elapsedMs = clock.Elapsed.TotalMilliseconds }));

@@ -18,3 +18,9 @@
 - 从空目录编写相同的黑盒测试和数据。原生端第一次离线还原出现 NU1603，固定 EF 版本后成功，未关闭警告。两端均使用 .NET 10、EF 10.0.16、Npgsql EF 驱动 10.0.4。分别用新缓存、本地源和独立临时 PostgreSQL 建表。NexDDD 使用已核验的两个框架包。
 - `python3 v2/eng/registry_cost.py /tmp/m102.json` 和首次成功记录分别通过同一组 30 项检查。两次同版本更新用读取屏障同步，最终一个成功，一个冲突。复查确认两端有相同的商户限制、原始版本校验、事务边界、数据库唯一约束、授权后的筛选及一次投影。Page、Slice、导出、汇总分别执行 2、1、1、1 条 SQL。
 - [成本报告](M10-cost.md)记录实际 167 对 138 行、13 对 13 个类型、独立时间及统计方法。以本提交作变更前基线，下一步同步添加一个可选筛选并复查 SQL 和改动点。bash v2/eng/verify.sh 通过，常规 58 通过、36 分环境，Python 28 项成功，依赖、契约与 Basic 均通过。
+
+## M10-03　可选条件与查询验证
+
+- 基于 01db4db 先给请求和断言增加 NamePrefix，旧查询在 named-page 失败。每端只改契约和筛选两处，四个终端无须各写一次。最终手写应用 168 对 139 行。排除相同的 202 行验收驱动。
+- `python3 v2/eng/registry_cost.py /tmp/m103.json` 两端各 85 次断言通过，覆盖稳定排序、空页、非法输入、区间和时区、撤权回滚、取消与 SQL 形状。另跑 verify_water.py functional，旧流水两种商户范围均为 Page 2、Slice 1、导出 1、汇总 1。复查写入 SQL，两个实现均有 Id、Merchant、TenantId、Version 条件。批量写入行为未改。
+- `python3 v2/eng/registry_cost.py /tmp/m103-errors.json --diagnose` 复现 3 项错误，返回针对性的脱敏修复提示。[报告](M10-cost.md)列出每项成本。现有表达式、分页和 EF 分组能覆盖两个模块，未增加抽象。bash v2/eng/verify.sh 成功，常规 58 通过、36 分环境，Python 28 项、Core、契约及 Basic 通过。

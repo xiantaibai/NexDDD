@@ -18,6 +18,7 @@ sealed class Lookup(MeterDb db)
         if (f.Number != null) query = query.Where(x => x.Number == f.Number);
         if (f.Merchant != null) query = query.Where(x => x.Merchant == f.Merchant);
         if (f.Active != null) query = query.Where(x => x.Active == f.Active);
+        if (f.NamePrefix != null) query = query.Where(x => x.Name.StartsWith(f.NamePrefix));
         return query;
     }
 

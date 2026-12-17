@@ -34,7 +34,45 @@ def prepare(app, arm):
             shutil.copyfile(path, app/path.name)
 
 
-def exercise(work, arm, packages):
+def diagnostic(output):
+    # 仅匹配已知能力，不向调用方回显原始异常、连接属性或业务入参。
+    if "NU1603" in output:
+        return "NU1603 离线包版本不足。检查 Meters.csproj 的 EF Core 与 Relational 引用并固定到本地源的 10.0.16。"
+    if "No service for type 'NexDDD.Context.ITenantAccess'" in output:
+        return "缺少租户授权 ITenantAccess。在 AddNexDDD 后调用 AddMultiTenancy<Session>，先建立主体再进入租户。"
+    if "写入权限依赖的字段须配置为并发令牌" in output:
+        return "商户写入条件缺少并发令牌。在 OnModelCreating 调用 Property(x => x.Merchant).IsConcurrencyToken()。"
+    code = re.search(r"\b(?:CS|NU)[0-9]{4}\b", output)
+    return "档案验证失败，检查 SDK、离线源及隔离库配置。" + (code[0] if code else "")
+
+
+def diagnose(packages):
+    probes = [
+        ("Native", "Meters.csproj", r'^ *<PackageReference Include="Microsoft.EntityFrameworkCore.*$', "NU1603"),
+        ("Nex", "Setup.cs", r'\.AddMultiTenancy<Session>\(.*connection\)', "ITenantAccess"),
+        ("Nex", "Setup.cs", r'^ *meter\.Property.*IsConcurrencyToken\(\);$', "IsConcurrencyToken")
+    ]
+    errors = []
+    for arm, file, pattern, capability in probes:
+        def omit(app):
+            target = app/file
+            text, n = re.subn(pattern, "", target.read_text(), flags=re.M)
+            require(n > 0, "未复现指定配置遗漏")
+            target.write_text(text)
+        with TemporaryDirectory() as tmp:
+            before = perf_counter()
+            try:
+                exercise(Path(tmp).resolve(), arm, packages, omit)
+            except SystemExit as exc:
+                require(capability in str(exc), f"{capability} 未得到对应诊断，{exc}")
+                errors.append(dict(arm=arm, diagnostic=str(exc), elapsedMs=round((perf_counter()-before)*1000, 2)))
+                print(exc)
+            else:
+                raise SystemExit("错误配置意外通过 " + capability)
+    return errors
+
+
+def exercise(work, arm, packages, omit=None):
     version, origin, hashes = packages
     app, feed, cache = work/"app", work/"feed", work/"cache"
     require(not work.is_relative_to(root.parent), "必须在仓库外执行")
@@ -48,6 +86,8 @@ def exercise(work, arm, packages):
         for module in modules:
             shutil.copy(origin/f"{module}.{version}.nupkg", feed)
     project = app/"Meters.csproj"
+    if omit:
+        omit(app)
     spec = ET.parse(project)
     direct = {n.get("Include"): n.get("Version") for n in spec.iter("PackageReference")}
     require(not any(n.tag in ("ProjectReference", "Import", "Compile") for n in spec.iter()), "禁止源码引用")
@@ -57,7 +97,12 @@ def exercise(work, arm, packages):
 
     def execute(key, *args):
         start = perf_counter()
-        subprocess.run(args, cwd=app, env=env, check=True)
+        result = subprocess.run(args, cwd=app, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if result.returncode:
+            raise SystemExit(diagnostic(result.stdout))
+        for line in result.stdout.splitlines():
+            if line.startswith(("首笔建档", "同版本双写", "档案黑盒")):
+                print(line)
         timings[key] = round((perf_counter()-start)*1000, 2)
 
     execute("restore", "dotnet", "restore", "--source", feed)
@@ -100,7 +145,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
     parser.add_argument("--arm", choices=("Native", "Nex"))
+    parser.add_argument("--diagnose", action="store_true")
     args = parser.parse_args()
+    if args.diagnose:
+        args.output.write_text(json.dumps(diagnose(archived(root)), ensure_ascii=False, indent=2) + "\n")
+        raise SystemExit(0)
     results = {}
     for arm in ([args.arm] if args.arm else ["Native", "Nex"]):
         with TemporaryDirectory() as tmp:
