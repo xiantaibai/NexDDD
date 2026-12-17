@@ -1,0 +1,113 @@
+"""在仓库外分别还原原生 EF 与 NexDDD 项目，使用同一套输入、断言和计量方法。"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+from time import perf_counter
+import xml.etree.ElementTree as ET
+
+from candidate_evidence import archived, digest
+from verify_release import include_dependencies, require, root
+
+source = root / "tests/MeterRegistry"
+modules = {"NexDDD.Core", "NexDDD.Provider.EntityFrameworkCore"}
+
+
+def count(path):
+    # 试验源码使用单行或 XML 注释，按物理行计，括号独占一行也计入。
+    rows = [x.strip() for x in path.read_text().splitlines() if x.strip() and not x.lstrip().startswith("//")]
+    require(not any("/*" in x for x in rows), "计数器不支持块注释")
+    return dict(lines=len(rows), types=sum(bool(re.match(
+        r"(?:(?:public|private|internal|abstract|static|sealed|partial|readonly) )*(?:class|record|struct|interface|enum) ", x))
+        for x in rows))
+
+
+def prepare(app, arm):
+    app.mkdir()
+    for folder in ("Common", arm, "Tests"):
+        for path in (source/folder).glob("*.cs*"):
+            require(path.suffix in {".cs", ".csproj"} and not (app/path.name).exists(), "文件冲突")
+            shutil.copyfile(path, app/path.name)
+
+
+def exercise(work, arm, packages):
+    version, origin, hashes = packages
+    app, feed, cache = work/"app", work/"feed", work/"cache"
+    require(not work.is_relative_to(root.parent), "必须在仓库外执行")
+    prepare(app, arm)
+    feed.mkdir()
+    include_dependencies(feed)
+    if arm == "Nex":
+        # 试点项目的默认版本随原包归档。新候选只能在临时副本中替换版本并逐包复核。
+        project = app/"Meters.csproj"
+        project.write_text(project.read_text().replace("[2.0.0-alpha.2]", f"[{version}]"))
+        for module in modules:
+            shutil.copy(origin/f"{module}.{version}.nupkg", feed)
+    project = app/"Meters.csproj"
+    spec = ET.parse(project)
+    direct = {n.get("Include"): n.get("Version") for n in spec.iter("PackageReference")}
+    require(not any(n.tag in ("ProjectReference", "Import", "Compile") for n in spec.iter()), "禁止源码引用")
+    env = dict(os.environ, DOTNET_CLI_HOME=str(work/"home"), NUGET_PACKAGES=str(cache), DOTNET_NOLOGO="1",
+               ImportDirectoryBuildProps="false", ImportDirectoryBuildTargets="false")
+    timings = {}
+
+    def execute(key, *args):
+        start = perf_counter()
+        subprocess.run(args, cwd=app, env=env, check=True)
+        timings[key] = round((perf_counter()-start)*1000, 2)
+
+    execute("restore", "dotnet", "restore", "--source", feed)
+    assets = json.loads((app/"obj/project.assets.json").read_text())
+    require(list(map(Path, assets["packageFolders"])) == [cache], "非隔离包缓存")
+    selected = {}
+    for identity, item in assets["libraries"].items():
+        name, actual = identity.split("/")
+        require(item["type"] == "package" and not name.startswith(("DotNetCore.CAP", "StackExchange.Redis",
+                "RabbitMQ", "NexDDD.Provider.Snowflake")), "发现多余组件")
+        path = cache/item["path"]
+        require(Path(json.loads((path/".nupkg.metadata").read_text())["source"]) == feed, "还原来源错误")
+        if name.startswith("NexDDD."):
+            package, = path.glob("*.nupkg")
+            selected[name] = digest(package)
+            require(actual == version and selected[name] == hashes[f"{name}.{version}.nupkg"], "包摘要错误")
+    require(set(selected) == (modules if arm == "Nex" else set()), "框架依赖不符")
+    execute("build", "dotnet", "build", "-c", "Release", "--no-restore")
+    result = work/"checks.json"
+    execute("isolatedRun", "bash", root/"eng/with-database.sh", "postgres",
+            "dotnet", app/"bin/Release/net10.0/Meters.dll", result)
+    checks = json.loads(result.read_text())
+    timings["environmentAndLaunch"] = round(timings["isolatedRun"]-checks["elapsedMs"], 2)
+    files = {p.name: count(p) for p in sorted(app.glob("*.cs"))}
+    components = {
+        "domain": ["Domain.cs"], "contracts": ["Contracts.cs"], "storage": ["Setup.cs"],
+        "write": ["Registry.cs"], "query": ["Lookup.cs"], "tests": ["Program.cs", "TraceSql.cs"]
+    }
+    require(set(files) == {name for names in components.values() for name in names}, "有未计入的手写文件")
+    components["application"] = [f for f in files if f not in components["tests"]]
+    costs = {section: {key: sum(files[f][key] for f in names) for key in ("lines", "types")}
+             for section, names in components.items()}
+    costs["project"] = count(project)
+    print(arm, "代码成本", costs)
+    return dict(direct=direct, libraries=sorted(assets["libraries"]), sha256=selected, files=files, costs=costs,
+                milliseconds=timings, **checks)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--arm", choices=("Native", "Nex"))
+    args = parser.parse_args()
+    results = {}
+    for arm in ([args.arm] if args.arm else ["Native", "Nex"]):
+        with TemporaryDirectory() as tmp:
+            results[arm] = exercise(Path(tmp).resolve(), arm, archived(root))
+    if len(results) == 2:
+        require(results["Native"]["cases"] == results["Nex"]["cases"], "黑盒用例不同")
+        for name in ("Microsoft.EntityFrameworkCore/", "Npgsql.EntityFrameworkCore.PostgreSQL/"):
+            left, right = [[p for p in result["libraries"] if p.startswith(name)] for result in results.values()]
+            require(left == right and len(left) == 1, "两端版本不一致")
+    args.output.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n")

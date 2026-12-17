@@ -12,3 +12,9 @@
 - 首轮隔离 functional 成功，limits 两个写进程在 CAP 的 published_pkey 上发生 PostgreSQL 23505，阶段失败。CAP 10.1.0 默认节点号优先由网卡推导，同机进程存在碰撞条件。未将此类异常当作支付重复或重试成功。仅给试点宿主与五个子进程角色分配 1 至 6 的不同 CAP 节点号，不影响业务标识，也不引入新的提供程序。实际部署须独立规划节点号和重启策略。该试点引用的 CAP.Internal 接口升级时需重验。
 - `python3 v2/eng/test_candidate.py` 28/28，保留原 21 项。独立函数另逐笔测试 31 × 10 个字段篡改全部拒绝，校验不改动输入。复跑使用 `python3 v2/eng/verify_water.py limits /tmp/limits.json` 及 `python3 v2/eng/verify_water.py functional /tmp/water.json`，每轮用全新路径和临时容器。
 - 修复后连续三轮双写共 54 笔及一轮功能 13 笔通过独立验算。bash v2/eng/verify.sh 最终构建零错误，常规 58 通过、36 项留待分环境执行，Core 包依赖、公开契约和 Basic 成功。
+
+## M10-02　水电表档案对照
+
+- 从空目录编写相同的黑盒测试和数据。原生端第一次离线还原出现 NU1603，固定 EF 版本后成功，未关闭警告。两端均使用 .NET 10、EF 10.0.16、Npgsql EF 驱动 10.0.4。分别用新缓存、本地源和独立临时 PostgreSQL 建表。NexDDD 使用已核验的两个框架包。
+- `python3 v2/eng/registry_cost.py /tmp/m102.json` 和首次成功记录分别通过同一组 30 项检查。两次同版本更新用读取屏障同步，最终一个成功，一个冲突。复查确认两端有相同的商户限制、原始版本校验、事务边界、数据库唯一约束、授权后的筛选及一次投影。Page、Slice、导出、汇总分别执行 2、1、1、1 条 SQL。
+- [成本报告](M10-cost.md)记录实际 167 对 138 行、13 对 13 个类型、独立时间及统计方法。以本提交作变更前基线，下一步同步添加一个可选筛选并复查 SQL 和改动点。bash v2/eng/verify.sh 通过，常规 58 通过、36 分环境，Python 28 项成功，依赖、契约与 Basic 均通过。
