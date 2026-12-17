@@ -28,7 +28,12 @@ static class Writers
     internal static async Task Child(string mode, string dir)
     {
         var interceptor = new LostReply(mode);
-        using var host = Create(interceptor, subscribe: false);
+        var worker = mode switch
+        {
+            "lost" => 2, "restart" => 3, "unknown" => 4, "left" => 5, "right" => 6,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode))
+        };
+        using var host = Create(interceptor, subscribe: false, capWorker: worker);
         await host.StartAsync();
         var client = new Client(host);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(70));

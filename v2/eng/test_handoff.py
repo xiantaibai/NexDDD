@@ -65,13 +65,11 @@ class HandoffTests(unittest.TestCase):
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
         source["stages"].update(water=0, limits=0, comparison=0)
-        source["limits"] = dict(limits=dict(perKey=1, fullRejected=1, canceled=1, timedOut=1, exceptionReleased=True, idle=0),
-                                processes=dict(lostExit=81, replay=300, unknownCalls=1, writers=2, balance=326, facts=list(range(18))))
+        original = json.loads((root.parent / "docs/development/M9-results.json").read_text())
+        source["limits"] = original["limits"]
+        source["water"] = original["water"]
         (run / "limits.json").write_text(json.dumps(source["limits"]))
         source["comparison"] = synthetic_comparison(run / "comparison.jsonl")
-        source["water"] = dict(sameResponses=8, revoked=True, crossTenantDenied=True, conflicts=4,
-                               recovered=dict(status="Matched"), manual=dict(status="Manual"),
-                               facts=[dict(tenant=11, number=str(i)) for i in range(13)])
         source["waterDependencies"] = dict(isolated=True, version=cls.version, projectReferences=0,
             sha256={n: hashes[f"{n}.{cls.version}.nupkg"] for n in ("NexDDD.Core", "NexDDD.Provider.Cap",
                 "NexDDD.Provider.Cap.PostgreSql", "NexDDD.Provider.Redis", "NexDDD.Provider.EntityFrameworkCore")})
@@ -207,3 +205,74 @@ class HandoffTests(unittest.TestCase):
             path.write_text(raw.replace('"Queue": 0', '"Queue": 10', 1))
             with self.assertRaisesRegex(ValueError, "时序"):
                 compare(path)
+
+    def test_only_summary_changed(self):
+        data = deepcopy(self.good)
+        data["water"]["facts"][0]["receipt"] += 10
+        self.attempt(data, "water")
+
+    def tamper(self, group, change, field):
+        data = deepcopy(self.good)
+        path = self.run_dir / (group + ".json")
+        before = path.read_bytes()
+        try:
+            evidence = data[group]
+            change(evidence if group == "water" else evidence["processes"])
+            path.write_text(json.dumps(evidence))
+            self.attempt(data, group + ".*" + field)
+        finally:
+            path.write_bytes(before)
+
+    def test_matching_but_incorrect_facts(self):
+        for group, field, message in [
+            ("water", "receipt", "11.*choice.*receipt"),
+            ("limits", "current", "11.*left-0.*701.*current")
+        ]:
+            def wrong(record):
+                record["facts"][0][field] += 10
+            with self.subTest(group=group):
+                self.tamper(group, wrong, message)
+
+    def test_wrong_payment_or_projection(self):
+        for field, value in [("number", "unknown-id"), ("number", "hot-0"), ("tenant", 22),
+                             ("Amount", 40), ("Account", 702), ("ack", 0), ("report", True),
+                             ("instruction", "bad"), ("MessageId", "00000000-0000-0000-0000-000000000000")]:
+            with self.subTest(field=field, value=value):
+                self.tamper("water", lambda x: x["facts"][0].update({field: value}), field)
+        for field in ("MessageId", "instruction"):
+            with self.subTest(field=field):
+                self.tamper("limits", lambda x: x["facts"][1].update({field: x["facts"][0][field]}), field)
+
+    def test_review_identity_and_decision(self):
+        self.tamper("water", lambda x: x["manual"].update(completed=True), "later.*completed")
+        self.tamper("water", lambda x: x["recovered"].update(id=x["manual"]["id"]), "meter-100.*review")
+        self.tamper("water", lambda x: x["facts"][0].update(result="Matched"), "choice.*result")
+
+    def test_same_count_cannot_replace_a_payment(self):
+        self.tamper("limits", lambda x: x["facts"].__setitem__(1, x["facts"][0]), "left-0.*number")
+
+    def test_swapped_instructions(self):
+        def swap(record):
+            first, other = record["facts"][:2]
+            for row in (first, other):
+                row.update(ackInstruction=row["instruction"], reportMessage=row["MessageId"])
+            first["instruction"], other["instruction"] = other["instruction"], first["instruction"]
+        self.tamper("water", swap, "choice.*instruction")
+
+    def test_each_archived_fact(self):
+        from water_facts import verify_facts
+        water = deepcopy(self.good["water"])
+        processes = deepcopy(self.good["limits"]["processes"])
+        for group in (water, processes):
+            for fact in group["facts"]:
+                for field in ("receipt", "current", "Amount", "Account", "ack", "report", "tenant", "number",
+                              "instruction", "MessageId"):
+                    with self.subTest(payment=fact["number"], field=field):
+                        old = fact[field]
+                        fact[field] = "invalid" if isinstance(old, str) else old + 1
+                        with self.assertRaises(ValueError):
+                            verify_facts(water, processes)
+                        fact[field] = old
+        verify_facts(water, processes)
+        self.assertEqual(water, self.good["water"])
+        self.assertEqual(processes, self.good["limits"]["processes"])

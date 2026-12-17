@@ -13,6 +13,7 @@ global using Npgsql;
 global using static Lab;
 using System.Linq.Expressions;
 using DotNetCore.CAP;
+using DotNetCore.CAP.Internal;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 using NexDDD.Locking;
@@ -73,7 +74,7 @@ static class Lab
         if (!ok) throw new InvalidOperationException("核对失败 " + reason);
     }
 
-    internal static IHost Create(IInterceptor? observer = null, bool subscribe = true)
+    internal static IHost Create(IInterceptor? observer = null, bool subscribe = true, int capWorker = 1)
     {
         Check(Env("NEXDDD_ENGINE") == "postgres" && Env("NEXDDD_PILOT") == "1", "隔离环境");
         var host = Host.CreateApplicationBuilder();
@@ -97,6 +98,8 @@ static class Lab
             o.FallbackWindowLookbackSeconds = 5;
             o.FailedRetryCount = 5;
         });
+        // 同机多进程可能由相同网卡推导出同一个 CAP 节点号。仅在隔离试点按角色分配。
+        host.Services.AddSingleton<ISnowflakeId>(new SnowflakeId(capWorker));
         var nex = host.Services.AddNexDDD().AddMultiTenancy<Access>((_, _) => Connection)
             .AddHandler<Credit>().AddEntityFrameworkCore<MeterDb>(options =>
             {

@@ -8,6 +8,7 @@ from compare_water import compare
 from candidate_evidence import digest, history
 from regression import regression
 from verify_metrics import summarize
+from water_facts import verify_facts
 
 root = Path(__file__).resolve().parents[1]
 required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages",
@@ -92,8 +93,7 @@ def validate(run, summary, version, *, handoff=False):
 
     water = summary["water"]
     check(water["sameResponses"] == 8 and water["conflicts"] == 4 and water["revoked"] and water["crossTenantDenied"]
-          and water["recovered"]["status"] == "Matched" and water["manual"]["status"] == "Manual"
-          and len({(x["tenant"], x["number"]) for x in water["facts"]}) == 13, "water")
+          and water["recovered"]["exits"] == [73, 75, 76, 0] and water["manual"]["injected"] is True, "water")
     graph = summary.get("waterDependencies", {})
     modules = (*framework, "NexDDD.Provider.Cap", "NexDDD.Provider.Cap.PostgreSql", "NexDDD.Provider.Redis")
     check(graph.get("isolated") and graph.get("version") == version and graph.get("projectReferences") == 0
@@ -104,8 +104,9 @@ def validate(run, summary, version, *, handoff=False):
     check(limits["limits"] == dict(perKey=1, fullRejected=1, canceled=1, timedOut=1, exceptionReleased=True, idle=0),
           "limits")
     processes = limits["processes"]
+    verify_facts(water, processes)
     check(processes["lostExit"] == 81 and processes["replay"] == 300 and processes["unknownCalls"] == 1
-          and processes["writers"] == 2 and processes["balance"] == 326 and len(processes["facts"]) == 18, "limits 进程")
+          and processes["writers"] == 2 and processes["balance"] == 326, "limits 进程")
     try:
         check(compare(run / "comparison.jsonl", verify=True) == summary.get("comparison"), "comparison")
     except (OSError, KeyError, TypeError, ValueError) as error:

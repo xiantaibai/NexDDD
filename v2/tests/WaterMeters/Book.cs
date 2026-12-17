@@ -102,7 +102,7 @@ static class Book
         var facts = new List<object>();
         await using var sql = new NpgsqlCommand("""
             SELECT l."TenantId",l."Payment",l."Account",l."Amount",l."Receipt",d."Id",d."Message",r."Message",
-                a.fingerprint,v.id,v.result
+                a.fingerprint,v.id,v.result,a.instruction
             FROM "Posting" l
             JOIN "Projection" d USING ("TenantId","Payment","Account","Amount")
             JOIN "Projection" r USING ("TenantId","Payment","Account","Amount")
@@ -125,6 +125,7 @@ static class Book
                     rows.GetString(8) == charge.Fingerprint, "账务、通知、指令、报表及设备凭证 " + number);
                 facts.Add(new { tenant, number, charge.Account, charge.Amount, receipt, current = totals[(tenant, charge.Account)],
                     msg.MessageId, instruction = rows.GetGuid(5), report = 1, ack = 1,
+                    ackInstruction = rows.GetGuid(11), reportMessage = rows.GetGuid(7),
                     review = rows.IsDBNull(9) ? null : rows.GetGuid(9).ToString(), result = rows.IsDBNull(10) ? null : rows.GetString(10) });
             }
         Check(facts.Count == planned.Count && (bool)(await Sql("""
