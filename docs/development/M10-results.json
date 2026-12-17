@@ -1,0 +1,5009 @@
+{
+  "stages": {
+    "matrix": 0,
+    "base": 0,
+    "postgres": 0,
+    "sqlserver": 0,
+    "mysql": 0,
+    "redis": 0,
+    "cap": 0,
+    "packages": 0,
+    "onboarding": 0,
+    "water": 0,
+    "limits": 0,
+    "registry": 0,
+    "unique": 0,
+    "pilot": 0,
+    "concurrency": 0,
+    "recovery": 0,
+    "handoffGuard": 0,
+    "migration": 0,
+    "metrics": 0,
+    "comparison": 0
+  },
+  "pending": [],
+  "complete": true,
+  "head": "f4f7439fa420009482e2531c54c0ec57ceba8cad",
+  "sourceChanges": [],
+  "regressionBaseline": "M9-results.json",
+  "base": {
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.DomainCompilesWithOnlyTheBaseClassLibrary": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.DomainNamespaceAndSourceDirectoryAgree": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.ImplementationAndPublicContractsUseOnlyApprovedAssemblies": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsMicrosoftExtensionsInDomain": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsThirdPartyInterfaceInPublicContract": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RejectsTransitivePackageEvenIfNotDirectlyReferenced": "Passed",
+    "NexDDD.Architecture.Tests.CoreBoundaryTests.RestoreGraphContainsOnlyApprovedPackages": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Cap\", cap: True, ef: False, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Cap.PostgreSql\", cap: True, ef: True, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"EntityFrameworkCore\", cap: False, ef: True, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Redis\", cap: False, ef: False, redis: True)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.ComponentDependenciesAreIsolated(provider: \"Snowflake\", cap: False, ef: False, redis: False)": "Passed",
+    "NexDDD.Architecture.Tests.ProviderBoundaryTests.TypesAndPublicOptionsDescribeResponsibilitiesInChinese": "Passed",
+    "NexDDD.Core.Tests.ConsumptionRecoveryTests.FailedBeginReleasesOnlyThisClaim": "Passed",
+    "NexDDD.Core.Tests.ConsumptionRecoveryTests.NonTransactionalFailureAfterEffectMustBeVerified": "Passed",
+    "NexDDD.Core.Tests.ContextTests.AuthorizeCandidatesAndInvalidateEscapedScope": "Passed",
+    "NexDDD.Core.Tests.ContextTests.DuplicateTenantSetupCannotMixAccessAndConnectionPolicies": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.BehaviorsPreserveRegistrationOrderAndFilterByRequestKind": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.CancellationStopsOtherSubscribersAndClearsPendingEvents": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.DuplicateCommandsAndInvalidBehaviorsFailAtRegistration": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.EventLoopHasABoundAndFailurePropagates": "Passed",
+    "NexDDD.Core.Tests.DispatchTests.NestedCommandDefersEventsAndEachHandlerIsAwaited": "Passed",
+    "NexDDD.Core.Tests.DomainTests.IdentityIsExplicitAndIndependentOfEventSupport": "Passed",
+    "NexDDD.Core.Tests.DomainTests.InvalidAmountDoesNotChangeBalanceOrRaiseAnEvent(amount: -1)": "Passed",
+    "NexDDD.Core.Tests.DomainTests.InvalidAmountDoesNotChangeBalanceOrRaiseAnEvent(amount: 0)": "Passed",
+    "NexDDD.Core.Tests.DomainTests.StrongIdIsAvailableBeforePersistenceAndEventsAreTakenOnce": "Passed",
+    "NexDDD.Core.Tests.DomainTests.ValueEqualityIncludesRuntimeTypeAndNullableComponents": "Passed",
+    "NexDDD.Core.Tests.OuterCommandTests.InnerPolicyCannotStartIndependentExecution": "Passed",
+    "NexDDD.Core.Tests.PermissionTests.QueryAndCommandFailClosedWithoutChecker": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.MissingRequirementDoesNotLeakAcrossHosts": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.NamedProvidersRespectTheirScopeAndDisposeWithIt": "Passed",
+    "NexDDD.Core.Tests.ProviderTests.RejectInvalidLifetimeAndExplainMissingNames": "Passed",
+    "NexDDD.Core.Tests.PublicationTests.MissingCapabilityFailsAndIndependentVersionsPreserveSnapshots": "Passed",
+    "NexDDD.Core.Tests.RegistrationTests.DefaultGuidGeneratorHonorsCancellationAndLongRequiresConfiguration": "Passed",
+    "NexDDD.Core.Tests.RegistrationTests.UtcInstantAndBusinessDayAreIndependentOfHostTimeZone": "Passed",
+    "NexDDD.Core.Tests.ValidationTests.ReportsEveryPathWithoutFollowingCyclesOrExecutingHandlers": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "NotExecuted",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "NotExecuted",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "NotExecuted",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "NotExecuted",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "NotExecuted",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "NotExecuted",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "NotExecuted",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "NotExecuted",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "NotExecuted",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "NotExecuted",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "NotExecuted",
+    "NexDDD.Messaging.Tests.ConsumptionTests.RejectDuplicateGroupAndContract": "Passed",
+    "NexDDD.Messaging.Tests.ConsumptionTests.T10T11TwoGroupsCancelReplayAndUnknownCommit": "NotExecuted",
+    "NexDDD.Messaging.Tests.PublicationTests.T04T07T09T12AtomicPublicationAndProcessRecovery": "NotExecuted",
+    "NexDDD.Messaging.Tests.RouteTests.MatchBothDirectionsWithoutResolvingHandlers": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: False, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: True, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: False, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: True, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: True)": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.ConsumptionRecovery": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.ExpiryTakeoverAndConditionalCompletion": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.FailureInOuterBehaviorAfterDatabaseCommitDoesNotReleaseRedisClaim": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.FailureWithoutTransactionPreservesClaimUntilVerification": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.LostLockRollsBackAndRedisFailureAfterCommitReportsUnknown": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.RenewalAndLossNeverReleaseANewerLease": "NotExecuted",
+    "NexDDD.Redis.Tests.RedisTests.StoreContract": "NotExecuted",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.CancellationAndInvalidClockDoNotConsumeSlots": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.ConcurrentNodesUseEntireSequenceThenFailClosed": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.ConflictingRegistrationAndInvalidNodeAreRejected": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.HostOwnsLeaseAndOtherNodesRemainIndependent": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.MissingCorruptOrReinitializedStateIsRejected": "Passed",
+    "NexDDD.Snowflake.Tests.SnowflakeTests.RestartSkipsReservedWindowAndRollbackNeverIssues": "Passed",
+    "NexDDD.Web.Tests.HttpTests.ProductApiPreservesHttpStatusAndRedactsUnknownErrors(legacy: False)": "Passed",
+    "NexDDD.Web.Tests.HttpTests.ProductApiPreservesHttpStatusAndRedactsUnknownErrors(legacy: True)": "Passed"
+  },
+  "postgres": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "sqlserver": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "mysql": {
+    "NexDDD.Database.Tests.BuilderTests.CheckLifetimeAndPolicyDependenciesBeforeFirstRequest": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.LateValidationIsDiagnosedWithoutOpeningDatabase": "Passed",
+    "NexDDD.Database.Tests.BuilderTests.StoreNeedsUnitOfWorkAndPolicyNeedsStore": "Passed",
+    "NexDDD.Database.Tests.BulkTests.PartialIdsRollbackAndConditionalWritesAdvanceVersions": "Passed",
+    "NexDDD.Database.Tests.CacheTests.T14ListExportAndTotalRespectVisibility": "Passed",
+    "NexDDD.Database.Tests.DatabaseProbe.CreateRollbackAndCommit": "Passed",
+    "NexDDD.Database.Tests.ExecutionUpgradeTests.UpgradeAndRollbackPopulatedExecutions": "Passed",
+    "NexDDD.Database.Tests.IsolationTests.T08VerifyTenantAndOrganizationInWritePredicates": "Passed",
+    "NexDDD.Database.Tests.QueryTests.SharedFilterUsesStableOrderingServerSumAndNoCountForSlice": "Passed",
+    "NexDDD.Database.Tests.RepositoryTests.TwoAggregatesShareOneContextAndWritesRequireSave": "Passed",
+    "NexDDD.Database.Tests.RoutingTests.SwitchDatabaseAndRestoreAfterFailureAndCancellation": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.BatchVersionIncrementTranslatesBeforeSendingAnySql": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.StablePagingAndOwnerCheckTranslateWithoutOpeningAConnection": "Passed",
+    "NexDDD.Database.Tests.SqlServerTranslationTests.TradingSchemaIncludesExternalIdsConcurrencyAndUniquePayment": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Database.Tests.TradingTests.LedgerSurvivesExpiryAndDeletionForBothCreditAndDebit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyExpiredCompletedRowsAreCleanedInBoundedBatches": "Passed",
+    "NexDDD.Database.Tests.TradingTests.OnlyOneConcurrentDebitCanSucceed": "Passed",
+    "NexDDD.Database.Tests.TradingTests.ReplayedDebitAndInsufficientBalanceNeverCreateExtraEntries": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StatementUsesOneProjectionAndRespectsPeriodPartitionAndReadRule": "Passed",
+    "NexDDD.Database.Tests.TradingTests.StoreContract": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T01AndT02ConcurrentDuplicateAndFingerprintConflict": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03ExplicitRetryReloadsOnlyAfterRollbackAndRejectsAmbientWork": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T03IndependentPaymentsConflictAndRetryFromANewScope": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T04NestedFailureRollsBackLedgerBalanceAndClaim": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T05StaleOwnerCannotCommitOrReleaseReplacement": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06DroppedCommitReplyPreservesOriginalReceiptAndNeverPostsTwice": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06ExplicitConcurrencyRetryDoesNotRepeatUnknownCommit": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T06LostConfirmationReadsTrustedRecordOrReportsUncertain": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T07AndT12SeparateOrdinaryAndCriticalAuditFailures": "Passed",
+    "NexDDD.Database.Tests.TradingTests.T13RevokedPermissionPreventsCompletedReceipt": "Passed",
+    "NexDDD.Database.Tests.TradingTests.TradingApiRequiresTrustedActorAndAccountGrant": "Passed",
+    "NexDDD.Database.Tests.UnitOfWorkTests.NestedFailuresAndCriticalParticipantsRollbackEarlyWrites": "Passed"
+  },
+  "redis": {
+    "NexDDD.Redis.Tests.RedisTests.ConsumptionRecovery": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.ExpiryTakeoverAndConditionalCompletion": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.FailureInOuterBehaviorAfterDatabaseCommitDoesNotReleaseRedisClaim": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.FailureWithoutTransactionPreservesClaimUntilVerification": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.LostLockRollsBackAndRedisFailureAfterCommitReportsUnknown": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.RenewalAndLossNeverReleaseANewerLease": "Passed",
+    "NexDDD.Redis.Tests.RedisTests.StoreContract": "Passed"
+  },
+  "cap": {
+    "NexDDD.Messaging.Tests.ConsumptionTests.RejectDuplicateGroupAndContract": "Passed",
+    "NexDDD.Messaging.Tests.ConsumptionTests.T10T11TwoGroupsCancelReplayAndUnknownCommit": "Passed",
+    "NexDDD.Messaging.Tests.PublicationTests.T04T07T09T12AtomicPublicationAndProcessRecovery": "Passed",
+    "NexDDD.Messaging.Tests.RouteTests.MatchBothDirectionsWithoutResolvingHandlers": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: False, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: False, deduplicate: True, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: False, database: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.AcceptSelectedStoreOnly(transaction: True, deduplicate: True, database: True)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: False)": "Passed",
+    "NexDDD.Messaging.Tests.StoreSelectionTests.RejectIncompatibleStore(transaction: True)": "Passed"
+  },
+  "added": [],
+  "packages": {
+    "head": "dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "sdk": "10.0.405",
+    "version": "2.0.0-alpha.2",
+    "dependencies": {
+      "NexDDD.Caching": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "Microsoft.Extensions.Caching.Abstractions": "10.0.0"
+      },
+      "NexDDD.Core": {
+        "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.0",
+        "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
+      },
+      "NexDDD.Observability": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "OpenTelemetry.Extensions.Hosting": "1.16.0"
+      },
+      "NexDDD.Provider.Cap": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "DotNetCore.CAP": "10.1.0"
+      },
+      "NexDDD.Provider.Cap.PostgreSql": {
+        "NexDDD.Provider.Cap": "2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2",
+        "DotNetCore.CAP.PostgreSql": "10.1.0"
+      },
+      "NexDDD.Provider.EntityFrameworkCore": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "Microsoft.EntityFrameworkCore.Relational": "10.0.16"
+      },
+      "NexDDD.Provider.Redis": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "StackExchange.Redis": "2.10.1"
+      },
+      "NexDDD.Provider.Snowflake": {
+        "NexDDD.Core": "2.0.0-alpha.2"
+      },
+      "NexDDD.Templates": {},
+      "NexDDD.Web": {
+        "NexDDD.Core": "2.0.0-alpha.2"
+      }
+    },
+    "sha256": {
+      "NexDDD.Caching.2.0.0-alpha.2.nupkg": "8642dd13726697fb500e1cd8cf8ae9a8cdfb07afee352120cf0c28d906143eb0",
+      "NexDDD.Core.2.0.0-alpha.2.nupkg": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+      "NexDDD.Observability.2.0.0-alpha.2.nupkg": "f6c539178431ef44cbff10b93769902705b6b02cd8c146c2d8b53bd9d5558b67",
+      "NexDDD.Provider.Cap.2.0.0-alpha.2.nupkg": "fa89b28a96cd7e9be20e2fb8e3b2c346ade09848ddb3494e02447e0321cd7d8d",
+      "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.2.nupkg": "e19cc7c3e29b97f87b203e38f353d8a375c5623b9473099a3cb2921b350716b2",
+      "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.2.nupkg": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+      "NexDDD.Provider.Redis.2.0.0-alpha.2.nupkg": "69fa8e37e9b0542b24ec2a379afa0381b92dbcbb1b496df8554166e80791ddf4",
+      "NexDDD.Provider.Snowflake.2.0.0-alpha.2.nupkg": "62ed49093bec120b16babe7699caea814f224736a833ae2bb0eeaa0c7723091d",
+      "NexDDD.Templates.2.0.0-alpha.2.nupkg": "9f272427ea576cf55b652011d6ba0a7eb8deea44946a78d2f100ce38596fe27f",
+      "NexDDD.Web.2.0.0-alpha.2.nupkg": "f5d6e0af8b5a012ad215444ca0dffda9a6d707dd846130fa11543b1b224a8cc4"
+    },
+    "clean": {
+      "Company.NexDDD.Ids": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.MeterIds": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Snowflake/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Basic": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Basic.Database": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading.Messaging.Publisher": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2"
+      ],
+      "NexDDD.Samples.Trading.Messaging": [
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "NexDDD.Provider.Redis/2.0.0-alpha.2"
+      ],
+      "WaterWorks": [
+        "NexDDD.Core/2.0.0-alpha.2"
+      ],
+      "Combined": [
+        "NexDDD.Caching/2.0.0-alpha.2",
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Observability/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2",
+        "NexDDD.Provider.Cap/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "NexDDD.Provider.Redis/2.0.0-alpha.2",
+        "NexDDD.Provider.Snowflake/2.0.0-alpha.2",
+        "NexDDD.Web/2.0.0-alpha.2"
+      ]
+    },
+    "upgrade": {},
+    "mode": "original",
+    "validationHead": "f4f7439fa420009482e2531c54c0ec57ceba8cad",
+    "source": "本轮隔离文件源 feed，缓存内的框架包均已核对 SHA-256"
+  },
+  "checksums": {
+    "NexDDD.Caching.2.0.0-alpha.2.nupkg": "8642dd13726697fb500e1cd8cf8ae9a8cdfb07afee352120cf0c28d906143eb0",
+    "NexDDD.Core.2.0.0-alpha.2.nupkg": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+    "NexDDD.Observability.2.0.0-alpha.2.nupkg": "f6c539178431ef44cbff10b93769902705b6b02cd8c146c2d8b53bd9d5558b67",
+    "NexDDD.Provider.Cap.2.0.0-alpha.2.nupkg": "fa89b28a96cd7e9be20e2fb8e3b2c346ade09848ddb3494e02447e0321cd7d8d",
+    "NexDDD.Provider.Cap.PostgreSql.2.0.0-alpha.2.nupkg": "e19cc7c3e29b97f87b203e38f353d8a375c5623b9473099a3cb2921b350716b2",
+    "NexDDD.Provider.EntityFrameworkCore.2.0.0-alpha.2.nupkg": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+    "NexDDD.Provider.Redis.2.0.0-alpha.2.nupkg": "69fa8e37e9b0542b24ec2a379afa0381b92dbcbb1b496df8554166e80791ddf4",
+    "NexDDD.Provider.Snowflake.2.0.0-alpha.2.nupkg": "62ed49093bec120b16babe7699caea814f224736a833ae2bb0eeaa0c7723091d",
+    "NexDDD.Templates.2.0.0-alpha.2.nupkg": "9f272427ea576cf55b652011d6ba0a7eb8deea44946a78d2f100ce38596fe27f",
+    "NexDDD.Web.2.0.0-alpha.2.nupkg": "f5d6e0af8b5a012ad215444ca0dffda9a6d707dd846130fa11543b1b224a8cc4"
+  },
+  "onboarding": {
+    "history": {
+      "loaded": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2"
+      },
+      "guideSha256": "367dec9bb17055660a258a49b3fa9972bd9d779c6ba0501cd922703263d82a00",
+      "direct": {
+        "NexDDD.Core": "[2.0.0-alpha.2]",
+        "NexDDD.Provider.EntityFrameworkCore": "[2.0.0-alpha.2]",
+        "Microsoft.Extensions.DependencyInjection": "[10.0.16]",
+        "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4]"
+      },
+      "original": {
+        "NexDDD.Core": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+        "NexDDD.Provider.EntityFrameworkCore": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd"
+      },
+      "libraries": [
+        "Microsoft.EntityFrameworkCore.Abstractions/10.0.16",
+        "Microsoft.EntityFrameworkCore.Analyzers/10.0.16",
+        "Microsoft.EntityFrameworkCore.Relational/10.0.16",
+        "Microsoft.EntityFrameworkCore/10.0.16",
+        "Microsoft.Extensions.Caching.Abstractions/10.0.16",
+        "Microsoft.Extensions.Caching.Memory/10.0.16",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection/10.0.16",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.16",
+        "Microsoft.Extensions.Logging/10.0.16",
+        "Microsoft.Extensions.Options/10.0.16",
+        "Microsoft.Extensions.Primitives/10.0.16",
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4",
+        "Npgsql/10.0.4"
+      ],
+      "isolatedLocalFeed": true,
+      "projectReferences": 0,
+      "facts": [
+        {
+          "tenant": 11,
+          "role": "auditor",
+          "rows": 5,
+          "sum": 50
+        },
+        {
+          "tenant": 11,
+          "role": "restricted",
+          "rows": 4,
+          "sum": 40
+        },
+        {
+          "tenant": 22,
+          "role": "auditor",
+          "rows": 5,
+          "sum": 50
+        },
+        {
+          "tenant": 22,
+          "role": "restricted",
+          "rows": 4,
+          "sum": 40
+        }
+      ]
+    },
+    "target": {
+      "loaded": {
+        "NexDDD.Core": "2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2"
+      },
+      "guideSha256": "367dec9bb17055660a258a49b3fa9972bd9d779c6ba0501cd922703263d82a00",
+      "direct": {
+        "NexDDD.Core": "[2.0.0-alpha.2]",
+        "NexDDD.Provider.EntityFrameworkCore": "[2.0.0-alpha.2]",
+        "Microsoft.Extensions.DependencyInjection": "[10.0.16]",
+        "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4]"
+      },
+      "original": {
+        "NexDDD.Core": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+        "NexDDD.Provider.EntityFrameworkCore": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd"
+      },
+      "libraries": [
+        "Microsoft.EntityFrameworkCore.Abstractions/10.0.16",
+        "Microsoft.EntityFrameworkCore.Analyzers/10.0.16",
+        "Microsoft.EntityFrameworkCore.Relational/10.0.16",
+        "Microsoft.EntityFrameworkCore/10.0.16",
+        "Microsoft.Extensions.Caching.Abstractions/10.0.16",
+        "Microsoft.Extensions.Caching.Memory/10.0.16",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection/10.0.16",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.16",
+        "Microsoft.Extensions.Logging/10.0.16",
+        "Microsoft.Extensions.Options/10.0.16",
+        "Microsoft.Extensions.Primitives/10.0.16",
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4",
+        "Npgsql/10.0.4"
+      ],
+      "isolatedLocalFeed": true,
+      "projectReferences": 0,
+      "facts": [
+        {
+          "tenant": 11,
+          "role": "auditor",
+          "rows": 5,
+          "sum": 50
+        },
+        {
+          "tenant": 11,
+          "role": "restricted",
+          "rows": 4,
+          "sum": 40
+        },
+        {
+          "tenant": 22,
+          "role": "auditor",
+          "rows": 5,
+          "sum": 50
+        },
+        {
+          "tenant": 22,
+          "role": "restricted",
+          "rows": 4,
+          "sum": 40
+        }
+      ]
+    }
+  },
+  "water": {
+    "facts": [
+      {
+        "tenant": 11,
+        "number": "choice",
+        "Account": 703,
+        "Amount": 50,
+        "receipt": 250,
+        "current": 250,
+        "MessageId": "01a2846b-1459-7229-84c1-14061ec75a65",
+        "instruction": "01a2846b-156b-7497-ae6d-7ef43e7abfe8",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-156b-7497-ae6d-7ef43e7abfe8",
+        "reportMessage": "01a2846b-1459-7229-84c1-14061ec75a65",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-0",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 206,
+        "current": 208,
+        "MessageId": "01a2846b-1564-7bc7-b9c9-35acc1c8646f",
+        "instruction": "01a2846b-15da-7ad3-aa9e-7fcf1231b882",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15da-7ad3-aa9e-7fcf1231b882",
+        "reportMessage": "01a2846b-1564-7bc7-b9c9-35acc1c8646f",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-1",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 205,
+        "current": 208,
+        "MessageId": "01a2846b-1553-7a39-8e8f-907f1c80d0af",
+        "instruction": "01a2846b-15ce-7a35-9989-1e720bc376db",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15ce-7a35-9989-1e720bc376db",
+        "reportMessage": "01a2846b-1553-7a39-8e8f-907f1c80d0af",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-2",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 204,
+        "current": 208,
+        "MessageId": "01a2846b-1539-70a9-9f9a-7363ee790437",
+        "instruction": "01a2846b-15bd-7b4c-808a-c2266a4210d9",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15bd-7b4c-808a-c2266a4210d9",
+        "reportMessage": "01a2846b-1539-70a9-9f9a-7363ee790437",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-3",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 207,
+        "current": 208,
+        "MessageId": "01a2846b-1578-738d-8035-4148122e3f08",
+        "instruction": "01a2846b-15e5-75d8-aedf-4e000281502c",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15e5-75d8-aedf-4e000281502c",
+        "reportMessage": "01a2846b-1578-738d-8035-4148122e3f08",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-4",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 203,
+        "current": 208,
+        "MessageId": "01a2846b-1516-77cd-b35c-ba9e8b2092e6",
+        "instruction": "01a2846b-15a9-7ffa-b3ee-9589216516ca",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15a9-7ffa-b3ee-9589216516ca",
+        "reportMessage": "01a2846b-1516-77cd-b35c-ba9e8b2092e6",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-5",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 201,
+        "current": 208,
+        "MessageId": "01a2846b-14a9-748a-a712-64a9c572147b",
+        "instruction": "01a2846b-1580-7574-8147-62b78f1cdbd2",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-1580-7574-8147-62b78f1cdbd2",
+        "reportMessage": "01a2846b-14a9-748a-a712-64a9c572147b",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-6",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 202,
+        "current": 208,
+        "MessageId": "01a2846b-14d8-7aed-a76b-86f20929fe02",
+        "instruction": "01a2846b-1592-7ce0-b51b-f17607f325f0",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-1592-7ce0-b51b-f17607f325f0",
+        "reportMessage": "01a2846b-14d8-7aed-a76b-86f20929fe02",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "hot-7",
+        "Account": 704,
+        "Amount": 1,
+        "receipt": 208,
+        "current": 208,
+        "MessageId": "01a2846b-158c-72ef-ab91-2c20e2d39601",
+        "instruction": "01a2846b-15f3-72cb-95bc-a149c39a9385",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15f3-72cb-95bc-a149c39a9385",
+        "reportMessage": "01a2846b-158c-72ef-ab91-2c20e2d39601",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "later",
+        "Account": 701,
+        "Amount": 7,
+        "receipt": 307,
+        "current": 307,
+        "MessageId": "01a2846b-159d-7cf7-9cc0-62fd46a94a3d",
+        "instruction": "01a2846b-15fe-72f7-b18f-4929ccdd7b80",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-15fe-72f7-b18f-4929ccdd7b80",
+        "reportMessage": "01a2846b-159d-7cf7-9cc0-62fd46a94a3d",
+        "review": "3cea8a41-b635-4c45-88c9-0e47de109b4d",
+        "result": "Manual"
+      },
+      {
+        "tenant": 11,
+        "number": "merchant-B",
+        "Account": 702,
+        "Amount": 12,
+        "receipt": 212,
+        "current": 212,
+        "MessageId": "01a2846b-15ae-79b0-842a-66e135a7a7bf",
+        "instruction": "01a2846b-160c-7030-bf18-64f7d0826eb7",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-160c-7030-bf18-64f7d0826eb7",
+        "reportMessage": "01a2846b-15ae-79b0-842a-66e135a7a7bf",
+        "review": null,
+        "result": null
+      },
+      {
+        "tenant": 11,
+        "number": "meter-100",
+        "Account": 701,
+        "Amount": 100,
+        "receipt": 300,
+        "current": 307,
+        "MessageId": "01a2846b-136d-78cc-b99e-f51a9b5b1f4e",
+        "instruction": "01a2846b-14fc-7b9d-ae89-55be6648224a",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-14fc-7b9d-ae89-55be6648224a",
+        "reportMessage": "01a2846b-136d-78cc-b99e-f51a9b5b1f4e",
+        "review": "8dafbdcd-df89-40a2-a3c6-01ad07c55e5e",
+        "result": "Matched"
+      },
+      {
+        "tenant": 22,
+        "number": "meter-100",
+        "Account": 801,
+        "Amount": 30,
+        "receipt": 230,
+        "current": 230,
+        "MessageId": "01a2846b-1439-7d9f-a6a8-403b9a87610c",
+        "instruction": "01a2846b-1552-77a9-aace-a012ef7e67f3",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846b-1552-77a9-aace-a012ef7e67f3",
+        "reportMessage": "01a2846b-1439-7d9f-a6a8-403b9a87610c",
+        "review": null,
+        "result": null
+      }
+    ],
+    "views": [
+      {
+        "role": "auditor",
+        "Total": 12,
+        "totalAmount": 177,
+        "pageSql": 2,
+        "sliceSql": 1,
+        "exportSql": 1,
+        "sumSql": 1
+      },
+      {
+        "role": "restricted",
+        "Total": 11,
+        "totalAmount": 165,
+        "pageSql": 2,
+        "sliceSql": 1,
+        "exportSql": 1,
+        "sumSql": 1
+      }
+    ],
+    "conflicts": 4,
+    "Processing": 10,
+    "Unique": 0,
+    "Unknown": 0,
+    "revoked": true,
+    "crossTenantDenied": true,
+    "sameResponses": 8,
+    "recovered": {
+      "id": "8dafbdcd-df89-40a2-a3c6-01ad07c55e5e",
+      "status": "Matched",
+      "completed": true,
+      "exits": [
+        73,
+        75,
+        76,
+        0
+      ]
+    },
+    "manual": {
+      "id": "3cea8a41-b635-4c45-88c9-0e47de109b4d",
+      "status": "Manual",
+      "completed": false,
+      "injected": true
+    }
+  },
+  "waterDependencies": {
+    "version": "2.0.0-alpha.2",
+    "isolated": true,
+    "projectReferences": 0,
+    "direct": [
+      "DotNetCore.CAP.RabbitMQ",
+      "NexDDD.Core",
+      "NexDDD.Provider.Cap.PostgreSql",
+      "NexDDD.Provider.EntityFrameworkCore",
+      "NexDDD.Provider.Redis",
+      "Npgsql.EntityFrameworkCore.PostgreSQL"
+    ],
+    "graph": {
+      "DotNetCore.CAP/10.1.0": [],
+      "DotNetCore.CAP.PostgreSql/10.1.0": [
+        "DotNetCore.CAP",
+        "Microsoft.EntityFrameworkCore.Relational",
+        "Npgsql"
+      ],
+      "DotNetCore.CAP.RabbitMQ/10.1.0": [
+        "DotNetCore.CAP",
+        "RabbitMQ.Client"
+      ],
+      "Microsoft.EntityFrameworkCore/10.0.16": [
+        "Microsoft.EntityFrameworkCore.Abstractions",
+        "Microsoft.EntityFrameworkCore.Analyzers"
+      ],
+      "Microsoft.EntityFrameworkCore.Abstractions/10.0.16": [],
+      "Microsoft.EntityFrameworkCore.Analyzers/10.0.16": [],
+      "Microsoft.EntityFrameworkCore.Relational/10.0.16": [
+        "Microsoft.EntityFrameworkCore"
+      ],
+      "NexDDD.Core/2.0.0-alpha.2": [],
+      "NexDDD.Provider.Cap/2.0.0-alpha.2": [
+        "DotNetCore.CAP",
+        "NexDDD.Core"
+      ],
+      "NexDDD.Provider.Cap.PostgreSql/2.0.0-alpha.2": [
+        "DotNetCore.CAP.PostgreSql",
+        "NexDDD.Provider.Cap",
+        "NexDDD.Provider.EntityFrameworkCore"
+      ],
+      "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2": [
+        "Microsoft.EntityFrameworkCore.Relational",
+        "NexDDD.Core"
+      ],
+      "NexDDD.Provider.Redis/2.0.0-alpha.2": [
+        "NexDDD.Core",
+        "StackExchange.Redis"
+      ],
+      "Npgsql/10.0.4": [],
+      "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4": [
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.EntityFrameworkCore.Relational",
+        "Npgsql"
+      ],
+      "Pipelines.Sockets.Unofficial/2.2.8": [],
+      "RabbitMQ.Client/7.3.0": [],
+      "StackExchange.Redis/2.10.1": [
+        "Pipelines.Sockets.Unofficial",
+        "System.IO.Hashing"
+      ],
+      "System.IO.Hashing/9.0.10": []
+    },
+    "sha256": {
+      "NexDDD.Core": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+      "NexDDD.Provider.EntityFrameworkCore": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd",
+      "NexDDD.Provider.Cap": "fa89b28a96cd7e9be20e2fb8e3b2c346ade09848ddb3494e02447e0321cd7d8d",
+      "NexDDD.Provider.Cap.PostgreSql": "e19cc7c3e29b97f87b203e38f353d8a375c5623b9473099a3cb2921b350716b2",
+      "NexDDD.Provider.Redis": "69fa8e37e9b0542b24ec2a379afa0381b92dbcbb1b496df8554166e80791ddf4"
+    }
+  },
+  "limits": {
+    "limits": {
+      "perKey": 1,
+      "fullRejected": 1,
+      "canceled": 1,
+      "timedOut": 1,
+      "exceptionReleased": true,
+      "idle": 0
+    },
+    "processes": {
+      "lostExit": 81,
+      "replay": 300,
+      "unknownCalls": 1,
+      "writers": 2,
+      "balance": 326,
+      "facts": [
+        {
+          "tenant": 11,
+          "number": "left-0",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 311,
+          "current": 326,
+          "MessageId": "01a2846b-8be7-7db5-bb49-d5ce9dadabc4",
+          "instruction": "01a2846b-8f8f-79d2-80fb-33ae5ef03261",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-8f8f-79d2-80fb-33ae5ef03261",
+          "reportMessage": "01a2846b-8be7-7db5-bb49-d5ce9dadabc4",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-1",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 313,
+          "current": 326,
+          "MessageId": "01a2846b-8d2c-79fc-a2ab-e3149e75aedd",
+          "instruction": "01a2846b-8fb4-75cc-9a26-bb806ffd661c",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-8fb4-75cc-9a26-bb806ffd661c",
+          "reportMessage": "01a2846b-8d2c-79fc-a2ab-e3149e75aedd",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-2",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 314,
+          "current": 326,
+          "MessageId": "01a2846b-8d6a-731c-9dc2-17ffbd800634",
+          "instruction": "01a2846b-8fdd-7769-bd26-5513c50b2499",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-8fdd-7769-bd26-5513c50b2499",
+          "reportMessage": "01a2846b-8d6a-731c-9dc2-17ffbd800634",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-3",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 315,
+          "current": 326,
+          "MessageId": "01a2846b-8d8e-7cd5-b9ab-966c76c2e302",
+          "instruction": "01a2846b-8fed-763b-916c-685618da4acc",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-8fed-763b-916c-685618da4acc",
+          "reportMessage": "01a2846b-8d8e-7cd5-b9ab-966c76c2e302",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-4",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 316,
+          "current": 326,
+          "MessageId": "01a2846b-8dab-7496-b9f8-5e222d0da5c5",
+          "instruction": "01a2846b-900b-750e-ab4b-b8639c32a674",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-900b-750e-ab4b-b8639c32a674",
+          "reportMessage": "01a2846b-8dab-7496-b9f8-5e222d0da5c5",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-5",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 317,
+          "current": 326,
+          "MessageId": "01a2846b-8dc1-7a52-b625-334a7423f61a",
+          "instruction": "01a2846b-901a-71ea-b9ba-17c1b5921295",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-901a-71ea-b9ba-17c1b5921295",
+          "reportMessage": "01a2846b-8dc1-7a52-b625-334a7423f61a",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-6",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 318,
+          "current": 326,
+          "MessageId": "01a2846b-8dd5-7330-b882-e4fe09455273",
+          "instruction": "01a2846b-902a-7d87-bf83-8fe71d22a0eb",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-902a-7d87-bf83-8fe71d22a0eb",
+          "reportMessage": "01a2846b-8dd5-7330-b882-e4fe09455273",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "left-7",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 323,
+          "current": 326,
+          "MessageId": "01a2846b-8e3e-7155-8bda-9ed27eb59a1e",
+          "instruction": "01a2846b-9076-74a8-9e25-fdacf93b54ae",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-9076-74a8-9e25-fdacf93b54ae",
+          "reportMessage": "01a2846b-8e3e-7155-8bda-9ed27eb59a1e",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "lost",
+          "Account": 701,
+          "Amount": 100,
+          "receipt": 300,
+          "current": 326,
+          "MessageId": "01a2846b-7ab6-715e-b04a-b724b0dc59ea",
+          "instruction": "01a2846b-97a9-70d1-976c-3f32546823dc",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-97a9-70d1-976c-3f32546823dc",
+          "reportMessage": "01a2846b-7ab6-715e-b04a-b724b0dc59ea",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-0",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 312,
+          "current": 326,
+          "MessageId": "01a2846b-8cde-7137-894d-b4d5e1e9c516",
+          "instruction": "01a2846b-8fcd-797f-ad8a-59b6b4faf36d",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-8fcd-797f-ad8a-59b6b4faf36d",
+          "reportMessage": "01a2846b-8cde-7137-894d-b4d5e1e9c516",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-1",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 319,
+          "current": 326,
+          "MessageId": "01a2846b-8df2-7d28-8c45-f2542dddf198",
+          "instruction": "01a2846b-903c-78d1-a81e-a99e510e5282",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-903c-78d1-a81e-a99e510e5282",
+          "reportMessage": "01a2846b-8df2-7d28-8c45-f2542dddf198",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-2",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 320,
+          "current": 326,
+          "MessageId": "01a2846b-8e06-7d52-8cd0-53ae87715a48",
+          "instruction": "01a2846b-904a-768c-9231-28282c66a3ba",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-904a-768c-9231-28282c66a3ba",
+          "reportMessage": "01a2846b-8e06-7d52-8cd0-53ae87715a48",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-3",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 321,
+          "current": 326,
+          "MessageId": "01a2846b-8e19-722b-b095-4c038f39df23",
+          "instruction": "01a2846b-9058-7f0b-8bb5-55dc4873a1bf",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-9058-7f0b-8bb5-55dc4873a1bf",
+          "reportMessage": "01a2846b-8e19-722b-b095-4c038f39df23",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-4",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 322,
+          "current": 326,
+          "MessageId": "01a2846b-8e27-748e-adbc-e95b1f547f81",
+          "instruction": "01a2846b-9069-7ead-90d0-c948a7d109bf",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-9069-7ead-90d0-c948a7d109bf",
+          "reportMessage": "01a2846b-8e27-748e-adbc-e95b1f547f81",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-5",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 324,
+          "current": 326,
+          "MessageId": "01a2846b-8e53-76cc-b8f4-5168453a8a76",
+          "instruction": "01a2846b-9099-76c3-a59b-c01c184b8dcb",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-9099-76c3-a59b-c01c184b8dcb",
+          "reportMessage": "01a2846b-8e53-76cc-b8f4-5168453a8a76",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-6",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 325,
+          "current": 326,
+          "MessageId": "01a2846b-8e73-727c-b37a-6117e19421a1",
+          "instruction": "01a2846b-90ab-76a5-87c5-6c32e554d2f8",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-90ab-76a5-87c5-6c32e554d2f8",
+          "reportMessage": "01a2846b-8e73-727c-b37a-6117e19421a1",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "right-7",
+          "Account": 701,
+          "Amount": 1,
+          "receipt": 326,
+          "current": 326,
+          "MessageId": "01a2846b-8e8c-790b-b556-58a8aed83f13",
+          "instruction": "01a2846b-90bd-75e4-9bd8-649ad2c1127d",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-90bd-75e4-9bd8-649ad2c1127d",
+          "reportMessage": "01a2846b-8e8c-790b-b556-58a8aed83f13",
+          "review": null,
+          "result": null
+        },
+        {
+          "tenant": 11,
+          "number": "unknown",
+          "Account": 701,
+          "Amount": 10,
+          "receipt": 310,
+          "current": 326,
+          "MessageId": "01a2846b-8522-7837-8277-07f17d93615f",
+          "instruction": "01a2846b-a305-7799-ba6f-5c33009e9190",
+          "report": 1,
+          "ack": 1,
+          "ackInstruction": "01a2846b-a305-7799-ba6f-5c33009e9190",
+          "reportMessage": "01a2846b-8522-7837-8277-07f17d93615f",
+          "review": null,
+          "result": null
+        }
+      ]
+    }
+  },
+  "registry": {
+    "Native": {
+      "direct": {
+        "Microsoft.EntityFrameworkCore": "[10.0.16]",
+        "Microsoft.EntityFrameworkCore.Relational": "[10.0.16]",
+        "Microsoft.Extensions.DependencyInjection": "[10.0.16]",
+        "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4]"
+      },
+      "libraries": [
+        "Microsoft.EntityFrameworkCore.Abstractions/10.0.16",
+        "Microsoft.EntityFrameworkCore.Analyzers/10.0.16",
+        "Microsoft.EntityFrameworkCore.Relational/10.0.16",
+        "Microsoft.EntityFrameworkCore/10.0.16",
+        "Microsoft.Extensions.Caching.Abstractions/10.0.16",
+        "Microsoft.Extensions.Caching.Memory/10.0.16",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection/10.0.16",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.16",
+        "Microsoft.Extensions.Logging/10.0.16",
+        "Microsoft.Extensions.Options/10.0.16",
+        "Microsoft.Extensions.Primitives/10.0.16",
+        "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4",
+        "Npgsql/10.0.4"
+      ],
+      "sha256": {},
+      "files": {
+        "Contracts.cs": {
+          "lines": 11,
+          "types": 7
+        },
+        "Domain.cs": {
+          "lines": 19,
+          "types": 1
+        },
+        "Lookup.cs": {
+          "lines": 55,
+          "types": 1
+        },
+        "Program.cs": {
+          "lines": 169,
+          "types": 0
+        },
+        "Registry.cs": {
+          "lines": 27,
+          "types": 1
+        },
+        "Setup.cs": {
+          "lines": 56,
+          "types": 3
+        },
+        "TraceSql.cs": {
+          "lines": 33,
+          "types": 1
+        }
+      },
+      "costs": {
+        "domain": {
+          "lines": 19,
+          "types": 1
+        },
+        "contracts": {
+          "lines": 11,
+          "types": 7
+        },
+        "storage": {
+          "lines": 56,
+          "types": 3
+        },
+        "write": {
+          "lines": 27,
+          "types": 1
+        },
+        "query": {
+          "lines": 55,
+          "types": 1
+        },
+        "tests": {
+          "lines": 202,
+          "types": 1
+        },
+        "application": {
+          "lines": 168,
+          "types": 13
+        },
+        "project": {
+          "lines": 15,
+          "types": 0
+        }
+      },
+      "milliseconds": {
+        "restore": 1987.18,
+        "build": 1401.55,
+        "isolatedRun": 6341.37,
+        "environmentAndLaunch": 4831.17
+      },
+      "cases": [
+        "fresh",
+        "create-detail",
+        "duplicate-number",
+        "blank-name",
+        "forbidden-merchant",
+        "wrong-tenant",
+        "tenant-reuse",
+        "merchant-detail",
+        "forbidden-change",
+        "foreign-change",
+        "revoked",
+        "deactivate",
+        "conditional-update",
+        "inactive-detail",
+        "inactive-rule",
+        "one-writer",
+        "winner",
+        "stale",
+        "page-sql",
+        "page",
+        "slice-sql",
+        "slice",
+        "export-sql",
+        "export",
+        "summary-sql",
+        "group",
+        "merchant-export",
+        "merchant-group",
+        "tenant-filter",
+        "number",
+        "combined",
+        "namedPage-sql",
+        "named-page",
+        "namedSlice-sql",
+        "named-slice",
+        "namedExport-sql",
+        "named-export",
+        "namedSummary-sql",
+        "named-counts",
+        "named-merchant",
+        "merchant-intersection",
+        "stable-state",
+        "empty-sql",
+        "empty-page",
+        "inclusive-from-exclusive-until",
+        "empty-period",
+        "bad-sort",
+        "size-limit",
+        "cancel-page",
+        "cancel-slice",
+        "cancel-summary",
+        "cancel-stream",
+        "revoked-after-read",
+        "revoked-rollback",
+        "page-where",
+        "page-where",
+        "page-projection",
+        "page-server-page",
+        "slice-where",
+        "slice-projection",
+        "slice-server-page",
+        "export-where",
+        "export-projection",
+        "summary-where",
+        "summary-server-aggregate",
+        "namedPage-where",
+        "namedPage-like",
+        "namedPage-where",
+        "namedPage-like",
+        "namedPage-projection",
+        "namedPage-server-page",
+        "namedSlice-where",
+        "namedSlice-like",
+        "namedSlice-projection",
+        "namedSlice-server-page",
+        "namedExport-where",
+        "namedExport-like",
+        "namedExport-projection",
+        "namedSummary-where",
+        "namedSummary-like",
+        "namedSummary-server-aggregate",
+        "empty-where",
+        "empty-where",
+        "empty-projection",
+        "empty-server-page"
+      ],
+      "sql": {
+        "page": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ],
+        "slice": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ],
+        "export": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until\nORDER BY m.\"Installed\", m.\"Number\""
+        ],
+        "summary": [
+          "SELECT m.\"Active\" AS \"Key\", count(*)::int AS \"Count\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until\nGROUP BY m.\"Active\""
+        ],
+        "namedPage": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until AND m.\"Name\" LIKE @f_NamePrefix_startswith",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Active\", m.\"Number\"\nLIMIT @p4 OFFSET @p"
+        ],
+        "namedSlice": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p4 OFFSET @p"
+        ],
+        "namedExport": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Installed\", m.\"Number\""
+        ],
+        "namedSummary": [
+          "SELECT m.\"Active\" AS \"Key\", count(*)::int AS \"Count\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until AND m.\"Name\" LIKE @f_NamePrefix_startswith\nGROUP BY m.\"Active\""
+        ],
+        "empty": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Installed\" >= @from AND m.\"Installed\" < @until\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ]
+      },
+      "writeSql": [
+        "SELECT m.\"Id\", m.\"Active\", m.\"Installed\", m.\"Merchant\", m.\"Name\", m.\"Number\", m.\"TenantId\", m.\"Version\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__Tenant AND @ef_filter__p3 AND m.\"Id\" = @id\nLIMIT 2",
+        "UPDATE \"Meter\" SET \"Active\" = @p0, \"Version\" = @p1\nWHERE \"Id\" = @p2 AND \"Merchant\" = @p3 AND \"TenantId\" = @p4 AND \"Version\" = @p5;\n"
+      ],
+      "schemaMs": 745.3327,
+      "firstMs": 1251.4593,
+      "elapsedMs": 1510.1978
+    },
+    "Nex": {
+      "direct": {
+        "NexDDD.Core": "[2.0.0-alpha.2]",
+        "NexDDD.Provider.EntityFrameworkCore": "[2.0.0-alpha.2]",
+        "Microsoft.Extensions.DependencyInjection": "[10.0.16]",
+        "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4]"
+      },
+      "libraries": [
+        "Microsoft.EntityFrameworkCore.Abstractions/10.0.16",
+        "Microsoft.EntityFrameworkCore.Analyzers/10.0.16",
+        "Microsoft.EntityFrameworkCore.Relational/10.0.16",
+        "Microsoft.EntityFrameworkCore/10.0.16",
+        "Microsoft.Extensions.Caching.Abstractions/10.0.16",
+        "Microsoft.Extensions.Caching.Memory/10.0.16",
+        "Microsoft.Extensions.Configuration.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16",
+        "Microsoft.Extensions.DependencyInjection/10.0.16",
+        "Microsoft.Extensions.Logging.Abstractions/10.0.16",
+        "Microsoft.Extensions.Logging/10.0.16",
+        "Microsoft.Extensions.Options/10.0.16",
+        "Microsoft.Extensions.Primitives/10.0.16",
+        "NexDDD.Core/2.0.0-alpha.2",
+        "NexDDD.Provider.EntityFrameworkCore/2.0.0-alpha.2",
+        "Npgsql.EntityFrameworkCore.PostgreSQL/10.0.4",
+        "Npgsql/10.0.4"
+      ],
+      "sha256": {
+        "NexDDD.Core": "0eb6eb29879e6737fd0b7cf980cd1a32bdbcf6fd55ed761e76e194c2af8b807a",
+        "NexDDD.Provider.EntityFrameworkCore": "28c35faf2e306abc50d6cbffbc919c092b4963876f383ec66c08670b2ccbf4bd"
+      },
+      "files": {
+        "Contracts.cs": {
+          "lines": 11,
+          "types": 7
+        },
+        "Domain.cs": {
+          "lines": 20,
+          "types": 1
+        },
+        "Lookup.cs": {
+          "lines": 33,
+          "types": 1
+        },
+        "Program.cs": {
+          "lines": 169,
+          "types": 0
+        },
+        "Registry.cs": {
+          "lines": 28,
+          "types": 1
+        },
+        "Setup.cs": {
+          "lines": 47,
+          "types": 3
+        },
+        "TraceSql.cs": {
+          "lines": 33,
+          "types": 1
+        }
+      },
+      "costs": {
+        "domain": {
+          "lines": 20,
+          "types": 1
+        },
+        "contracts": {
+          "lines": 11,
+          "types": 7
+        },
+        "storage": {
+          "lines": 47,
+          "types": 3
+        },
+        "write": {
+          "lines": 28,
+          "types": 1
+        },
+        "query": {
+          "lines": 33,
+          "types": 1
+        },
+        "tests": {
+          "lines": 202,
+          "types": 1
+        },
+        "application": {
+          "lines": 139,
+          "types": 13
+        },
+        "project": {
+          "lines": 15,
+          "types": 0
+        }
+      },
+      "milliseconds": {
+        "restore": 1322.26,
+        "build": 1290.41,
+        "isolatedRun": 6683.79,
+        "environmentAndLaunch": 4803.8
+      },
+      "cases": [
+        "fresh",
+        "create-detail",
+        "duplicate-number",
+        "blank-name",
+        "forbidden-merchant",
+        "wrong-tenant",
+        "tenant-reuse",
+        "merchant-detail",
+        "forbidden-change",
+        "foreign-change",
+        "revoked",
+        "deactivate",
+        "conditional-update",
+        "inactive-detail",
+        "inactive-rule",
+        "one-writer",
+        "winner",
+        "stale",
+        "page-sql",
+        "page",
+        "slice-sql",
+        "slice",
+        "export-sql",
+        "export",
+        "summary-sql",
+        "group",
+        "merchant-export",
+        "merchant-group",
+        "tenant-filter",
+        "number",
+        "combined",
+        "namedPage-sql",
+        "named-page",
+        "namedSlice-sql",
+        "named-slice",
+        "namedExport-sql",
+        "named-export",
+        "namedSummary-sql",
+        "named-counts",
+        "named-merchant",
+        "merchant-intersection",
+        "stable-state",
+        "empty-sql",
+        "empty-page",
+        "inclusive-from-exclusive-until",
+        "empty-period",
+        "bad-sort",
+        "size-limit",
+        "cancel-page",
+        "cancel-slice",
+        "cancel-summary",
+        "cancel-stream",
+        "revoked-after-read",
+        "revoked-rollback",
+        "page-where",
+        "page-where",
+        "page-projection",
+        "page-server-page",
+        "slice-where",
+        "slice-projection",
+        "slice-server-page",
+        "export-where",
+        "export-projection",
+        "summary-where",
+        "summary-server-aggregate",
+        "namedPage-where",
+        "namedPage-like",
+        "namedPage-where",
+        "namedPage-like",
+        "namedPage-projection",
+        "namedPage-server-page",
+        "namedSlice-where",
+        "namedSlice-like",
+        "namedSlice-projection",
+        "namedSlice-server-page",
+        "namedExport-where",
+        "namedExport-like",
+        "namedExport-projection",
+        "namedSummary-where",
+        "namedSummary-like",
+        "namedSummary-server-aggregate",
+        "empty-where",
+        "empty-where",
+        "empty-projection",
+        "empty-server-page"
+      ],
+      "sql": {
+        "page": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ],
+        "slice": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ],
+        "export": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end\nORDER BY m.\"Installed\", m.\"Number\""
+        ],
+        "summary": [
+          "SELECT m.\"Active\" AS \"Key\", count(*)::int AS \"Count\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end\nGROUP BY m.\"Active\""
+        ],
+        "namedPage": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end AND m.\"Name\" LIKE @f_NamePrefix_startswith",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Active\", m.\"Number\"\nLIMIT @p4 OFFSET @p"
+        ],
+        "namedSlice": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p4 OFFSET @p"
+        ],
+        "namedExport": [
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end AND m.\"Name\" LIKE @f_NamePrefix_startswith\nORDER BY m.\"Installed\", m.\"Number\""
+        ],
+        "namedSummary": [
+          "SELECT m.\"Active\" AS \"Key\", count(*)::int AS \"Count\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end AND m.\"Name\" LIKE @f_NamePrefix_startswith\nGROUP BY m.\"Active\""
+        ],
+        "empty": [
+          "SELECT count(*)\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end",
+          "SELECT m.\"Number\", m.\"Name\", m.\"Merchant\", m.\"Active\", m.\"Installed\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Installed\" >= @start AND m.\"Installed\" < @end\nORDER BY m.\"Installed\", m.\"Number\"\nLIMIT @p3 OFFSET @p"
+        ]
+      },
+      "writeSql": [
+        "SELECT m.\"Id\", m.\"Active\", m.\"Installed\", m.\"Merchant\", m.\"Name\", m.\"Number\", m.\"TenantId\", m.\"Version\"\nFROM \"Meter\" AS m\nWHERE m.\"TenantId\" = @ef_filter__ActiveTenant AND m.\"Id\" = @id\nLIMIT 2",
+        "UPDATE \"Meter\" SET \"Active\" = @p0, \"Version\" = @p1\nWHERE \"Id\" = @p2 AND \"Merchant\" = @p3 AND \"TenantId\" = @p4 AND \"Version\" = @p5;\n"
+      ],
+      "schemaMs": 1012.6688,
+      "firstMs": 1548.2778,
+      "elapsedMs": 1879.9867
+    }
+  },
+  "unique": {
+    "constraint": "payment_unique",
+    "state": "23505",
+    "Unique": 1,
+    "reads": 1,
+    "outcome": "RolledBack",
+    "unrelatedRejected": true,
+    "withoutRollbackRejected": true,
+    "facts": [
+      {
+        "tenant": 11,
+        "number": "legacy",
+        "Account": 701,
+        "Amount": 100,
+        "receipt": 300,
+        "current": 300,
+        "MessageId": "01a2846c-31fd-7387-a79e-7c5d5207cf13",
+        "instruction": "01a2846c-332a-791f-8cf9-7fc3e95a949d",
+        "report": 1,
+        "ack": 1,
+        "ackInstruction": "01a2846c-332a-791f-8cf9-7fc3e95a949d",
+        "reportMessage": "01a2846c-31fd-7387-a79e-7c5d5207cf13",
+        "review": null,
+        "result": null
+      }
+    ]
+  },
+  "pilot": {
+    "payments": [
+      {
+        "tenant": 1,
+        "balance": 240.0,
+        "receipt": 300.0,
+        "ledger": 2
+      },
+      {
+        "tenant": 2,
+        "balance": 300.0,
+        "receipt": 300.0,
+        "ledger": 1
+      }
+    ],
+    "notices": [
+      "01a2846c-6ee0-7946-b53c-b59cee2cdb19",
+      "01a2846c-80ff-7eac-a4dd-c55e60dd650d",
+      "01a2846c-85be-7d53-a187-f6548984ae25"
+    ],
+    "device": {
+      "instructions": 2,
+      "receipts": 2,
+      "reports": 3
+    },
+    "recovery": {
+      "noEffectMs": 407.665,
+      "appliedMs": 46.1851,
+      "commitMs": 208.9676
+    },
+    "audit": [
+      {
+        "MessageId": "01a2846c-6ee0-7946-b53c-b59cee2cdb19",
+        "TenantId": 1,
+        "Key": "5657B9F3A0831181FA256E8DDF3DB4C242F95E2BECF065D882E5B34CD46CA484",
+        "Owner": "d3fc9d9ea49449e585f484fe1681cd9c",
+        "Fingerprint": "A9371629AA81478478352086892EA6EFFBEF2A085798B7FA36525FF7BCE2A998",
+        "Until": "2026-12-17T14:34:48.820227+00:00",
+        "reviewer": "pilot-review",
+        "decision": "NoEffect",
+        "instructions": 0,
+        "receipts": 0,
+        "staleRejected": true
+      },
+      {
+        "MessageId": "c7fbb731-50f2-4c0e-abbb-22b8f5bd9ccd",
+        "TenantId": 1,
+        "Key": "D430234D1D2A9CDD81FC696C19F2C9A047ABD18504CBAF7755E5CDCF6BA375D6",
+        "Owner": "d1a54b40640146968f2d38650535a18d",
+        "Fingerprint": "A9371629AA81478478352086892EA6EFFBEF2A085798B7FA36525FF7BCE2A998",
+        "Until": "2026-12-17T14:34:51.497339+00:00",
+        "reviewer": "pilot-review",
+        "decision": "Applied",
+        "instructions": 1,
+        "receipts": 1,
+        "staleRejected": true
+      }
+    ],
+    "performance": {
+      "concurrency": 1,
+      "rounds": 3,
+      "warmup": 10,
+      "count": 120,
+      "p50Ms": 32.3287,
+      "p95Ms": 62.338,
+      "p99Ms": 97.3412,
+      "sqlCalls": 8063,
+      "allocatedBytes": 130954376,
+      "errors": 0,
+      "samplesMs": [
+        35.0683,
+        40.6801,
+        38.7969,
+        97.3412,
+        33.3356,
+        42.9983,
+        53.5612,
+        30.6378,
+        28.1507,
+        38.0609,
+        28.2176,
+        43.4127,
+        30.4307,
+        35.0574,
+        35.3844,
+        33.1515,
+        33.6052,
+        36.8748,
+        29.6875,
+        38.8564,
+        62.338,
+        60.7255,
+        61.9332,
+        88.9425,
+        50.6543,
+        35.1777,
+        36.7865,
+        36.063,
+        43.8408,
+        37.6671,
+        33.231,
+        32.2191,
+        28.4795,
+        33.5909,
+        32.0203,
+        39.4783,
+        27.465,
+        28.6267,
+        31.382,
+        28.3842,
+        41.3041,
+        29.367,
+        66.9066,
+        35.3199,
+        28.9217,
+        28.3594,
+        26.7132,
+        28.6772,
+        42.5254,
+        74.5916,
+        44.3298,
+        29.9174,
+        28.0435,
+        57.3633,
+        36.0435,
+        36.4888,
+        33.1553,
+        29.1967,
+        28.0582,
+        32.7793,
+        35.2104,
+        47.5401,
+        29.539,
+        30.1605,
+        27.6102,
+        30.1833,
+        28.8203,
+        30.8438,
+        27.6293,
+        39.6113,
+        35.1468,
+        30.6241,
+        29.0699,
+        28.5056,
+        50.0085,
+        137.3154,
+        90.9415,
+        32.3287,
+        26.5932,
+        27.8685,
+        48.0453,
+        35.9231,
+        35.3575,
+        26.6556,
+        29.6645,
+        29.0565,
+        34.7436,
+        34.5102,
+        30.4897,
+        35.0014,
+        28.53,
+        27.646,
+        30.8377,
+        28.609,
+        26.2304,
+        30.2739,
+        29.0836,
+        27.1943,
+        30.6303,
+        24.5134,
+        25.1506,
+        25.6984,
+        25.9398,
+        29.3009,
+        38.683,
+        38.7617,
+        32.9377,
+        35.7816,
+        28.8682,
+        34.5426,
+        34.179,
+        33.2604,
+        31.2864,
+        30.2772,
+        28.6397,
+        29.7265,
+        27.1925,
+        27.0221,
+        28.4083,
+        33.8181
+      ],
+      "noticeMs": [
+        2.9016,
+        1.04,
+        1.4024,
+        1.1255,
+        1.3752,
+        1.5471,
+        2.1979,
+        1.2228,
+        0.8524,
+        1.237,
+        1.4286,
+        0.7817,
+        0.9606,
+        1.2914,
+        1.1754,
+        1.502,
+        1.9988,
+        0.8001,
+        0.7278,
+        0.7188,
+        1.0918,
+        1.2663,
+        2.5405,
+        1.5315,
+        0.6233,
+        1.8547,
+        1.1725,
+        2.234,
+        1.553,
+        1.3357,
+        1.5348,
+        1.4936,
+        1.124,
+        1.8606,
+        1.302,
+        1.0187,
+        1.7413,
+        1.0346,
+        1.1027,
+        1.1075,
+        1.5726,
+        1.3232,
+        30.9492,
+        1.0026,
+        0.9638,
+        0.6721,
+        1.5103,
+        0.8625,
+        1.5321,
+        0.6929,
+        1.0352,
+        0.775,
+        0.935,
+        5.5694,
+        1.1661,
+        1.3908,
+        1.4064,
+        1.4747,
+        1.6478,
+        0.7862,
+        1.1737,
+        1.6503,
+        1.2984,
+        1.0261,
+        0.9185,
+        1.9892,
+        0.9903,
+        0.9149,
+        0.8216,
+        0.812,
+        2.0734,
+        1.1815,
+        0.8481,
+        0.9322,
+        1.2413,
+        3.3953,
+        3.5695,
+        1.6375,
+        1.3288,
+        0.6864,
+        17.585,
+        2.5825,
+        2.0625,
+        0.9646,
+        2.3032,
+        0.7691,
+        1.0624,
+        1.0461,
+        1.7718,
+        2.1245,
+        1.215,
+        0.8457,
+        1.1949,
+        1.9678,
+        1.281,
+        1.7852,
+        1.7497,
+        0.7599,
+        1.8057,
+        1.3167,
+        1.0654,
+        0.6883,
+        1.072,
+        0.9875,
+        1.918,
+        1.0731,
+        0.9635,
+        0.9893,
+        1.3971,
+        1.4581,
+        1.1631,
+        1.8734,
+        1.8309,
+        1.042,
+        1.7538,
+        1.7745,
+        1.1358,
+        1.112,
+        1.882,
+        4.2355
+      ],
+      "meterVerifyMs": [
+        1.365,
+        1.381,
+        2.7671,
+        1.3934,
+        2.735,
+        1.8111,
+        1.3634,
+        1.6344,
+        1.2402,
+        3.4167,
+        1.1423,
+        1.5457,
+        1.7055,
+        1.9396,
+        2.583,
+        1.9543,
+        1.4636,
+        1.5552,
+        1.3979,
+        2.1606,
+        14.3284,
+        2.1399,
+        1.7915,
+        1.9932,
+        1.8062,
+        1.9426,
+        1.3399,
+        2.3131,
+        2.4223,
+        1.4867,
+        1.5615,
+        1.3521,
+        1.3292,
+        1.6358,
+        1.5155,
+        1.4387,
+        1.1294,
+        1.4202,
+        1.5432,
+        1.2814,
+        2.0415,
+        1.5313,
+        1.4197,
+        1.3812,
+        1.5188,
+        1.2803,
+        1.2176,
+        1.7707,
+        1.3686,
+        3.6874,
+        2.2308,
+        1.6102,
+        1.393,
+        4.1386,
+        3.1534,
+        2.2528,
+        1.7241,
+        1.7098,
+        1.6512,
+        1.5252,
+        5.5749,
+        1.5093,
+        1.6676,
+        1.5353,
+        1.1862,
+        1.4356,
+        1.2487,
+        1.5445,
+        1.3739,
+        2.0326,
+        1.8093,
+        1.0971,
+        1.7382,
+        1.6837,
+        1.0836,
+        4.7637,
+        1.0537,
+        1.025,
+        1.3691,
+        1.4107,
+        2.7486,
+        1.9577,
+        1.5288,
+        1.2311,
+        2.9571,
+        1.382,
+        1.7284,
+        2.6418,
+        1.6579,
+        1.4802,
+        1.4404,
+        1.2143,
+        1.7683,
+        1.3523,
+        1.6741,
+        1.6176,
+        1.1998,
+        1.6204,
+        1.1567,
+        1.0621,
+        1.3674,
+        1.2218,
+        1.7073,
+        1.5345,
+        2.0942,
+        1.7742,
+        2.1793,
+        1.4086,
+        1.3487,
+        1.6086,
+        1.4818,
+        1.5247,
+        1.7362,
+        1.3894,
+        1.4592,
+        1.1921,
+        1.3216,
+        1.3024,
+        1.5666,
+        1.2918
+      ]
+    }
+  },
+  "concurrency": {
+    "seed": "fixed-101-201",
+    "width": 8,
+    "timeoutSeconds": 60,
+    "maxRetries": 64,
+    "conflicts": 4,
+    "processing": 16,
+    "rollbackRetries": 23,
+    "deliveryRetries": 0,
+    "errors": 0,
+    "unknown": 0,
+    "reportsBeforeDevice": 2,
+    "facts": [
+      {
+        "tenant": 1,
+        "number": "same",
+        "AccountId": 101,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a2846c-cc66-780d-aab4-122a1e259139",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "compete",
+        "AccountId": 102,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a2846c-ce61-7312-94ee-dbd8cc189655",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-0",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 205.0,
+        "MessageId": "01a2846c-cf2c-7fa1-81c6-9a956797f4c9",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-1",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 207.0,
+        "MessageId": "01a2846c-cf5d-7bde-9b50-5599a4057f17",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-2",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 202.0,
+        "MessageId": "01a2846c-ceea-7cf2-b2ec-7e5f9b7a6588",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-3",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 203.0,
+        "MessageId": "01a2846c-cf07-7f91-8c51-57bcf3e32c0f",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-4",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 206.0,
+        "MessageId": "01a2846c-cf44-7efb-bc62-b42bbae6afe5",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-5",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 204.0,
+        "MessageId": "01a2846c-cf17-7ede-8bcb-b7aa281b21d7",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-6",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 201.0,
+        "MessageId": "01a2846c-cebb-7846-ac51-a9fc717afda6",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "hot-7",
+        "AccountId": 104,
+        "Amount": 1,
+        "balance": 208.0,
+        "MessageId": "01a2846c-cf6f-70e2-809d-c41df95b56b1",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "parallel",
+        "AccountId": 105,
+        "Amount": 100,
+        "balance": 300,
+        "MessageId": "01a2846c-cfdc-7d07-84c3-a255fcc3b385",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 2,
+        "number": "parallel",
+        "AccountId": 201,
+        "Amount": 50,
+        "balance": 250,
+        "MessageId": "01a2846c-cfdc-714a-8c23-9fb80640aa67",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      },
+      {
+        "tenant": 1,
+        "number": "later",
+        "AccountId": 101,
+        "Amount": 7,
+        "balance": 307,
+        "MessageId": "01a2846c-d040-7d95-8c1a-4da3e1376c95",
+        "ledger": 1,
+        "instruction": 1,
+        "receipt": 1,
+        "report": 1,
+        "deviceCalls": 1,
+        "reportCalls": 1
+      }
+    ],
+    "replay": {
+      "cleared": 4,
+      "current": 307,
+      "historical": 300,
+      "MessageId": "6ae9f4cc-5e5b-4609-ba93-c1960358ab8a",
+      "deviceCalls": 5,
+      "reportCalls": 5
+    }
+  },
+  "recovery": {
+    "id": "90d46873-3955-445e-a165-cd2b77e56dfb",
+    "TenantId": 1,
+    "MessageId": "f8f26a69-b47a-48e4-bebb-cd3ffd63e6d4",
+    "BusinessKey": "79981A046F4F130932C935ECD06F85D2B61F5F7F571F799B0DC2F43CFE439F2D",
+    "Source": "isolated-meter",
+    "Operator": "operator",
+    "snapshot": {
+      "Key": "FB43653CF2187FDC9F96B725E4BC511142D2ED527526DC31E5C3E51ABF584324",
+      "Owner": "d2fe4a002dbb4d91903e635271f9d21c",
+      "Fingerprint": "00477B94AD6AB81A7C409BEBC30A55A8BB9B20E1A658C6AC52A510E6F341CCD5",
+      "Until": "2026-12-17T14:35:30.898875+00:00",
+      "Completed": false
+    },
+    "events": [
+      {
+        "at": "2026-12-17T14:34:31.276401+00:00",
+        "actor": "alice",
+        "event": "Pending"
+      },
+      {
+        "at": "2026-12-17T14:34:31.550802+00:00",
+        "actor": "bob",
+        "event": "Mismatch"
+      },
+      {
+        "at": "2026-12-17T14:34:31.560002+00:00",
+        "actor": "bob",
+        "event": "Mismatch"
+      },
+      {
+        "at": "2026-12-17T14:34:32.143984+00:00",
+        "actor": "operator",
+        "event": "Self"
+      },
+      {
+        "at": "2026-12-17T14:34:32.150388+00:00",
+        "actor": "alice",
+        "event": "Denied"
+      },
+      {
+        "at": "2026-12-17T14:34:32.152985+00:00",
+        "actor": "alice",
+        "event": "Stale"
+      },
+      {
+        "at": "2026-12-17T14:34:32.944557+00:00",
+        "actor": "bob",
+        "event": "Concurrent"
+      }
+    ],
+    "final": {
+      "id": "90d46873-3955-445e-a165-cd2b77e56dfb",
+      "result": "Matched",
+      "decision": "Applied",
+      "reviewer": "alice",
+      "snapshot": "FB43653CF2187FDC9F96B725E4BC511142D2ED527526DC31E5C3E51ABF584324",
+      "decided_at": "2026-12-17T14:34:32.929164+00:00",
+      "finished_at": "2026-12-17T14:34:35.347467+00:00"
+    },
+    "instructions": 1,
+    "receipts": 1,
+    "ledger": 1,
+    "balance": 300,
+    "timeline": [
+      "registered-pending",
+      "late-confirmed",
+      "intent-exit75",
+      "resolved-exit76",
+      "matched-exit0"
+    ]
+  },
+  "metrics": {
+    "profiles": [
+      {
+        "hot": false,
+        "concurrency": 1,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 10.0604,
+            "p95": 17.6847,
+            "p99": 26.6014
+          },
+          "returned": {
+            "p50": 11.941,
+            "p95": 21.0813,
+            "p99": 32.9597
+          },
+          "device": {
+            "p50": 25.7374,
+            "p95": 44.308,
+            "p99": 71.8247
+          },
+          "report": {
+            "p50": 22.2677,
+            "p95": 38.4309,
+            "p99": 65.7605
+          },
+          "receipt": {
+            "p50": 28.5666,
+            "p95": 49.2678,
+            "p99": 82.3756
+          },
+          "meterWrite": {
+            "p50": 1.4921,
+            "p95": 4.8706,
+            "p99": 11.0307
+          },
+          "verify": {
+            "p50": 2.0448,
+            "p95": 3.4289,
+            "p99": 6.2113
+          },
+          "end": {
+            "p50": 30.7596,
+            "p95": 52.0517,
+            "p99": 85.3477
+          }
+        },
+        "elapsedMs": 34967.8503,
+        "perSecond": 28.655,
+        "sql": {
+          "background": 0,
+          "unattributed": 22115,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8088,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1168825040,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          8.7035,
+          1.9714,
+          1.728
+        ]
+      },
+      {
+        "hot": false,
+        "concurrency": 8,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 17.5194,
+            "p95": 26.7793,
+            "p99": 38.9756
+          },
+          "returned": {
+            "p50": 19.9327,
+            "p95": 31.0788,
+            "p99": 46.0066
+          },
+          "device": {
+            "p50": 86.6382,
+            "p95": 163.5178,
+            "p99": 238.0099
+          },
+          "report": {
+            "p50": 66.6878,
+            "p95": 123.0055,
+            "p99": 194.2762
+          },
+          "receipt": {
+            "p50": 89.1674,
+            "p95": 166.3156,
+            "p99": 241.4965
+          },
+          "meterWrite": {
+            "p50": 1.4405,
+            "p95": 4.1424,
+            "p99": 8.3378
+          },
+          "verify": {
+            "p50": 2.2983,
+            "p95": 4.4008,
+            "p99": 6.3214
+          },
+          "end": {
+            "p50": 91.8462,
+            "p95": 169.1163,
+            "p99": 245.2396
+          }
+        },
+        "elapsedMs": 18355.2641,
+        "perSecond": 54.589,
+        "sql": {
+          "background": 0,
+          "unattributed": 22078,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8052,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1153904704,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          2.7988,
+          3.9035,
+          2.8406
+        ]
+      },
+      {
+        "hot": false,
+        "concurrency": 32,
+        "warmup": 32,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 48.0548,
+            "p95": 60.4988,
+            "p99": 63.4796
+          },
+          "returned": {
+            "p50": 53.0734,
+            "p95": 66.897,
+            "p99": 74.0052
+          },
+          "device": {
+            "p50": 304.7767,
+            "p95": 851.1655,
+            "p99": 1583.9019
+          },
+          "report": {
+            "p50": 227.2165,
+            "p95": 620.4477,
+            "p99": 1442.4256
+          },
+          "receipt": {
+            "p50": 307.0489,
+            "p95": 861.1104,
+            "p99": 1585.993
+          },
+          "meterWrite": {
+            "p50": 1.4284,
+            "p95": 6.5957,
+            "p99": 16.9199
+          },
+          "verify": {
+            "p50": 2.2741,
+            "p95": 4.1135,
+            "p99": 6.0818
+          },
+          "end": {
+            "p50": 309.9633,
+            "p95": 865.5157,
+            "p99": 1587.9634
+          }
+        },
+        "elapsedMs": 20258.1042,
+        "perSecond": 49.462,
+        "sql": {
+          "background": 0,
+          "unattributed": 22087,
+          "framework": 13026,
+          "transaction": 12028,
+          "messaging": 8060,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1152084000,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          4.35,
+          4.4229,
+          4.6276
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 1,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 8.7094,
+            "p95": 15.2253,
+            "p99": 20.6839
+          },
+          "returned": {
+            "p50": 10.4458,
+            "p95": 18.1509,
+            "p99": 24.5544
+          },
+          "device": {
+            "p50": 22.4832,
+            "p95": 36.7087,
+            "p99": 54.0256
+          },
+          "report": {
+            "p50": 19.4955,
+            "p95": 31.9696,
+            "p99": 48.0332
+          },
+          "receipt": {
+            "p50": 24.8508,
+            "p95": 40.6238,
+            "p99": 59.3363
+          },
+          "meterWrite": {
+            "p50": 1.3814,
+            "p95": 3.1911,
+            "p99": 7.3455
+          },
+          "verify": {
+            "p50": 1.8666,
+            "p95": 3.7534,
+            "p99": 6.5702
+          },
+          "end": {
+            "p50": 26.8598,
+            "p95": 43.0722,
+            "p99": 62.3141
+          }
+        },
+        "elapsedMs": 29567.5634,
+        "perSecond": 33.888,
+        "sql": {
+          "background": 0,
+          "unattributed": 22104,
+          "framework": 13026,
+          "transaction": 12024,
+          "messaging": 8076,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 4008,
+          "meter": 1002
+        },
+        "allocatedBytes": 1149627824,
+        "rollbackConflicts": 0,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          5.1625,
+          5.5573,
+          8.2492
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 8,
+        "warmup": 10,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 91.7428,
+            "p95": 182.3643,
+            "p99": 317.1361
+          },
+          "returned": {
+            "p50": 95.3779,
+            "p95": 185.8562,
+            "p99": 327.3267
+          },
+          "device": {
+            "p50": 139.5254,
+            "p95": 269.0578,
+            "p99": 497.0651
+          },
+          "report": {
+            "p50": 113.923,
+            "p95": 216.2577,
+            "p99": 400.6994
+          },
+          "receipt": {
+            "p50": 143.102,
+            "p95": 276.2335,
+            "p99": 510.0355
+          },
+          "meterWrite": {
+            "p50": 1.9037,
+            "p95": 5.911,
+            "p99": 11.9906
+          },
+          "verify": {
+            "p50": 2.9994,
+            "p95": 6.7557,
+            "p99": 9.2273
+          },
+          "end": {
+            "p50": 146.5979,
+            "p95": 279.5629,
+            "p99": 512.7061
+          }
+        },
+        "elapsedMs": 28216.2251,
+        "perSecond": 35.511,
+        "sql": {
+          "background": 0,
+          "unattributed": 34470,
+          "framework": 28486,
+          "transaction": 27488,
+          "messaging": 11166,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 16376,
+          "meter": 1002
+        },
+        "allocatedBytes": 2520414688,
+        "rollbackConflicts": 3092,
+        "deliveryRetries": 0,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          6.208,
+          6.6689,
+          7.1912
+        ]
+      },
+      {
+        "hot": true,
+        "concurrency": 32,
+        "warmup": 32,
+        "count": 1002,
+        "rounds": [
+          334,
+          334,
+          334
+        ],
+        "ms": {
+          "commit": {
+            "p50": 654.109,
+            "p95": 3069.5139,
+            "p99": 4351.5189
+          },
+          "returned": {
+            "p50": 658.153,
+            "p95": 3100.5047,
+            "p99": 4356.6037
+          },
+          "device": {
+            "p50": 955.5342,
+            "p95": 3791.6318,
+            "p99": 5238.5195
+          },
+          "report": {
+            "p50": 812.1036,
+            "p95": 3499.2078,
+            "p99": 4860.0797
+          },
+          "receipt": {
+            "p50": 960.049,
+            "p95": 3812.2781,
+            "p99": 5301.1109
+          },
+          "meterWrite": {
+            "p50": 2.6425,
+            "p95": 14.0589,
+            "p99": 132.2323
+          },
+          "verify": {
+            "p50": 3.6429,
+            "p95": 13.3044,
+            "p99": 20.0351
+          },
+          "end": {
+            "p50": 965.6613,
+            "p95": 3824.6096,
+            "p99": 5308.5122
+          }
+        },
+        "elapsedMs": 57990.6782,
+        "perSecond": 17.279,
+        "sql": {
+          "background": 0,
+          "unattributed": 55604,
+          "framework": 54816,
+          "transaction": 53813,
+          "messaging": 16502,
+          "consumers": 4008,
+          "verification": 3006,
+          "business": 37436,
+          "meter": 1002
+        },
+        "allocatedBytes": 4845107976,
+        "rollbackConflicts": 8357,
+        "deliveryRetries": 1,
+        "errors": 0,
+        "unknown": 0,
+        "noticeProbesMs": [
+          8.1352,
+          8.4476,
+          10.9712
+        ]
+      }
+    ],
+    "raw": "metrics.json.gz",
+    "sha256": "4b93fac337d160ffa0688f3f9214c00faaf242c63eb2cf552e31aba5b739466c"
+  },
+  "comparison": {
+    "profiles": [
+      {
+        "shape": "spread",
+        "width": 1,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 5.6218,
+            "p95": 9.8318,
+            "p99": 15.4425
+          },
+          "Commit": {
+            "p50": 8.0465,
+            "p95": 14.8222,
+            "p99": 25.8979
+          },
+          "Returned": {
+            "p50": 9.6164,
+            "p95": 18.2497,
+            "p99": 29.7685
+          },
+          "Device": {
+            "p50": 19.5861,
+            "p95": 37.4243,
+            "p99": 55.1156
+          },
+          "Report": {
+            "p50": 18.0563,
+            "p95": 34.8252,
+            "p99": 49.9384
+          },
+          "Ack": {
+            "p50": 21.2658,
+            "p95": 41.6416,
+            "p99": 66.4912
+          },
+          "SimulatedWrite": {
+            "p50": 1.3706,
+            "p95": 4.8889,
+            "p99": 9.0978
+          },
+          "Verify": {
+            "p50": 0.9645,
+            "p95": 1.7245,
+            "p99": 3.3434
+          },
+          "End": {
+            "p50": 22.3247,
+            "p95": 43.0662,
+            "p99": 69.1397
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 39.486,
+        "sql": 53140,
+        "checkSql": 30,
+        "allocated": 984112376,
+        "batchVerifyMs": 44.5771,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 9298.2976,
+            "perSecond": 35.92,
+            "returned": {
+              "p50": 11.0472,
+              "p95": 19.3107,
+              "p99": 28.0168
+            },
+            "end": {
+              "p50": 24.7958,
+              "p95": 45.137,
+              "p99": 75.3622
+            }
+          },
+          {
+            "order": 5,
+            "ms": 7835.9126,
+            "perSecond": 42.62,
+            "returned": {
+              "p50": 8.7897,
+              "p95": 16.6467,
+              "p99": 24.5408
+            },
+            "end": {
+              "p50": 20.2453,
+              "p95": 41.3907,
+              "p99": 62.5429
+            }
+          },
+          {
+            "order": 8,
+            "ms": 8242.1539,
+            "perSecond": 40.52,
+            "returned": {
+              "p50": 9.2041,
+              "p95": 18.8597,
+              "p99": 35.4832
+            },
+            "end": {
+              "p50": 21.3746,
+              "p95": 44.2418,
+              "p99": 80.4714
+            }
+          }
+        ]
+      },
+      {
+        "shape": "spread",
+        "width": 1,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0.0023,
+            "p95": 0.0103,
+            "p99": 0.0234
+          },
+          "Transaction": {
+            "p50": 5.4099,
+            "p95": 10.9937,
+            "p99": 17.9626
+          },
+          "Commit": {
+            "p50": 7.6772,
+            "p95": 17.1089,
+            "p99": 26.1432
+          },
+          "Returned": {
+            "p50": 9.1641,
+            "p95": 21.1224,
+            "p99": 32.3793
+          },
+          "Device": {
+            "p50": 18.7869,
+            "p95": 42.2857,
+            "p99": 64.0076
+          },
+          "Report": {
+            "p50": 17.1085,
+            "p95": 39.5252,
+            "p99": 61.8049
+          },
+          "Ack": {
+            "p50": 20.1792,
+            "p95": 47.1228,
+            "p99": 68.6917
+          },
+          "SimulatedWrite": {
+            "p50": 1.3039,
+            "p95": 4.4383,
+            "p99": 9.1955
+          },
+          "Verify": {
+            "p50": 0.9521,
+            "p95": 1.6643,
+            "p99": 3.658
+          },
+          "End": {
+            "p50": 21.2464,
+            "p95": 48.2544,
+            "p99": 69.7683
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 38.558,
+        "sql": 53145,
+        "checkSql": 30,
+        "allocated": 1001295840,
+        "batchVerifyMs": 45.720600000000005,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 11825.6992,
+            "perSecond": 28.24,
+            "returned": {
+              "p50": 13.917,
+              "p95": 26.6163,
+              "p99": 56.8487
+            },
+            "end": {
+              "p50": 31.4607,
+              "p95": 61.7101,
+              "p99": 79.5188
+            }
+          },
+          {
+            "order": 6,
+            "ms": 7732.7731,
+            "perSecond": 43.19,
+            "returned": {
+              "p50": 8.3727,
+              "p95": 19.1706,
+              "p99": 26.3077
+            },
+            "end": {
+              "p50": 19.6484,
+              "p95": 47.7386,
+              "p99": 61.6684
+            }
+          },
+          {
+            "order": 7,
+            "ms": 6428.6237,
+            "perSecond": 51.96,
+            "returned": {
+              "p50": 8.0196,
+              "p95": 11.1473,
+              "p99": 15.3345
+            },
+            "end": {
+              "p50": 18.2554,
+              "p95": 25.4034,
+              "p99": 36.6617
+            }
+          }
+        ]
+      },
+      {
+        "shape": "spread",
+        "width": 8,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 11.0447,
+            "p95": 17.7848,
+            "p99": 28.9397
+          },
+          "Commit": {
+            "p50": 15.8501,
+            "p95": 23.6001,
+            "p99": 50.5309
+          },
+          "Returned": {
+            "p50": 18.4782,
+            "p95": 28.0017,
+            "p99": 53.7147
+          },
+          "Device": {
+            "p50": 72.2468,
+            "p95": 145.3704,
+            "p99": 220.7583
+          },
+          "Report": {
+            "p50": 63.5995,
+            "p95": 124.7997,
+            "p99": 198.7978
+          },
+          "Ack": {
+            "p50": 74.3176,
+            "p95": 150.1446,
+            "p99": 223.0743
+          },
+          "SimulatedWrite": {
+            "p50": 1.5675,
+            "p95": 3.4689,
+            "p99": 7.5687
+          },
+          "Verify": {
+            "p50": 1.2342,
+            "p95": 2.3541,
+            "p99": 4.0107
+          },
+          "End": {
+            "p50": 75.6807,
+            "p95": 151.194,
+            "p99": 224.1412
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 63.802,
+        "sql": 53136,
+        "checkSql": 30,
+        "allocated": 990644448,
+        "batchVerifyMs": 39.074,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 5881.4632,
+            "perSecond": 56.79,
+            "returned": {
+              "p50": 19.0952,
+              "p95": 48.1952,
+              "p99": 79.5585
+            },
+            "end": {
+              "p50": 81.0267,
+              "p95": 187.91,
+              "p99": 252.2879
+            }
+          },
+          {
+            "order": 6,
+            "ms": 4489.6571,
+            "perSecond": 74.39,
+            "returned": {
+              "p50": 17.0457,
+              "p95": 23.5732,
+              "p99": 27.565
+            },
+            "end": {
+              "p50": 69.034,
+              "p95": 109.8841,
+              "p99": 122.0944
+            }
+          },
+          {
+            "order": 7,
+            "ms": 5333.7068,
+            "perSecond": 62.62,
+            "returned": {
+              "p50": 19.2041,
+              "p95": 25.7989,
+              "p99": 29.455
+            },
+            "end": {
+              "p50": 78.092,
+              "p95": 145.0534,
+              "p99": 205.8968
+            }
+          }
+        ]
+      },
+      {
+        "shape": "spread",
+        "width": 8,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0.0007,
+            "p95": 0.0028,
+            "p99": 0.0048
+          },
+          "Transaction": {
+            "p50": 11.9172,
+            "p95": 21.4116,
+            "p99": 30.1516
+          },
+          "Commit": {
+            "p50": 16.828,
+            "p95": 31.5192,
+            "p99": 48.0534
+          },
+          "Returned": {
+            "p50": 19.5351,
+            "p95": 35.9178,
+            "p99": 53.4415
+          },
+          "Device": {
+            "p50": 76.1083,
+            "p95": 163.8981,
+            "p99": 231.731
+          },
+          "Report": {
+            "p50": 67.0614,
+            "p95": 143.6165,
+            "p99": 207.6287
+          },
+          "Ack": {
+            "p50": 78.1367,
+            "p95": 166.157,
+            "p99": 233.913
+          },
+          "SimulatedWrite": {
+            "p50": 1.5857,
+            "p95": 4.4551,
+            "p99": 7.6402
+          },
+          "Verify": {
+            "p50": 1.25,
+            "p95": 2.355,
+            "p99": 4.2836
+          },
+          "End": {
+            "p50": 79.605,
+            "p95": 167.8282,
+            "p99": 238.1285
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 60.593,
+        "sql": 53129,
+        "checkSql": 30,
+        "allocated": 991160944,
+        "batchVerifyMs": 40.6746,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 5593.273,
+            "perSecond": 59.71,
+            "returned": {
+              "p50": 20.2304,
+              "p95": 40.608,
+              "p99": 46.5767
+            },
+            "end": {
+              "p50": 83.075,
+              "p95": 167.6345,
+              "p99": 203.1428
+            }
+          },
+          {
+            "order": 5,
+            "ms": 5462.0579,
+            "perSecond": 61.15,
+            "returned": {
+              "p50": 18.5217,
+              "p95": 33.2507,
+              "p99": 38.5381
+            },
+            "end": {
+              "p50": 75.5726,
+              "p95": 193.9754,
+              "p99": 267.2192
+            }
+          },
+          {
+            "order": 8,
+            "ms": 5481.1705,
+            "perSecond": 60.94,
+            "returned": {
+              "p50": 19.6447,
+              "p95": 38.041,
+              "p99": 83.7838
+            },
+            "end": {
+              "p50": 80.7177,
+              "p95": 157.9774,
+              "p99": 219.9223
+            }
+          }
+        ]
+      },
+      {
+        "shape": "spread",
+        "width": 32,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 31.2388,
+            "p95": 45.4885,
+            "p99": 107.9217
+          },
+          "Commit": {
+            "p50": 42.4611,
+            "p95": 58.6096,
+            "p99": 122.5077
+          },
+          "Returned": {
+            "p50": 46.5079,
+            "p95": 62.9152,
+            "p99": 126.3885
+          },
+          "Device": {
+            "p50": 234.6645,
+            "p95": 428.8094,
+            "p99": 506.2179
+          },
+          "Report": {
+            "p50": 203.7007,
+            "p95": 373.3386,
+            "p99": 418.4374
+          },
+          "Ack": {
+            "p50": 236.2989,
+            "p95": 430.4085,
+            "p99": 508.43
+          },
+          "SimulatedWrite": {
+            "p50": 1.5425,
+            "p95": 3.498,
+            "p99": 8.9667
+          },
+          "Verify": {
+            "p50": 1.2356,
+            "p95": 2.053,
+            "p99": 3.6205
+          },
+          "End": {
+            "p50": 237.5367,
+            "p95": 431.3648,
+            "p99": 510.1659
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 72.102,
+        "sql": 53129,
+        "checkSql": 30,
+        "allocated": 987153392,
+        "batchVerifyMs": 41.126,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 4180.3352,
+            "perSecond": 79.9,
+            "returned": {
+              "p50": 43.9319,
+              "p95": 58.8693,
+              "p99": 61.6774
+            },
+            "end": {
+              "p50": 226.0891,
+              "p95": 393.7068,
+              "p99": 441.9424
+            }
+          },
+          {
+            "order": 5,
+            "ms": 4960.827,
+            "perSecond": 67.33,
+            "returned": {
+              "p50": 46.1048,
+              "p95": 60.9801,
+              "p99": 65.9876
+            },
+            "end": {
+              "p50": 244.2317,
+              "p95": 460.4833,
+              "p99": 551.4169
+            }
+          },
+          {
+            "order": 8,
+            "ms": 4755.8609,
+            "perSecond": 70.23,
+            "returned": {
+              "p50": 51.6514,
+              "p95": 124.8959,
+              "p99": 127.4113
+            },
+            "end": {
+              "p50": 245.2327,
+              "p95": 444.7761,
+              "p99": 510.1659
+            }
+          }
+        ]
+      },
+      {
+        "shape": "spread",
+        "width": 32,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0.0006,
+            "p95": 0.0023,
+            "p99": 0.0033
+          },
+          "Transaction": {
+            "p50": 30.2077,
+            "p95": 40.8317,
+            "p99": 72.6594
+          },
+          "Commit": {
+            "p50": 41.0729,
+            "p95": 56.485,
+            "p99": 81.112
+          },
+          "Returned": {
+            "p50": 44.5874,
+            "p95": 59.6264,
+            "p99": 84.4259
+          },
+          "Device": {
+            "p50": 222.6161,
+            "p95": 399.4405,
+            "p99": 452.1864
+          },
+          "Report": {
+            "p50": 194.6262,
+            "p95": 346.2764,
+            "p99": 397.8276
+          },
+          "Ack": {
+            "p50": 224.4954,
+            "p95": 401.1812,
+            "p99": 453.9955
+          },
+          "SimulatedWrite": {
+            "p50": 1.4544,
+            "p95": 2.7429,
+            "p99": 4.563
+          },
+          "Verify": {
+            "p50": 1.2131,
+            "p95": 2.1402,
+            "p99": 3.6513
+          },
+          "End": {
+            "p50": 226.6973,
+            "p95": 402.5714,
+            "p99": 455.1182
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 78.79,
+        "sql": 53123,
+        "checkSql": 30,
+        "allocated": 987647176,
+        "batchVerifyMs": 41.1546,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 4362.4633,
+            "perSecond": 76.56,
+            "returned": {
+              "p50": 44.7408,
+              "p95": 59.8454,
+              "p99": 63.0355
+            },
+            "end": {
+              "p50": 233.9562,
+              "p95": 420.258,
+              "p99": 467.3986
+            }
+          },
+          {
+            "order": 6,
+            "ms": 4013.1208,
+            "perSecond": 83.23,
+            "returned": {
+              "p50": 43.9086,
+              "p95": 51.4519,
+              "p99": 55.3781
+            },
+            "end": {
+              "p50": 213.3485,
+              "p95": 367.3631,
+              "p99": 406.352
+            }
+          },
+          {
+            "order": 7,
+            "ms": 4341.7512,
+            "perSecond": 76.93,
+            "returned": {
+              "p50": 45.3617,
+              "p95": 83.9049,
+              "p99": 87.3699
+            },
+            "end": {
+              "p50": 230.2026,
+              "p95": 409.1014,
+              "p99": 455.1103
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 1,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 5.6917,
+            "p95": 9.9986,
+            "p99": 16.0137
+          },
+          "Commit": {
+            "p50": 8.264,
+            "p95": 14.833,
+            "p99": 29.1857
+          },
+          "Returned": {
+            "p50": 9.9151,
+            "p95": 17.9858,
+            "p99": 40.0659
+          },
+          "Device": {
+            "p50": 20.1548,
+            "p95": 36.5349,
+            "p99": 68.7635
+          },
+          "Report": {
+            "p50": 18.4832,
+            "p95": 34.3587,
+            "p99": 62.5986
+          },
+          "Ack": {
+            "p50": 21.7819,
+            "p95": 41.1563,
+            "p99": 80.3181
+          },
+          "SimulatedWrite": {
+            "p50": 1.5097,
+            "p95": 4.3147,
+            "p99": 9.7895
+          },
+          "Verify": {
+            "p50": 1.1065,
+            "p95": 2.1105,
+            "p99": 3.6416
+          },
+          "End": {
+            "p50": 22.9982,
+            "p95": 42.3391,
+            "p99": 81.3757
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 36.879,
+        "sql": 53153,
+        "checkSql": 30,
+        "allocated": 983400736,
+        "batchVerifyMs": 54.5492,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 11824.2802,
+            "perSecond": 28.25,
+            "returned": {
+              "p50": 12.2142,
+              "p95": 20.3239,
+              "p99": 64.3795
+            },
+            "end": {
+              "p50": 28.8804,
+              "p95": 53.3364,
+              "p99": 152.825
+            }
+          },
+          {
+            "order": 6,
+            "ms": 7456.4353,
+            "perSecond": 44.79,
+            "returned": {
+              "p50": 8.7771,
+              "p95": 15.3732,
+              "p99": 25.2066
+            },
+            "end": {
+              "p50": 20.252,
+              "p95": 35.4333,
+              "p99": 59.5123
+            }
+          },
+          {
+            "order": 7,
+            "ms": 7888.9275,
+            "perSecond": 42.34,
+            "returned": {
+              "p50": 9.4373,
+              "p95": 16.8665,
+              "p99": 24.3962
+            },
+            "end": {
+              "p50": 21.6834,
+              "p95": 37.5942,
+              "p99": 53.0841
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 1,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0.0023,
+            "p95": 0.0044,
+            "p99": 0.0182
+          },
+          "Transaction": {
+            "p50": 5.6079,
+            "p95": 10.0758,
+            "p99": 18.3789
+          },
+          "Commit": {
+            "p50": 8.03,
+            "p95": 14.7907,
+            "p99": 27.0146
+          },
+          "Returned": {
+            "p50": 9.6221,
+            "p95": 18.6898,
+            "p99": 35.6161
+          },
+          "Device": {
+            "p50": 19.5092,
+            "p95": 36.9746,
+            "p99": 65.1435
+          },
+          "Report": {
+            "p50": 18.0822,
+            "p95": 34.6456,
+            "p99": 60.9115
+          },
+          "Ack": {
+            "p50": 21.091,
+            "p95": 41.4668,
+            "p99": 72.7879
+          },
+          "SimulatedWrite": {
+            "p50": 1.404,
+            "p95": 4.0732,
+            "p99": 9.3432
+          },
+          "Verify": {
+            "p50": 1.0864,
+            "p95": 1.8494,
+            "p99": 3.8681
+          },
+          "End": {
+            "p50": 22.3014,
+            "p95": 43.2407,
+            "p99": 73.9739
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 39.22,
+        "sql": 53141,
+        "checkSql": 30,
+        "allocated": 983927352,
+        "batchVerifyMs": 38.128299999999996,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 8583.0591,
+            "perSecond": 38.91,
+            "returned": {
+              "p50": 9.7768,
+              "p95": 18.0892,
+              "p99": 35.3134
+            },
+            "end": {
+              "p50": 22.7447,
+              "p95": 44.008,
+              "p99": 87.253
+            }
+          },
+          {
+            "order": 5,
+            "ms": 7260.9664,
+            "perSecond": 46.0,
+            "returned": {
+              "p50": 8.7172,
+              "p95": 13.0412,
+              "p99": 27.1565
+            },
+            "end": {
+              "p50": 20.0155,
+              "p95": 31.0177,
+              "p99": 56.265
+            }
+          },
+          {
+            "order": 8,
+            "ms": 9704.3009,
+            "perSecond": 34.42,
+            "returned": {
+              "p50": 11.1046,
+              "p95": 21.0347,
+              "p99": 40.8916
+            },
+            "end": {
+              "p50": 25.1507,
+              "p95": 48.7085,
+              "p99": 85.6796
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 8,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 52.3039,
+            "p95": 103.321,
+            "p99": 131.4893
+          },
+          "Commit": {
+            "p50": 82.3066,
+            "p95": 168.8896,
+            "p99": 234.5914
+          },
+          "Returned": {
+            "p50": 84.796,
+            "p95": 171.9503,
+            "p99": 237.1542
+          },
+          "Device": {
+            "p50": 112.5171,
+            "p95": 201.1725,
+            "p99": 302.3948
+          },
+          "Report": {
+            "p50": 102.4272,
+            "p95": 187.6503,
+            "p99": 270.9526
+          },
+          "Ack": {
+            "p50": 114.7631,
+            "p95": 204.153,
+            "p99": 303.6412
+          },
+          "SimulatedWrite": {
+            "p50": 2.0411,
+            "p95": 5.563,
+            "p99": 8.5241
+          },
+          "Verify": {
+            "p50": 1.5015,
+            "p95": 3.4797,
+            "p99": 5.1794
+          },
+          "End": {
+            "p50": 117.0539,
+            "p95": 205.4186,
+            "p99": 304.6074
+          }
+        },
+        "versionRetries": 3146,
+        "rollbacks": 3146,
+        "perSecond": 44.659,
+        "sql": 109769,
+        "checkSql": 30,
+        "allocated": 2419754360,
+        "batchVerifyMs": 42.4915,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 7057.6999,
+            "perSecond": 47.32,
+            "returned": {
+              "p50": 76.1309,
+              "p95": 153.7966,
+              "p99": 192.714
+            },
+            "end": {
+              "p50": 109.026,
+              "p95": 191.1263,
+              "p99": 273.8043
+            }
+          },
+          {
+            "order": 5,
+            "ms": 7361.2284,
+            "perSecond": 45.37,
+            "returned": {
+              "p50": 87.3156,
+              "p95": 163.0247,
+              "p99": 197.7171
+            },
+            "end": {
+              "p50": 118.1584,
+              "p95": 189.591,
+              "p99": 234.9851
+            }
+          },
+          {
+            "order": 8,
+            "ms": 8017.7687,
+            "perSecond": 41.66,
+            "returned": {
+              "p50": 88.206,
+              "p95": 195.7319,
+              "p99": 300.8998
+            },
+            "end": {
+              "p50": 123.2449,
+              "p95": 242.4539,
+              "p99": 316.794
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 8,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 41.8815,
+            "p95": 104.6498,
+            "p99": 159.1943
+          },
+          "Transaction": {
+            "p50": 7.2157,
+            "p95": 11.857,
+            "p99": 16.9454
+          },
+          "Commit": {
+            "p50": 52.7894,
+            "p95": 118.8446,
+            "p99": 176.1907
+          },
+          "Returned": {
+            "p50": 54.2657,
+            "p95": 120.4596,
+            "p99": 181.9703
+          },
+          "Device": {
+            "p50": 73.7195,
+            "p95": 152.5107,
+            "p99": 232.6884
+          },
+          "Report": {
+            "p50": 65.594,
+            "p95": 138.238,
+            "p99": 223.5898
+          },
+          "Ack": {
+            "p50": 76.7188,
+            "p95": 155.7697,
+            "p99": 235.3528
+          },
+          "SimulatedWrite": {
+            "p50": 1.6784,
+            "p95": 6.5152,
+            "p99": 9.2474
+          },
+          "Verify": {
+            "p50": 1.3204,
+            "p95": 2.5018,
+            "p99": 3.6982
+          },
+          "End": {
+            "p50": 78.4036,
+            "p95": 157.3924,
+            "p99": 236.5585
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 61.275,
+        "sql": 53133,
+        "checkSql": 30,
+        "allocated": 982823168,
+        "batchVerifyMs": 35.7094,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 4992.8762,
+            "perSecond": 66.9,
+            "returned": {
+              "p50": 52.1546,
+              "p95": 108.4994,
+              "p99": 168.2075
+            },
+            "end": {
+              "p50": 71.4555,
+              "p95": 127.6872,
+              "p99": 222.205
+            }
+          },
+          {
+            "order": 6,
+            "ms": 5974.4269,
+            "perSecond": 55.9,
+            "returned": {
+              "p50": 59.2707,
+              "p95": 143.4067,
+              "p99": 203.504
+            },
+            "end": {
+              "p50": 82.675,
+              "p95": 199.5687,
+              "p99": 244.4255
+            }
+          },
+          {
+            "order": 7,
+            "ms": 5385.2281,
+            "perSecond": 62.02,
+            "returned": {
+              "p50": 54.6264,
+              "p95": 116.1027,
+              "p99": 170.0626
+            },
+            "end": {
+              "p50": 80.1041,
+              "p95": 156.1493,
+              "p99": 198.8226
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 32,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 355.3341,
+            "p95": 546.9545,
+            "p99": 598.7219
+          },
+          "Commit": {
+            "p50": 469.8559,
+            "p95": 741.461,
+            "p99": 844.4411
+          },
+          "Returned": {
+            "p50": 473.1683,
+            "p95": 742.7602,
+            "p99": 853.8361
+          },
+          "Device": {
+            "p50": 663.8955,
+            "p95": 947.6489,
+            "p99": 1102.657
+          },
+          "Report": {
+            "p50": 590.85,
+            "p95": 884.8654,
+            "p99": 1019.7666
+          },
+          "Ack": {
+            "p50": 668.2114,
+            "p95": 952.5099,
+            "p99": 1104.5337
+          },
+          "SimulatedWrite": {
+            "p50": 2.1175,
+            "p95": 6.8946,
+            "p99": 10.7858
+          },
+          "Verify": {
+            "p50": 1.631,
+            "p95": 4.9871,
+            "p99": 8.489
+          },
+          "End": {
+            "p50": 669.106,
+            "p95": 954.205,
+            "p99": 1105.5933
+          }
+        },
+        "versionRetries": 8386,
+        "rollbacks": 8386,
+        "perSecond": 36.096,
+        "sql": 204100,
+        "checkSql": 30,
+        "allocated": 4796425864,
+        "batchVerifyMs": 37.403999999999996,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 9838.7474,
+            "perSecond": 33.95,
+            "returned": {
+              "p50": 472.108,
+              "p95": 777.4612,
+              "p99": 912.0165
+            },
+            "end": {
+              "p50": 680.2727,
+              "p95": 1042.849,
+              "p99": 1151.9484
+            }
+          },
+          {
+            "order": 6,
+            "ms": 8822.4692,
+            "perSecond": 37.86,
+            "returned": {
+              "p50": 453.4938,
+              "p95": 717.0009,
+              "p99": 781.236
+            },
+            "end": {
+              "p50": 642.6172,
+              "p95": 882.7733,
+              "p99": 938.361
+            }
+          },
+          {
+            "order": 7,
+            "ms": 9097.9262,
+            "perSecond": 36.71,
+            "returned": {
+              "p50": 499.8554,
+              "p95": 739.1528,
+              "p99": 847.8424
+            },
+            "end": {
+              "p50": 681.4502,
+              "p95": 906.6452,
+              "p99": 1004.1344
+            }
+          }
+        ]
+      },
+      {
+        "shape": "hot",
+        "width": 32,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 186.6332,
+            "p95": 410.1807,
+            "p99": 513.3143
+          },
+          "Transaction": {
+            "p50": 7.3064,
+            "p95": 12.2173,
+            "p99": 19.189
+          },
+          "Commit": {
+            "p50": 197.219,
+            "p95": 422.7683,
+            "p99": 535.0768
+          },
+          "Returned": {
+            "p50": 199.3853,
+            "p95": 425.164,
+            "p99": 541.7334
+          },
+          "Device": {
+            "p50": 243.036,
+            "p95": 516.1667,
+            "p99": 650.1259
+          },
+          "Report": {
+            "p50": 214.1959,
+            "p95": 441.5821,
+            "p99": 551.5502
+          },
+          "Ack": {
+            "p50": 244.7346,
+            "p95": 517.9251,
+            "p99": 681.3953
+          },
+          "SimulatedWrite": {
+            "p50": 1.724,
+            "p95": 3.7972,
+            "p99": 8.6281
+          },
+          "Verify": {
+            "p50": 1.3983,
+            "p95": 2.7939,
+            "p99": 4.4269
+          },
+          "End": {
+            "p50": 246.2742,
+            "p95": 519.0559,
+            "p99": 695.087
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 66.358,
+        "sql": 53129,
+        "checkSql": 30,
+        "allocated": 982968856,
+        "batchVerifyMs": 43.5867,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 5922.3098,
+            "perSecond": 56.4,
+            "returned": {
+              "p50": 224.3676,
+              "p95": 509.416,
+              "p99": 772.6445
+            },
+            "end": {
+              "p50": 280.1579,
+              "p95": 591.8896,
+              "p99": 962.4374
+            }
+          },
+          {
+            "order": 5,
+            "ms": 4646.4989,
+            "perSecond": 71.88,
+            "returned": {
+              "p50": 193.1768,
+              "p95": 393.3994,
+              "p99": 454.8805
+            },
+            "end": {
+              "p50": 237.9695,
+              "p95": 443.3753,
+              "p99": 541.1369
+            }
+          },
+          {
+            "order": 8,
+            "ms": 4531.1857,
+            "perSecond": 73.71,
+            "returned": {
+              "p50": 183.8163,
+              "p95": 361.7609,
+              "p99": 382.2338
+            },
+            "end": {
+              "p50": 221.9852,
+              "p95": 411.2524,
+              "p99": 527.719
+            }
+          }
+        ]
+      },
+      {
+        "shape": "mixed",
+        "width": 32,
+        "strategy": "A",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 44.0246,
+            "p95": 196.4018,
+            "p99": 225.2616
+          },
+          "Commit": {
+            "p50": 58.0292,
+            "p95": 288.9416,
+            "p99": 360.2952
+          },
+          "Returned": {
+            "p50": 64.242,
+            "p95": 291.0714,
+            "p99": 362.9973
+          },
+          "Device": {
+            "p50": 379.2723,
+            "p95": 622.0133,
+            "p99": 1005.2142
+          },
+          "Report": {
+            "p50": 341.7286,
+            "p95": 541.3872,
+            "p99": 949.1566
+          },
+          "Ack": {
+            "p50": 380.4564,
+            "p95": 629.2089,
+            "p99": 1006.7759
+          },
+          "SimulatedWrite": {
+            "p50": 1.6962,
+            "p95": 4.8541,
+            "p99": 7.6671
+          },
+          "Verify": {
+            "p50": 1.414,
+            "p95": 3.555,
+            "p99": 5.7847
+          },
+          "End": {
+            "p50": 382.204,
+            "p95": 630.9974,
+            "p99": 1008.2834
+          }
+        },
+        "versionRetries": 2306,
+        "rollbacks": 2306,
+        "perSecond": 52.362,
+        "sql": 94641,
+        "checkSql": 30,
+        "allocated": 2034536800,
+        "batchVerifyMs": 38.333600000000004,
+        "rounds": [
+          {
+            "order": 4,
+            "ms": 6167.7898,
+            "perSecond": 54.15,
+            "returned": {
+              "p50": 62.9534,
+              "p95": 297.6566,
+              "p99": 383.7684
+            },
+            "end": {
+              "p50": 384.4089,
+              "p95": 590.5906,
+              "p99": 645.2668
+            }
+          },
+          {
+            "order": 5,
+            "ms": 5938.1088,
+            "perSecond": 56.25,
+            "returned": {
+              "p50": 63.1031,
+              "p95": 278.2674,
+              "p99": 336.7523
+            },
+            "end": {
+              "p50": 377.6393,
+              "p95": 582.4329,
+              "p99": 631.7697
+            }
+          },
+          {
+            "order": 8,
+            "ms": 7029.9956,
+            "perSecond": 47.51,
+            "returned": {
+              "p50": 70.0136,
+              "p95": 301.3304,
+              "p99": 398.0415
+            },
+            "end": {
+              "p50": 384.8217,
+              "p95": 976.1796,
+              "p99": 1077.9833
+            }
+          }
+        ],
+        "cold": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 31.3064,
+            "p95": 45.903,
+            "p99": 54.3019
+          },
+          "Commit": {
+            "p50": 42.4931,
+            "p95": 61.2847,
+            "p99": 71.9975
+          },
+          "Returned": {
+            "p50": 47.5471,
+            "p95": 67.4231,
+            "p99": 121.3437
+          },
+          "Device": {
+            "p50": 290.2201,
+            "p95": 412.1313,
+            "p99": 473.8093
+          },
+          "Report": {
+            "p50": 257.3162,
+            "p95": 368.4069,
+            "p99": 433.9323
+          },
+          "Ack": {
+            "p50": 292.6357,
+            "p95": 413.6989,
+            "p99": 480.3937
+          },
+          "SimulatedWrite": {
+            "p50": 1.9518,
+            "p95": 5.1378,
+            "p99": 7.3511
+          },
+          "Verify": {
+            "p50": 1.5844,
+            "p95": 3.9605,
+            "p99": 6.5529
+          },
+          "End": {
+            "p50": 294.8236,
+            "p95": 414.9404,
+            "p99": 481.5541
+          }
+        },
+        "hot": {
+          "Queue": {
+            "p50": 0,
+            "p95": 0,
+            "p99": 0
+          },
+          "Transaction": {
+            "p50": 127.1963,
+            "p95": 210.7507,
+            "p99": 232.8362
+          },
+          "Commit": {
+            "p50": 181.125,
+            "p95": 319.5934,
+            "p99": 396.5564
+          },
+          "Returned": {
+            "p50": 184.1866,
+            "p95": 320.885,
+            "p99": 398.1399
+          },
+          "Device": {
+            "p50": 486.4263,
+            "p95": 865.237,
+            "p99": 1054.9136
+          },
+          "Report": {
+            "p50": 427.175,
+            "p95": 664.8593,
+            "p99": 991.1514
+          },
+          "Ack": {
+            "p50": 487.9064,
+            "p95": 887.6224,
+            "p99": 1056.1244
+          },
+          "SimulatedWrite": {
+            "p50": 1.5424,
+            "p95": 4.0747,
+            "p99": 8.3082
+          },
+          "Verify": {
+            "p50": 1.2903,
+            "p95": 2.4801,
+            "p99": 4.2696
+          },
+          "End": {
+            "p50": 488.8175,
+            "p95": 888.8172,
+            "p99": 1057.2081
+          }
+        }
+      },
+      {
+        "shape": "mixed",
+        "width": 32,
+        "strategy": "B",
+        "requests": 1002,
+        "outcomes": {
+          "success": 1002,
+          "rejected": 0,
+          "canceled": 0,
+          "failed": 0,
+          "unknown": 0
+        },
+        "rejectionRate": 0.0,
+        "ms": {
+          "Queue": {
+            "p50": 0.0019,
+            "p95": 194.0038,
+            "p99": 226.441
+          },
+          "Transaction": {
+            "p50": 13.4793,
+            "p95": 26.166,
+            "p99": 29.7276
+          },
+          "Commit": {
+            "p50": 37.0676,
+            "p95": 205.9361,
+            "p99": 241.0572
+          },
+          "Returned": {
+            "p50": 40.6806,
+            "p95": 207.7676,
+            "p99": 242.5421
+          },
+          "Device": {
+            "p50": 251.2346,
+            "p95": 436.3101,
+            "p99": 496.1625
+          },
+          "Report": {
+            "p50": 218.851,
+            "p95": 376.1224,
+            "p99": 434.728
+          },
+          "Ack": {
+            "p50": 253.3695,
+            "p95": 438.3806,
+            "p99": 497.585
+          },
+          "SimulatedWrite": {
+            "p50": 1.5774,
+            "p95": 3.1199,
+            "p99": 6.7196
+          },
+          "Verify": {
+            "p50": 1.2996,
+            "p95": 2.5076,
+            "p99": 3.9803
+          },
+          "End": {
+            "p50": 254.7614,
+            "p95": 439.6889,
+            "p99": 498.8454
+          }
+        },
+        "versionRetries": 0,
+        "rollbacks": 0,
+        "perSecond": 72.111,
+        "sql": 53129,
+        "checkSql": 30,
+        "allocated": 985278968,
+        "batchVerifyMs": 39.3381,
+        "rounds": [
+          {
+            "order": 3,
+            "ms": 4860.4715,
+            "perSecond": 68.72,
+            "returned": {
+              "p50": 40.777,
+              "p95": 215.8704,
+              "p99": 253.3373
+            },
+            "end": {
+              "p50": 263.6247,
+              "p95": 455.5401,
+              "p99": 498.8454
+            }
+          },
+          {
+            "order": 6,
+            "ms": 4338.9713,
+            "perSecond": 76.98,
+            "returned": {
+              "p50": 41.2364,
+              "p95": 196.1876,
+              "p99": 219.3746
+            },
+            "end": {
+              "p50": 241.7496,
+              "p95": 407.4502,
+              "p99": 435.8734
+            }
+          },
+          {
+            "order": 7,
+            "ms": 4695.8564,
+            "perSecond": 71.13,
+            "returned": {
+              "p50": 39.6195,
+              "p95": 212.7541,
+              "p99": 274.687
+            },
+            "end": {
+              "p50": 256.8264,
+              "p95": 455.5424,
+              "p99": 575.2747
+            }
+          }
+        ],
+        "cold": {
+          "Queue": {
+            "p50": 0.0004,
+            "p95": 0.0019,
+            "p99": 0.0029
+          },
+          "Transaction": {
+            "p50": 18.9105,
+            "p95": 27.9354,
+            "p99": 30.2085
+          },
+          "Commit": {
+            "p50": 26.8657,
+            "p95": 38.4474,
+            "p99": 43.9102
+          },
+          "Returned": {
+            "p50": 30.3106,
+            "p95": 42.2673,
+            "p99": 47.0586
+          },
+          "Device": {
+            "p50": 157.7828,
+            "p95": 271.9394,
+            "p99": 325.316
+          },
+          "Report": {
+            "p50": 134.135,
+            "p95": 235.9131,
+            "p99": 276.2119
+          },
+          "Ack": {
+            "p50": 159.6454,
+            "p95": 273.4782,
+            "p99": 327.0815
+          },
+          "SimulatedWrite": {
+            "p50": 1.654,
+            "p95": 3.2377,
+            "p99": 6.5863
+          },
+          "Verify": {
+            "p50": 1.4041,
+            "p95": 2.6356,
+            "p99": 4.3678
+          },
+          "End": {
+            "p50": 161.4945,
+            "p95": 274.9586,
+            "p99": 328.1883
+          }
+        },
+        "hot": {
+          "Queue": {
+            "p50": 112.3502,
+            "p95": 208.6359,
+            "p99": 242.5337
+          },
+          "Transaction": {
+            "p50": 7.3647,
+            "p95": 17.6213,
+            "p99": 25.8672
+          },
+          "Commit": {
+            "p50": 124.0683,
+            "p95": 220.7046,
+            "p99": 263.104
+          },
+          "Returned": {
+            "p50": 126.4221,
+            "p95": 222.4809,
+            "p99": 264.4136
+          },
+          "Device": {
+            "p50": 347.8894,
+            "p95": 464.9717,
+            "p99": 543.8656
+          },
+          "Report": {
+            "p50": 300.848,
+            "p95": 401.3004,
+            "p99": 466.0138
+          },
+          "Ack": {
+            "p50": 349.314,
+            "p95": 467.9742,
+            "p99": 545.5172
+          },
+          "SimulatedWrite": {
+            "p50": 1.4894,
+            "p95": 3.0335,
+            "p99": 6.7196
+          },
+          "Verify": {
+            "p50": 1.2206,
+            "p95": 2.3262,
+            "p99": 3.5827
+          },
+          "End": {
+            "p50": 350.8354,
+            "p95": 469.2491,
+            "p99": 547.1758
+          }
+        }
+      }
+    ],
+    "raw": "comparison.jsonl.gz",
+    "sha256": "8c81c097b42cc33738c7cc1f911eb2b1dd52fdcaae2e0dcc4914be17626b1a22"
+  },
+  "groupSummary": {
+    "base": {
+      "retained": 94,
+      "passed": 58,
+      "added": [],
+      "failed": [],
+      "notExecuted": 36
+    },
+    "postgres": {
+      "retained": 33,
+      "passed": 33,
+      "added": [],
+      "failed": [],
+      "notExecuted": 0
+    },
+    "sqlserver": {
+      "retained": 33,
+      "passed": 33,
+      "added": [],
+      "failed": [],
+      "notExecuted": 0
+    },
+    "mysql": {
+      "retained": 33,
+      "passed": 33,
+      "added": [],
+      "failed": [],
+      "notExecuted": 0
+    },
+    "redis": {
+      "retained": 7,
+      "passed": 7,
+      "added": [],
+      "failed": [],
+      "notExecuted": 0
+    },
+    "cap": {
+      "retained": 10,
+      "passed": 10,
+      "added": [],
+      "failed": [],
+      "notExecuted": 0
+    }
+  },
+  "loadedAssemblies": {
+    "NexDDD.Core": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Caching": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Web": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Observability": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.EntityFrameworkCore": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Redis": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Cap": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Cap.PostgreSql": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b",
+    "NexDDD.Provider.Snowflake": "2.0.0-alpha.2+dfc04dee7d1637ca72789ebbbdf313505f49c05b"
+  },
+  "pythonCases": {
+    "test_applicable_skip_and_changed_status": "Passed",
+    "test_baseline_and_new": "Passed",
+    "test_current_guides": "Passed",
+    "test_immutable_handoff": "Passed",
+    "test_metrics_require_all_rounds": "Passed",
+    "test_missing_group": "Passed",
+    "test_missing_original_packages": "Passed",
+    "test_nearest_rank": "Passed",
+    "test_remove_snowflake": "Passed",
+    "test_remove_upgrade_from_all_groups": "Passed",
+    "test_absent_stage": "Passed",
+    "test_atomic_interruption": "Passed",
+    "test_comparison_must_be_complete": "Passed",
+    "test_each_archived_fact": "Passed",
+    "test_failure_or_pending": "Passed",
+    "test_interrupted": "Passed",
+    "test_matching_but_incorrect_facts": "Passed",
+    "test_missing_summary_and_round": "Passed",
+    "test_modes": "Passed",
+    "test_only_summary_changed": "Passed",
+    "test_registry_and_index_evidence": "Passed",
+    "test_review_identity_and_decision": "Passed",
+    "test_same_count_cannot_replace_a_payment": "Passed",
+    "test_stale_or_damaged_evidence": "Passed",
+    "test_swapped_instructions": "Passed",
+    "test_target_does_not_fall_back_to_history": "Passed",
+    "test_target_version_and_source": "Passed",
+    "test_upgrade": "Passed",
+    "test_wrong_payment_or_projection": "Passed"
+  },
+  "pythonAdded": [
+    "test_each_archived_fact",
+    "test_matching_but_incorrect_facts",
+    "test_only_summary_changed",
+    "test_registry_and_index_evidence",
+    "test_review_identity_and_decision",
+    "test_same_count_cannot_replace_a_payment",
+    "test_swapped_instructions",
+    "test_wrong_payment_or_projection"
+  ],
+  "additionalStages": [
+    "registry",
+    "unique"
+  ],
+  "environment": {
+    "system": "Debian 13 x86_64",
+    "processor": "AMD EPYC 9V74",
+    "visibleCpu": 5,
+    "cpuQuota": 4,
+    "memoryGiB": 16,
+    "sdk": "10.0.405",
+    "runtimes": [
+      "10.0.16",
+      "8.0.34"
+    ],
+    "isolatedImages": [
+      "postgres:17-alpine",
+      "mcr.microsoft.com/mssql/server:2022-latest (Developer)",
+      "mysql:8.4",
+      "redis:7-alpine",
+      "rabbitmq:4-alpine"
+    ],
+    "startedUtc": "20261217T142810.779912Z"
+  },
+  "pilotRetryableLogEntries": 1,
+  "development": {
+    "commits": {
+      "7185279": "71852794d787856efd02afa2a21242d331db5f98",
+      "01db4db": "01db4db3e3fa849821278aaff396da6b348d317b",
+      "33d2426": "33d24268c3067930f15eb042f2a433bf7dae7384",
+      "6d18db1": "6d18db19f0a3d68ee2690a3ebed8e0253aeeb046",
+      "f4f7439": "f4f7439fa420009482e2531c54c0ec57ceba8cad"
+    },
+    "negativeCases": {
+      "handoff": {
+        "failures": 15,
+        "tests": 26
+      },
+      "limits": {
+        "code": "23505",
+        "constraint": "published_pkey"
+      },
+      "restore": "NU1603",
+      "prefix": "named-page",
+      "missing": [
+        "registry",
+        "unique"
+      ]
+    },
+    "tamperChecks": 310,
+    "capWriterRetests": 3,
+    "firstAutomaticMs": {
+      "Native": {
+        "restore": 1690.74,
+        "build": 3150.2,
+        "isolatedRun": 7693.63,
+        "environmentAndLaunch": 5939.8,
+        "schema": 1002.49,
+        "first": 1472.13
+      },
+      "Nex": {
+        "restore": 1411.1,
+        "build": 1487.2,
+        "isolatedRun": 7137.14,
+        "environmentAndLaunch": 5053.1,
+        "schema": 1124.08,
+        "first": 1719.85
+      }
+    },
+    "baseline": {
+      "Native": {
+        "domain": {
+          "lines": 19,
+          "types": 1
+        },
+        "contracts": {
+          "lines": 11,
+          "types": 7
+        },
+        "storage": {
+          "lines": 56,
+          "types": 3
+        },
+        "write": {
+          "lines": 27,
+          "types": 1
+        },
+        "query": {
+          "lines": 54,
+          "types": 1
+        },
+        "tests": {
+          "lines": 135,
+          "types": 1
+        },
+        "application": {
+          "lines": 167,
+          "types": 13
+        },
+        "project": {
+          "lines": 15,
+          "types": 0
+        }
+      },
+      "Nex": {
+        "domain": {
+          "lines": 20,
+          "types": 1
+        },
+        "contracts": {
+          "lines": 11,
+          "types": 7
+        },
+        "storage": {
+          "lines": 47,
+          "types": 3
+        },
+        "write": {
+          "lines": 28,
+          "types": 1
+        },
+        "query": {
+          "lines": 32,
+          "types": 1
+        },
+        "tests": {
+          "lines": 135,
+          "types": 1
+        },
+        "application": {
+          "lines": 138,
+          "types": 13
+        },
+        "project": {
+          "lines": 15,
+          "types": 0
+        }
+      }
+    },
+    "optionalFilter": {
+      "name": "NamePrefix",
+      "filesPerArm": 2,
+      "sitesPerArm": 2,
+      "additionsPerArm": 2,
+      "deletionsPerArm": 1,
+      "originalTerminalsChanged": 0,
+      "patch": "verification/development/name-prefix.diff"
+    },
+    "diagnoses": [
+      {
+        "arm": "Native",
+        "diagnostic": "NU1603 离线包版本不足。检查 Meters.csproj 的 EF Core 与 Relational 引用并固定到本地源的 10.0.16。",
+        "elapsedMs": 1876.29
+      },
+      {
+        "arm": "Nex",
+        "diagnostic": "缺少租户授权 ITenantAccess。在 AddNexDDD 后调用 AddMultiTenancy<Session>，先建立主体再进入租户。",
+        "elapsedMs": 12515.0
+      },
+      {
+        "arm": "Nex",
+        "diagnostic": "商户写入条件缺少并发令牌。在 OnModelCreating 调用 Property(x => x.Merchant).IsConcurrencyToken()。",
+        "elapsedMs": 11707.13
+      }
+    ],
+    "humanTrial": "待业务团队独立试用",
+    "humanMinutes": null,
+    "cleanStart": {
+      "memory": 4,
+      "database": 17,
+      "assertions": 85,
+      "firstVersion": 1,
+      "retestedFromZip": true,
+      "missingPackagesRejected": true
+    }
+  },
+  "handoff": {
+    "syntheticUpgrade": true,
+    "originalRejected": true,
+    "realUpgrade": "未产生新版本，待下次候选验证",
+    "copied": false
+  },
+  "artifacts": {
+    "verification/M10/comparison.dependencies.json": "4304e0d75e78b7faf45f22981b6d66fb587ef26dc332c5ebd838066ffaaf1427",
+    "verification/M10/comparison.jsonl.gz": "8c81c097b42cc33738c7cc1f911eb2b1dd52fdcaae2e0dcc4914be17626b1a22",
+    "verification/M10/concurrency.json": "05816b85a4f9f20b1f01e33bca0ef93d14691425ea1cf7c06399127d73f35918",
+    "verification/M10/limits.dependencies.json": "4304e0d75e78b7faf45f22981b6d66fb587ef26dc332c5ebd838066ffaaf1427",
+    "verification/M10/limits.json": "df1ff9f5f30e2b80ab299d336c6fdad04416401914819f6bb333f5409774b5d1",
+    "verification/M10/metrics.json.gz": "4b93fac337d160ffa0688f3f9214c00faaf242c63eb2cf552e31aba5b739466c",
+    "verification/M10/onboarding.json": "c64d0895404f36b9e9d323dea4509b1b38fa6e6199126f8b224d1394aed7f211",
+    "verification/M10/packages/SHA256SUMS": "4131f0400d6d5e62e31364e9e409b084d478cff8aa2f435378a7fcac2df07708",
+    "verification/M10/packages/packages.json": "61581c97486d9e3da35fbf53e3567e7a7966eb59123eb44fcae3ad86b329f0db",
+    "verification/M10/pilot.json": "c1b6021bfba69e4d3deb4698c158a5e2e0e9adeff25a612484d016c12dae388f",
+    "verification/M10/recovery.json": "014baa3e81b4162f10f19aeddcc8183ee53d84cec9944292db452865c2047934",
+    "verification/M10/registry.json": "9929600a169ccefd4d267d4263f3ab2f8ec36aff5212b4cfe3baff3902d36115",
+    "verification/M10/summary.json": "c28f487e88fef3377d3888d1eb39150828a6fb1b4c78aac7dc62730724c23b55",
+    "verification/M10/unique.dependencies.json": "4304e0d75e78b7faf45f22981b6d66fb587ef26dc332c5ebd838066ffaaf1427",
+    "verification/M10/unique.json": "c220a84d75663e6b85255da8b5b74fff73b827cba1183c97123e3a04602c3c45",
+    "verification/M10/water.dependencies.json": "4304e0d75e78b7faf45f22981b6d66fb587ef26dc332c5ebd838066ffaaf1427",
+    "verification/M10/water.json": "90fb61493f3b4c4bf2b6283abd3268e7a7f15c3477825d92971357de844de84c",
+    "verification/check.py": "ae78c372275363cef48e5cc40713de3e9f9641931db93e5a0a0cb6ac70e96bad",
+    "verification/development/baseline/Common/Contracts.cs": "cfb853353c6b236ce9fd6b0a66dd75e0f938f6a372f28cd7400254444409c7de",
+    "verification/development/baseline/Native/Lookup.cs": "6d56b694835913e15f6c4868dbde72565100f4586814890be81f5b33ff24f87a",
+    "verification/development/baseline/Nex/Lookup.cs": "e846d414da72a4fc30e10ac146a123e071e2af6512a6620787ae79a997d528fe",
+    "verification/development/baseline.json": "05812b9ea7858fe180836406c7e1a06f5f6f65df4569fef32ec9747e8c610c10",
+    "verification/development/before.json": "f469477456bf5d57a10ec48db992a9ccd868536623e0080c8b51b87bec38c4a8",
+    "verification/development/diagnosis.json": "2e589800952826526742761a2d20786c1007b4ee19dfc55d03708755a4d70d1b",
+    "verification/development/filtered.json": "0ce692a5d32eed314fd560bf42d7be8ee139b4ce7307fee847fdd72e287661ab",
+    "verification/development/first-paths.json": "a002d17f9e5d47babf0e57673384d7fc7f2bff080f08a2eb554acdb6ff1ff5fa",
+    "verification/development/first.json": "ce1b6f671e69423c3513f03ee1037628c3dfa88a919165cc8e27e318d4175aca",
+    "verification/development/index.json": "376e9fc83cebcdf8f38fecca4d7cac0f73f354bafd598dc6b75e011d29d26d99",
+    "verification/development/name-prefix.diff": "12b801cefd21a067b6ab4ebf9340fd00a2d914feba3c710bad4541929dde1359",
+    "verification/development/retest-1.json": "4f628bab5f81426d0e364313bfce2b207f3e6b6e3304f66b43518a14335f32b0",
+    "verification/development/retest-2.json": "5e33c32a7ebe8ea1d8c6a2607771a6e0f457c649c13f9ef31e6e250016bdc7e0",
+    "verification/development/retest-3.json": "606ddf50baf282cf1aedc09e08aef21cc955c47fabe51202bdb3a718d0efc554",
+    "verification/development/retest-4.json": "4944c1d248ac28339a8fabb0ee15205db06a53d2f59941b1ff18c0da4d1ae20a",
+    "verification/development/statement.json": "2d7927b6c927b6306a97e43468e8035259d2bbb3f652f97ff38b3d2ebd1187af",
+    "verification/tests/base/0.trx": "55c3f16f0097a6cc1f24c8e79f1e38b5479f0e90557702c5dafd5ba461f197ee",
+    "verification/tests/base/1.trx": "49b6b9d6eccd6d20693735a3c64e5bb7959b8dba7dc3a53ee11d183ee6639fbf",
+    "verification/tests/base/2.trx": "99a13b53864c2f445a6d6bc15e80b88e57636d6700f8934eaddd64cd8acd9b9d",
+    "verification/tests/base/3.trx": "2d41941682b0ba86457cb729771c581da2f9be082ce5165689a07397609ec980",
+    "verification/tests/base/4.trx": "fbcbc4d262af55fe8444defb8700e50a184e4c2bf2b777342f4b8562462e40e6",
+    "verification/tests/base/5.trx": "9e32aa9c284308114baf63b73c01449f36003be61b45bf812c8f9580694cea61",
+    "verification/tests/base/6.trx": "bc03e23d39417d73834614c312993ff92efb1ff1e3eeb2ad79d7d0230928546a",
+    "verification/tests/cap/0.trx": "c74108bb737bc3c033ab6567392379918e9fa34e6a477bfb87656155a9841c49",
+    "verification/tests/mysql/0.trx": "deefb6056dba8bc20323c047dcc9d89e7eed5dc77fafe71672b30b172686b4b8",
+    "verification/tests/postgres/0.trx": "baa1d457f3c8c355326053f1fd3a77159cf346dab1ee709e816d5f9922672710",
+    "verification/tests/redis/0.trx": "973c227eeec424bebb22add5ebe3b54b2fdc503dc06948731246397fa0eff4ad",
+    "verification/tests/sqlserver/0.trx": "e71a9eadb6418a3151f4375cba18c67319947aa92f51ffe5f987673b276cab9d"
+  }
+}

@@ -1,6 +1,6 @@
 # 水电表档案开发成本对照
 
-[两套实现及同一份黑盒测试](../../v2/tests/MeterRegistry/) · [统计脚本](../../v2/eng/registry_cost.py)
+[全量验收](M10-acceptance.md) · [逐项数据与摘要](M10-results.json) · [两套实现及同一份黑盒测试](../../v2/tests/MeterRegistry/) · [统计脚本](../../v2/eng/registry_cost.py)
 
 ## 怎样复跑
 

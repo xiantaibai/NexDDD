@@ -20,6 +20,7 @@ NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0
 
 当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。使用 [M7 原始包及其验收记录](docs/development/M7-acceptance.md)，共 94 项适用用例。未公开发布。
 
+- [M10 验收与内部 Beta 建议](docs/development/M10-acceptance.md) · [逐例数据](docs/development/M10-results.json) · [进度与失败修复](docs/development/M10-progress.md)
 - [M9 交接、逐笔对账与性能对照](docs/development/M9-acceptance.md) · [水电表应用复跑](docs/development/M9-water.md) · [逐例结果](docs/development/M9-results.json) · [进度](docs/development/M9-progress.md)
 - [M8 验收与内部试点建议](docs/development/M8-acceptance.md) · [分组测试、故障与性能数据](docs/development/M8-results.json) · [开发进度](docs/development/M8-progress.md)
 - [快速开始与候选包](docs/development/candidate.md) · [构建版本](v2/Directory.Build.props) · [包清单](v2/eng/candidate-packages.txt) · [从空目录接入水电表](docs/development/M8-onboarding.md)
