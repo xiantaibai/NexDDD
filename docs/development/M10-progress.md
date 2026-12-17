@@ -24,3 +24,9 @@
 - 基于 01db4db 先给请求和断言增加 NamePrefix，旧查询在 named-page 失败。每端只改契约和筛选两处，四个终端无须各写一次。最终手写应用 168 对 139 行。排除相同的 202 行验收驱动。
 - `python3 v2/eng/registry_cost.py /tmp/m103.json` 两端各 85 次断言通过，覆盖稳定排序、空页、非法输入、区间和时区、撤权回滚、取消与 SQL 形状。另跑 verify_water.py functional，旧流水两种商户范围均为 Page 2、Slice 1、导出 1、汇总 1。复查写入 SQL，两个实现均有 Id、Merchant、TenantId、Version 条件。批量写入行为未改。
 - `python3 v2/eng/registry_cost.py /tmp/m103-errors.json --diagnose` 复现 3 项错误，返回针对性的脱敏修复提示。[报告](M10-cost.md)列出每项成本。现有表达式、分页和 EF 分组能覆盖两个模块，未增加抽象。bash v2/eng/verify.sh 成功，常规 58 通过、36 分环境，Python 28 项、Core、契约及 Basic 通过。
+
+## M10-04　从空目录接入
+
+- 之前 README 没有普通数据库模块的独立首跑命令。现在分为内存、普通档案和可靠消息。[首次接入](M10-start.md)提供独立离线清单和可复制示例。无新增模板参数。只操作临时目录，不提交包。
+- 先在受限环境运行模板，系统互斥量不可创建。改在授权的本机环境执行 `FEED=/tmp/m104-feed bash v2/tests/MeterRegistry/start.sh memory` 和同入口 database。内存模板创建商品并查询，4 个实际运行依赖。数据库独立还原 17 个包并通过 85 次断言。逐项核对两个空缓存的来源和内容。文档中建档片段另提取编译、对隔离库实跑并读回版本 1。
+- 复查两个入口互不要求对方依赖。python3 v2/eng/regression.py 验证当前链接。bash v2/eng/verify.sh 成功，58 通过、36 分环境，Python 28 项、Core 依赖、公开契约及 Basic 均通过。[试用表](M10-feedback.md)尚无参与者，真人接入待反馈。

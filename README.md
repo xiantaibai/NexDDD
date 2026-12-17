@@ -4,6 +4,18 @@
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
 
+## 从一个应用开始
+
+使用 .NET 10 SDK、Bash 和可信的离线包目录。前两条路线按[首次接入](docs/development/M10-start.md)设置 FEED。下列命令从仓库根目录运行。只需选择一条路线。
+
+| 目标 | 包与环境 | 第一条命令 | 预期与常见错误 |
+|---|---|---|---|
+| 内存示例 | 本地模板、Core、微软 DI，无需数据库 | `bash v2/tests/MeterRegistry/start.sh memory` | 创建并查询商品“水表”。缺包时核对 FEED 和内存清单 |
+| 普通 PostgreSQL 模块 | Core、EF Provider、微软 DI、Npgsql EF，另需本机 Docker、OpenSSL 与 PostgreSQL 17 镜像 | `bash v2/tests/MeterRegistry/start.sh database` | 建档、查询、冲突与 85 次断言通过。缺 ITenantAccess 时检查 AddMultiTenancy |
+| 可靠消息 | 增加 CAP PostgreSQL 适配、CAP RabbitMQ 和 Redis Provider，使用 PostgreSQL、RabbitMQ、Redis 隔离镜像及 Python 3 | `bash v2/eng/verify.sh && python3 v2/eng/verify_water.py functional /tmp/water-trial.json` | 输出独立应用逐笔核对通过。用新文件名，原包缺失时按[候选指南](docs/development/candidate.md)配置 NEXDDD_HISTORY_FEED |
+
+[档案成本对照](docs/development/M10-cost.md) · [业务团队试用表](docs/development/M10-feedback.md) · [可靠消息与核实](docs/development/M9-water.md) · [旧库迁移](docs/development/M7-pilot.md)
+
 ## 当前内部试点
 
 当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。使用 [M7 原始包及其验收记录](docs/development/M7-acceptance.md)，共 94 项适用用例。未公开发布。
