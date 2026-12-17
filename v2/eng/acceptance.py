@@ -10,7 +10,7 @@ from verify_metrics import summarize
 
 root = Path(__file__).resolve().parents[1]
 required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages",
-            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics"}
+            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water"}
 
 
 def source():
@@ -44,7 +44,7 @@ def validate(run, summary, version, *, handoff=False):
     check(summary.get("head") == head, "head")
     check(not changes, "sourceChanges")
     check(regression(summary) == summary.get("added"), "added")
-    for name in ("pilot", "onboarding", "concurrency", "recovery"):
+    for name in ("pilot", "onboarding", "concurrency", "recovery", "water"):
         path = run / f"{name}.json"
         check(path.is_file() and summary.get(name) and json.loads(path.read_text()) == summary[name], name)
     check(summary["pilot"]["performance"]["count"] == 120 and not summary["pilot"]["performance"]["errors"], "pilot")
@@ -88,3 +88,13 @@ def validate(run, summary, version, *, handoff=False):
               and tested.get("original") == {k: origin[f"{k}.{target}.nupkg"] for k in framework}
               and tested.get("loaded") == dict.fromkeys(framework, target)
               and all(tested["direct"][k] == f"[{target}]" for k in framework), "onboarding " + role)
+
+    water = summary["water"]
+    check(water["sameResponses"] == 8 and water["conflicts"] == 4 and water["revoked"] and water["crossTenantDenied"]
+          and water["recovered"]["status"] == "Matched" and water["manual"]["status"] == "Manual"
+          and len({(x["tenant"], x["number"]) for x in water["facts"]}) == 13, "water")
+    graph = summary.get("waterDependencies", {})
+    modules = (*framework, "NexDDD.Provider.Cap", "NexDDD.Provider.Cap.PostgreSql", "NexDDD.Provider.Redis")
+    check(graph.get("isolated") and graph.get("version") == version and graph.get("projectReferences") == 0
+          and graph["sha256"] == {n: hashes[f"{n}.{version}.nupkg"] for n in modules}
+          and graph == json.loads((run / "water.dependencies.json").read_text()), "waterDependencies")

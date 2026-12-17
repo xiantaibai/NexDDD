@@ -43,7 +43,15 @@ class HandoffTests(unittest.TestCase):
             target["loaded"][name] = cls.version
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
-        for key in ("pilot", "onboarding", "concurrency", "recovery"):
+        source["stages"]["water"] = 0
+        source["water"] = dict(sameResponses=8, revoked=True, crossTenantDenied=True, conflicts=4,
+                               recovered=dict(status="Matched"), manual=dict(status="Manual"),
+                               facts=[dict(tenant=11, number=str(i)) for i in range(13)])
+        source["waterDependencies"] = dict(isolated=True, version=cls.version, projectReferences=0,
+            sha256={n: hashes[f"{n}.{cls.version}.nupkg"] for n in ("NexDDD.Core", "NexDDD.Provider.Cap",
+                "NexDDD.Provider.Cap.PostgreSql", "NexDDD.Provider.Redis", "NexDDD.Provider.EntityFrameworkCore")})
+        (run / "water.dependencies.json").write_text(json.dumps(source["waterDependencies"]))
+        for key in ("pilot", "onboarding", "concurrency", "recovery", "water"):
             (run / f"{key}.json").write_text(json.dumps(source[key]))
         raw = []
         for hot in (False, True):
@@ -74,7 +82,7 @@ class HandoffTests(unittest.TestCase):
         self.attempt(self.good)
 
     def test_absent_stage(self):
-        for key in ("onboarding", "concurrency", "recovery", "metrics"):
+        for key in ("onboarding", "concurrency", "recovery", "metrics", "water"):
             with self.subTest(key=key):
                 data = deepcopy(self.good)
                 del data["stages"][key]

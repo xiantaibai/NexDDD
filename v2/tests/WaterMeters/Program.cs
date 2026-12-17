@@ -1,0 +1,24 @@
+if (args is ["pending", var identity, var value])
+{
+    using var endpoint = Create(subscribe: false);
+    await Review.CreatePending(new Client(endpoint), Guid.Parse(identity), JsonSerializer.Deserialize<Payment>(value)!);
+    Environment.Exit(73);
+}
+if (args is ["decide" or "apply" or "audit", var id])
+{
+    using var reviewer = Create(subscribe: false);
+    await Review.Step(new Client(reviewer), Guid.Parse(id), args[0]);
+    return;
+}
+if (args is not ["functional", var output]) throw new ArgumentException("指定隔离验证模式及结果文件");
+using var host = Create();
+var client = new Client(host);
+await Book.Init(client);
+await Book.Seed(client, 11, 701, 702, 703, 704);
+await Book.Seed(client, 22, 801, 802);
+var opening = await Book.Balances();
+await Start(host);
+var evidence = await Scenarios.Run(client, opening);
+await host.StopAsync();
+await File.WriteAllTextAsync(output, JsonSerializer.Serialize(evidence));
+Console.WriteLine("独立应用逐笔核对通过");
