@@ -1,6 +1,6 @@
 # NexDDD 2.0
 
-2026-12-16 · Q1–Q133 · 15 份架构决策 · M1–M5 的 21 项任务 · M6 的 7 项改造 · T01–T14
+2026-12-17 · Q1–Q133 · 15 份架构决策 · M1–M5 的 21 项任务 · M6 的 7 项改造 · T01–T14
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
 
@@ -8,6 +8,7 @@ NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0
 
 当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。使用 [M7 原始包及其验收记录](docs/development/M7-acceptance.md)，共 94 项适用用例。未公开发布。
 
+- [M9 交接、逐笔对账与性能对照](docs/development/M9-acceptance.md) · [水电表应用复跑](docs/development/M9-water.md) · [逐例结果](docs/development/M9-results.json) · [进度](docs/development/M9-progress.md)
 - [M8 验收与内部试点建议](docs/development/M8-acceptance.md) · [分组测试、故障与性能数据](docs/development/M8-results.json) · [开发进度](docs/development/M8-progress.md)
 - [快速开始与候选包](docs/development/candidate.md) · [构建版本](v2/Directory.Build.props) · [包清单](v2/eng/candidate-packages.txt) · [从空目录接入水电表](docs/development/M8-onboarding.md)
 - 默认模板只依赖 Core 及微软 DI。按需选择 [EF Core 数据访问](docs/development/database-matrix.md)、[Redis](docs/development/redis.md)、[CAP](docs/development/messaging.md)、[Snowflake](v2/src/Providers/NexDDD.Provider.Snowflake/README.md)、[Web 与缓存](docs/development/web.md)及[诊断](docs/development/performance.md)。

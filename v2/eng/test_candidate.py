@@ -11,6 +11,7 @@ from candidate_evidence import stage, archived
 from unittest.mock import patch
 
 
+# <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[2]

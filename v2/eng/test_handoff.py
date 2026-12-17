@@ -32,6 +32,7 @@ def synthetic_comparison(path):
     return compare(path)
 
 
+# <summary>以合成升级包验证真实交接入口的完成条件，在复制前拦截并检查每个反例。</summary>
 class HandoffTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
