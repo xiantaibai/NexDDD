@@ -4,13 +4,14 @@ from pathlib import Path
 import subprocess
 from tempfile import NamedTemporaryFile
 
+from compare_water import compare
 from candidate_evidence import digest, history
 from regression import regression
 from verify_metrics import summarize
 
 root = Path(__file__).resolve().parents[1]
 required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages",
-            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water"}
+            "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison"}
 
 
 def source():
@@ -44,7 +45,7 @@ def validate(run, summary, version, *, handoff=False):
     check(summary.get("head") == head, "head")
     check(not changes, "sourceChanges")
     check(regression(summary) == summary.get("added"), "added")
-    for name in ("pilot", "onboarding", "concurrency", "recovery", "water"):
+    for name in ("pilot", "onboarding", "concurrency", "recovery", "water", "limits"):
         path = run / f"{name}.json"
         check(path.is_file() and summary.get(name) and json.loads(path.read_text()) == summary[name], name)
     check(summary["pilot"]["performance"]["count"] == 120 and not summary["pilot"]["performance"]["errors"], "pilot")
@@ -98,3 +99,14 @@ def validate(run, summary, version, *, handoff=False):
     check(graph.get("isolated") and graph.get("version") == version and graph.get("projectReferences") == 0
           and graph["sha256"] == {n: hashes[f"{n}.{version}.nupkg"] for n in modules}
           and graph == json.loads((run / "water.dependencies.json").read_text()), "waterDependencies")
+
+    limits = summary["limits"]
+    check(limits["limits"] == dict(perKey=1, fullRejected=1, canceled=1, timedOut=1, exceptionReleased=True, idle=0),
+          "limits")
+    processes = limits["processes"]
+    check(processes["lostExit"] == 81 and processes["replay"] == 300 and processes["unknownCalls"] == 1
+          and processes["writers"] == 2 and processes["balance"] == 326 and len(processes["facts"]) == 18, "limits 进程")
+    try:
+        check(compare(run / "comparison.jsonl", verify=True) == summary.get("comparison"), "comparison")
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"comparison 证据异常 {error}") from error

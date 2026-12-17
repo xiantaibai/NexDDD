@@ -12,6 +12,26 @@ from handoff import handoff
 from verify_metrics import summarize
 
 
+def synthetic_comparison(path):
+    from compare_water import cases, compare
+    with path.open("w") as file:
+        for index, (shape, width) in enumerate(cases):
+            for n in range(4):
+                size = max(width, 10) if not n else 334
+                samples = []
+                for i in range(size):
+                    account = 701 if shape == "hot" or shape == "mixed" and i % 2 == 0 else 702 + (i//2 if shape == "mixed" else i) % 32
+                    request = dict(Account=account, Amount=1, Payment=f"{shape}-{width:02}-{n}-{i:04}", Fingerprint="test")
+                    samples.append(dict(Request=request, Status="success", Receipt=201, Rollbacks=0, VersionRetries=0,
+                                        Queue=0, Transaction=1, Commit=1, Returned=2, Device=3, Report=3, Ack=4,
+                                        SimulatedWrite=1, Verify=1, End=5))
+                for mode in ("AB" if (n+index)%2 == 0 else "BA"):
+                    file.write(json.dumps(dict(shape=shape, width=width, count=size, strategy=mode, round=n, valid=True,
+                                             allocated=100, elapsed=100, sql=100, checkSql=1, batchVerifyMs=1,
+                                             samples=samples)) + "\n")
+    return compare(path)
+
+
 class HandoffTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -43,7 +63,11 @@ class HandoffTests(unittest.TestCase):
             target["loaded"][name] = cls.version
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
-        source["stages"]["water"] = 0
+        source["stages"].update(water=0, limits=0, comparison=0)
+        source["limits"] = dict(limits=dict(perKey=1, fullRejected=1, canceled=1, timedOut=1, exceptionReleased=True, idle=0),
+                                processes=dict(lostExit=81, replay=300, unknownCalls=1, writers=2, balance=326, facts=list(range(18))))
+        (run / "limits.json").write_text(json.dumps(source["limits"]))
+        source["comparison"] = synthetic_comparison(run / "comparison.jsonl")
         source["water"] = dict(sameResponses=8, revoked=True, crossTenantDenied=True, conflicts=4,
                                recovered=dict(status="Matched"), manual=dict(status="Manual"),
                                facts=[dict(tenant=11, number=str(i)) for i in range(13)])
@@ -82,7 +106,7 @@ class HandoffTests(unittest.TestCase):
         self.attempt(self.good)
 
     def test_absent_stage(self):
-        for key in ("onboarding", "concurrency", "recovery", "metrics", "water"):
+        for key in ("onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison"):
             with self.subTest(key=key):
                 data = deepcopy(self.good)
                 del data["stages"][key]
@@ -167,3 +191,18 @@ class HandoffTests(unittest.TestCase):
             with patch("pathlib.Path.replace", side_effect=OSError("中断")), self.assertRaises(OSError):
                 save(run, {"complete": True})
             self.assertIs(json.loads((run / "summary.json").read_text())["complete"], False)
+
+    def test_comparison_must_be_complete(self):
+        from compare_water import compare
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pair.jsonl"
+            raw = (self.run_dir / "comparison.jsonl").read_text()
+            path.write_text(raw.splitlines()[0])
+            with self.assertRaisesRegex(ValueError, "轮次"):
+                compare(path)
+            path.write_text(raw.replace('"success"', '"canceled"', 1))
+            with self.assertRaisesRegex(ValueError, "请求或对账失败"):
+                compare(path)
+            path.write_text(raw.replace('"Queue": 0', '"Queue": 10', 1))
+            with self.assertRaisesRegex(ValueError, "时序"):
+                compare(path)

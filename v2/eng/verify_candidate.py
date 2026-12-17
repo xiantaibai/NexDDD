@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from acceptance import save as atomic_save, source, validate
 from candidate_version import version
 from candidate_evidence import archived
+from compare_water import compare
 from verify_metrics import summarize
 from regression import regression, check_docs, baseline
 import json
@@ -108,6 +109,9 @@ run("water", sys.executable, "eng/verify_water.py", "functional", output / "wate
 summary["water"] = json.loads((output / "water.json").read_text())
 summary["waterDependencies"] = json.loads((output / "water.dependencies.json").read_text())
 save()
+run("limits", sys.executable, "eng/verify_water.py", "limits", output / "limits.json", "--packages", candidate)
+summary["limits"] = json.loads((output / "limits.json").read_text())
+save()
 run("pilot", "bash", "eng/run-pilot.sh", output / "pilot.json")
 summary["pilot"] = json.loads((output / "pilot.json").read_text())
 save()
@@ -124,6 +128,9 @@ except (OSError, KeyError, ValueError) as error:
     summary["pending"].append("计量证据异常 " + str(error))
     save()
     raise
+save()
+run("comparison", sys.executable, "eng/verify_water.py", "comparison", output / "comparison.jsonl", "--packages", candidate)
+summary["comparison"] = compare(output / "comparison.jsonl")
 save()
 if summary["pending"]:
     print("未完成验收。", *summary["pending"], flush=True)

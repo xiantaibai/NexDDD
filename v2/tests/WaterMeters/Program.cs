@@ -1,3 +1,17 @@
+if (args is ["smoke" or "comparison", var raw]) { await Comparison.Run(raw, args[0] == "smoke"); return; }
+if (args is ["writer", var mode, var dir]) { await Writers.Child(mode, dir); return; }
+if (args is ["limits", var path])
+{
+    var limits = await LimitChecks.Run();
+    using var server = Create();
+    var admin = new Client(server);
+    await Book.Init(admin);
+    await Start(server);
+    var processes = await Writers.CheckProcesses(admin);
+    await server.StopAsync();
+    await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new { limits, processes }));
+    return;
+}
 if (args is ["pending", var identity, var value])
 {
     using var endpoint = Create(subscribe: false);

@@ -61,6 +61,9 @@ sealed class Credit(IRepository<MeterAccount, long> accounts, IRepository<Postin
 sealed class Attempt
 {
     public int Calls;
+    public long Began, Committed;
+    public int Rollbacks;
+    public double TransactionMs;
     public TransactionOutcome? Outcome;
 }
 
