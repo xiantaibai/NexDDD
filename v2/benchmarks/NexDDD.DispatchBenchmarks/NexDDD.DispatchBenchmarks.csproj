@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- 仅在独立基准中对照 1.x 的版本，避免将 MediatR 引入框架或示例。 -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../samples/NexDDD.Samples.Basic.Api/NexDDD.Samples.Basic.Api.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MediatR" Version="[12.3.0]" />
+    <PackageReference Include="MediatR.Contracts" Version="[2.0.1]" />
+  </ItemGroup>
+</Project>
