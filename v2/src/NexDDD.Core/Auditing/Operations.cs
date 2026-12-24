@@ -1,4 +1,5 @@
 using NexDDD.Diagnostics;
+using NexDDD.Dispatching;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -32,27 +33,43 @@ public interface IAuditSelection
 /// <summary>在授权和处理外层记录操作，隔离普通存储失败并输出无敏感数据的警告。</summary>
 internal static class Operations
 {
-    internal static async Task<T> RunAsync<T>(IServiceProvider services, Type operation, bool write, Func<Task<T>> run)
+    /// <summary>包裹一次调度并记录耗时、结果和普通审计；审计写入失败只告警，业务异常保持原样传播。</summary>
+    /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+    /// <param name="dispatcher">当前作用域的分发器，作为参数传递以避免逐次创建闭包。</param>
+    /// <param name="request">需要分发的命令或查询。</param>
+    /// <param name="ct">向业务调用传递的取消信号，普通审计独立完成。</param>
+    /// <typeparam name="TRequest">命令或查询的入口契约。</typeparam>
+    /// <param name="write">是否为命令写入路径，用于筛选行为和诊断分类。</param>
+    /// <param name="run">实际业务调用委托，其异常应按原语义传播。</param>
+    /// <param name="stores">已解析的显式审计集合，空值表示在操作结束时从当前作用域取得。</param>
+    /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
+    /// <returns>原业务调用的返回值，审计写入失败不替换该结果。</returns>
+    internal static async Task<T> RunAsync<TRequest, T>(IServiceProvider services, Dispatcher dispatcher,
+        TRequest request, bool write, CancellationToken ct, Func<Dispatcher, TRequest, CancellationToken, Task<T>> run,
+        IEnumerable<IOperationAuditStore>? stores = null)
+        where TRequest : notnull
     {
-        using var measurement = NexDiagnostics.Begin(write ? "command" : "query");
+        var operation = request.GetType();
+        using var measurement = NexDiagnostics.IsEnabled ? NexDiagnostics.Begin(write ? "command" : "query") : null;
         var clock = services.GetRequiredService<TimeProvider>();
         var current = services.GetRequiredService<ICurrentContext>();
         var started = clock.GetUtcNow();
         var ticks = clock.GetTimestamp();
+        // 在业务可能切换上下文之前冻结入口信息，审计保留本次调用最初的身份和目标。
         var actor = current.Actor;
         var tenant = current.Tenant;
         var trace = current.TraceId ?? Activity.Current?.TraceId.ToString();
         Exception? failure = null;
         try
         {
-            var value = await run();
-            measurement.Succeed();
+            var value = await run(dispatcher, request, ct);
+            measurement?.Succeed();
             return value;
         }
         catch (Exception ex)
         {
             if (ex is CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain })
-                measurement.Unknown();
+                measurement?.Unknown();
             failure = ex;
             throw;
         }
@@ -65,12 +82,19 @@ internal static class Operations
                     var (result, code) = Classify(failure);
                     if (result == OperationOutcome.Returned && services.GetService<IUnitOfWorkManager>()?.Current != null)
                         result = OperationOutcome.PendingCommit;
-                    var entry = new OperationAudit(operation.Name, actor, tenant, trace, started.ToUniversalTime(),
-                        clock.GetElapsedTime(ticks), result, code);
-                    services.GetService<ILogger<OperationAudit>>()?.LogInformation(
-                        "操作 {Operation} 结果 {Outcome} 错误码 {Code} 追踪 {TraceId}", entry.Operation, result, code, trace);
-                    foreach (var store in services.GetServices<IOperationAuditStore>())
+                    var elapsed = clock.GetElapsedTime(ticks);
+                    var logger = services.GetService<ILogger<OperationAudit>>();
+                    if (logger?.IsEnabled(LogLevel.Information) == true)
+                        logger.LogInformation("操作 {Operation} 结果 {Outcome} 错误码 {Code} 追踪 {TraceId}",
+                            operation.Name, result, code, trace);
+                    // 只在实际存在存储时创建快照，多个接收方共享同一份不可变记录。
+                    OperationAudit? entry = null;
+                    foreach (var store in stores ?? services.GetServices<IOperationAuditStore>())
+                    {
+                        entry ??= new OperationAudit(operation.Name, actor, tenant, trace, started.ToUniversalTime(),
+                            elapsed, result, code);
                         await store.RecordAsync(entry, CancellationToken.None);
+                    }
                 }
             }
             catch (Exception)

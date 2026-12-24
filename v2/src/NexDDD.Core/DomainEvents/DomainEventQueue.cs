@@ -21,6 +21,9 @@ public sealed class DomainEventQueue
     private readonly List<IDomainEventSource> _sources = [];
     private bool _draining;
 
+    /// <summary>队列已有事件或来源时需要排空；排空期间仍须进入原有重入检查。</summary>
+    internal bool RequiresDrain => _draining || _events.Count != 0 || _sources.Count != 0;
+
     public void Enqueue(IDomainEvent item)
     {
         ArgumentNullException.ThrowIfNull(item);

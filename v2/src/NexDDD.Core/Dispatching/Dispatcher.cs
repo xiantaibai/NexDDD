@@ -1,5 +1,7 @@
 using NexDDD.Auditing;
 using NexDDD.Authorization;
+using NexDDD.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
@@ -7,8 +9,26 @@ using NexDDD.UnitOfWork;
 
 namespace NexDDD.Dispatching;
 
+/// <summary>按容器记录可选服务的注册信息，不解析或持有任何作用域对象。</summary>
+/// <param name="catalog">容器的注册目录，不提供目录时沿用完整解析路径。</param>
+internal sealed class DispatchFeatures(IServiceProviderIsService? catalog = null)
+{
+    /// <summary>存在事务管理器时必须逐次读取当前工作单元。</summary>
+    internal bool HasUnitOfWork { get; } = catalog?.IsService(typeof(IUnitOfWorkManager)) ?? true;
+
+    /// <summary>宿主提供选择器时，即使是查询也需逐次判断审计范围。</summary>
+    internal bool HasSelection { get; } = catalog?.IsService(typeof(IAuditSelection)) ?? true;
+
+    /// <summary>普通命令的审计信息是否可能被日志或存储接收。</summary>
+    internal bool HasAudit { get; } = catalog is null || catalog.IsService(typeof(ILogger<OperationAudit>)) ||
+        catalog.IsService(typeof(IOperationAuditStore));
+}
+
 /// <summary>通过构建期登记的强类型委托分发请求，容器间不共享注册状态。</summary>
-internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue events) : IDispatcher
+/// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+/// <param name="events">当前作用域的领域事件收集队列。</param>
+/// <param name="features">当前容器的可选服务注册信息。</param>
+internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue events, DispatchFeatures features) : IDispatcher
 {
     // 同一作用域连续分发同一契约时，只复用不可变计划；不同请求或入口类型仍由容器查找。
     private volatile object? _lastPlan;
@@ -18,18 +38,52 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
 
     public Task SendAsync(ICommand command, CancellationToken ct = default) => SendAsync<Unit>(command, ct);
 
-    public Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default) =>
-        Operations.RunAsync(services, command.GetType(), true, () => SendCore(command, ct));
+    /// <summary>将命令交给统一执行入口并包裹操作诊断与审计，无返回命令复用相同的结果管线。</summary>
+    /// <param name="command">表达业务变更意图的命令。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
+    /// <returns>完成当前命令管线的业务结果，嵌套调用不单独提交。</returns>
+    public Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        IEnumerable<IOperationAuditStore>? stores = null;
+        if (!features.HasAudit && !features.HasSelection && !NexDiagnostics.IsEnabled)
+        {
+            // 宿主也可以显式注册整个集合。仅在确认没有接收方时跳过审计。
+            try
+            {
+                stores = services.GetServices<IOperationAuditStore>();
+            }
+            catch (Exception)
+            {
+                // 交给完整审计路径处理解析失败，避免诊断服务阻断业务。
+            }
+            if (stores is IOperationAuditStore[] { Length: 0 })
+                return SendCore(command, ct);
+        }
+        return Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
+            static (dispatcher, input, token) => dispatcher.SendCore(input, token), stores);
+    }
 
+    /// <summary>跟踪命令嵌套深度，失败时否决当前工作单元；无工作单元时由最外层排空领域事件。</summary>
+    /// <param name="command">表达业务变更意图的命令。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
+    /// <returns>处理器经管线返回的结果；无工作单元时还须完成外层事件排空。</returns>
     private async Task<T> SendCore<T>(ICommand<T> command, CancellationToken ct)
     {
-        var manager = services.GetService<IUnitOfWorkManager>();
+        var manager = features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
         var outer = _depth++ == 0;
         try
         {
             var result = await Run<ICommand<T>, T>(command, ct);
             if (outer && manager is null)
-                await events.DrainAsync(this, ct);
+            {
+                // 空队列也必须保留排空入口的取消检查，处理器可能在返回之前取消。
+                ct.ThrowIfCancellationRequested();
+                if (events.RequiresDrain)
+                    await events.DrainAsync(this, ct);
+            }
             return result;
         }
         catch (Exception ex)
@@ -40,13 +94,24 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
         finally
         {
-            if (--_depth == 0 && manager?.Current is null)
+            if (--_depth == 0 && manager?.Current is null && events.RequiresDrain)
                 events.Clear();
         }
     }
 
-    public Task<T> QueryAsync<T>(IQuery<T> query, CancellationToken ct = default) =>
-        Operations.RunAsync(services, query.GetType(), false, () => QueryCore(query, ct));
+    /// <summary>以查询类别进入统一执行入口，包裹查询诊断及按需选择的普通审计。</summary>
+    /// <param name="query">表达只读意图的查询。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
+    /// <returns>当前查询处理器经查询管线返回的结果。</returns>
+    public Task<T> QueryAsync<T>(IQuery<T> query, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (!features.HasSelection && !NexDiagnostics.IsEnabled)
+            return QueryCore(query, ct);
+        return Operations.RunAsync<IQuery<T>, T>(services, this, query, false, ct,
+            static (dispatcher, input, token) => dispatcher.QueryCore(input, token));
+    }
 
     /// <summary>在无需采集审计和诊断的查询中保留异步边界，避免同步异常或上下文变更泄露至调用方。</summary>
     /// <typeparam name="T">查询结果类型。</typeparam>

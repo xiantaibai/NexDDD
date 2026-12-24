@@ -12,6 +12,9 @@ public static class NexDiagnostics
     private static readonly Counter<long> Count = Meter.CreateCounter<long>("nexddd.operations");
     private static readonly Histogram<double> Latency = Meter.CreateHistogram<double>("nexddd.duration", "ms");
 
+    /// <summary>每次调度都检查当前监听状态，使运行期间新加入的追踪或指标监听器立即生效。</summary>
+    internal static bool IsEnabled => Source.HasListeners() || Count.Enabled || Latency.Enabled;
+
     public static Measurement Begin(string stage, ActivityKind kind = ActivityKind.Internal, string? parent = null) =>
         new(stage, parent is null ? Source.StartActivity(stage, kind) : Source.StartActivity(stage, kind, parent));
 
