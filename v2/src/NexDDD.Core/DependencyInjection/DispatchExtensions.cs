@@ -67,24 +67,34 @@ public static class DispatchExtensions
         return builder;
     }
 
+    /// <summary>为命令类型登记带写入标记的调用委托，在执行时从当前作用域解析处理器并进入管线。</summary>
+    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="_">为统一注册委托签名保留的类型参数，此处不使用。</param>
+    /// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>
+    /// <typeparam name="R">业务处理返回的结果类型。</typeparam>
     private static void Command<T, R>(IServiceCollection services, Type _) where T : ICommand<R>
     {
-        services.AddKeyedSingleton<RequestInvoker<R>>((typeof(T), true), (sp, item, ct) =>
-            Pipeline.Run<T, R>(sp, (T)item, true, token =>
+        services.AddKeyedSingleton<RequestPlan<ICommand<R>, R>>(typeof(T), static (root, _) =>
+            Pipeline.Create<T, ICommand<R>, R>(root, true, static (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
                 return sp.GetRequiredService<ICommandHandler<T, R>>().HandleAsync((T)item, token);
-            }, ct));
+            }));
     }
 
+    /// <summary>为查询类型登记带读取标记的调用委托，复用管线且不混入命令专用行为。</summary>
+    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="_">为统一注册委托签名保留的类型参数，此处不使用。</param>
+    /// <typeparam name="T">需要绑定读取管线的查询类型。</typeparam>
+    /// <typeparam name="R">业务处理返回的结果类型。</typeparam>
     private static void Query<T, R>(IServiceCollection services, Type _) where T : IQuery<R>
     {
-        services.AddKeyedSingleton<RequestInvoker<R>>((typeof(T), false), (sp, item, ct) =>
-            Pipeline.Run<T, R>(sp, (T)item, false, token =>
+        services.AddKeyedSingleton<RequestPlan<IQuery<R>, R>>(typeof(T), static (root, _) =>
+            Pipeline.Create<T, IQuery<R>, R>(root, false, static (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
                 return sp.GetRequiredService<IQueryHandler<T, R>>().HandleAsync((T)item, token);
-            }, ct));
+            }));
     }
 
     private static void Event<T>(IServiceCollection services, Type implementation) where T : IDomainEvent
