@@ -1,5 +1,7 @@
 # NexDDD 2.0 交接记录
 
+**2026-12-24，PERF-01 分发优化。** 复用作用域时，命令和查询分别达到每秒 571 万和 695 万次，均分配 144 B/次。两组 32 并发 HTTP 测试合并后相对 MediatR 落后 4.31%，单组复测仍有波动，真实基础设施集成待验。见[任务表、复跑命令和原始数据](../development/PERF-01.md)。
+
 **2026-12-16，M5 候选验收通过。** 代码基线 `5a3be1e`。三种目标数据库实测、Redis、CAP、候选包、模板和迁移回退均已通过。参见[验收报告](../development/acceptance.md)和[逐例结果](../development/acceptance-results.json)。历史记录中的 SQL Server 待验项已补齐。人大金仓专项仍需目标版本、兼容模式、受支持驱动和测试环境。未发布 NuGet 包。
 
 本地 xiantaibai/NexDDD 的 develop-2.0 从 bc18d6c 开始。远端 master 仍为该提交，远端 develop-2.0 的 62cb361 提供计划与约定。已将同内容的本地设计资料移动到该目录，保留任务表实测状态。未合并分支或推送。
