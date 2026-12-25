@@ -7,6 +7,7 @@ python3 eng/test_candidate.py
 dotnet --version
 dotnet restore NexDDD.slnx -m:1 --configfile NuGet.config
 dotnet build NexDDD.slnx -m:1 -c Release --no-restore
+dotnet run --project samples/NexDDD.Samples.Inventory -c Release --no-build
 dotnet test NexDDD.slnx -m:1 -c Release --no-build --logger trx --results-directory "${NEXDDD_TEST_RESULTS:-$PWD/artifacts/tests}"
 dotnet package list --project src/NexDDD.Core --include-transitive --no-restore
 python3 eng/verify_package.py

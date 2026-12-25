@@ -4,7 +4,20 @@
 
 NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0 在 [v2](v2/) 中独立开发，仓库根目录的 [NexDDD.Framework.sln](NexDDD.Framework.sln) 和 [原有指南](docs/README.md) 对应 1.x。
 
-## 从一个应用开始
+## 第一次使用 2.0
+
+打开 [框架使用指南](v2/README.md)。在仓库根目录使用 .NET SDK 10.0.405 运行下面两行，首次还原需要访问 NuGet。示例直接引用 2.0 源码，无需准备内部包、数据库或 Docker。
+
+```sh
+cd v2
+dotnet run --project samples/NexDDD.Samples.Inventory -c Release
+```
+
+从 10 只水表中领用 3 只，再尝试领用 0 只和 8 只。最后剩余 7 只，台账只记入成功领用的 3 只。
+
+[从空项目写命令、查询和领域事件](docs/nexddd-2.0/guide/inventory.md) · [用 HTTP 创建和查询商品](docs/nexddd-2.0/guide/web.md) · [接入 EF Core、事务和幂等](docs/nexddd-2.0/guide/persistence.md)
+
+## 从内部候选包接入
 
 使用 .NET 10 SDK、Bash 和可信的离线包目录。前两条路线按[首次接入](docs/development/M10-start.md)设置 FEED。下列命令从仓库根目录运行。只需选择一条路线。
 

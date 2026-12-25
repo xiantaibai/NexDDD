@@ -28,18 +28,29 @@ def regression(summary, *, sql_pending=False):
     return sorted(set(summary["base"]) - set(previous["base"]))
 
 
+# <summary>核对候选信息和使用教程的本地链接，缺失或与当前版本不符时抛出异常。</summary>
+# <param name="home">测试时传入的首页内容，省略时读取仓库首页。</param>
+# <param name="guide">测试时传入的候选指南内容，省略时读取现有文件。</param>
 def check_docs(home=None, guide=None):
     readme = root.parent / "README.md"
     candidate = root.parent / "docs/development/candidate.md"
     home = readme.read_text() if home is None else home
     guide = candidate.read_text() if guide is None else guide
     count = len((root / "eng/candidate-packages.txt").read_text().splitlines())
+    pages = {}
     for path, text in ((readme, home), (candidate, guide)):
         current = text.split("## 历史", 1)[0]
         if re.findall(r"当前候选版本 `([^`]+)`", current) != [version]:
             raise ValueError(f"{path.name} 当前版本应为 {version}")
         if re.findall(r"本地候选包 (\d+) 个", current) != [str(count)]:
             raise ValueError(f"{path.name} 当前包数应为 {count}")
+        pages[path] = current
+
+    # 使用教程不维护候选统计，只核对跳转到的源码、项目和其他文档。
+    tutorials = root.parent / "docs/nexddd-2.0/guide"
+    for path in (root / "README.md", *tutorials.glob("*.md")):
+        pages[path] = path.read_text()
+    for path, current in pages.items():
         links = re.findall(r"\]\(([^)#]+)", current)
         if not links:
             raise ValueError(f"{path.name} 缺少接入链接")
