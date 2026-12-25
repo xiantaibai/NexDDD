@@ -3,7 +3,6 @@
     <IsPackable>true</IsPackable>
     <Description>NexDDD 2.0 领域建模与应用开发核心契约。</Description>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>

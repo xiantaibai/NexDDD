@@ -12,21 +12,49 @@ using NexDDD.Validation;
 namespace NexDDD.Auditing;
 
 /// <summary>区分返回、事务内处理、失败、取消及待核实结果，避免将内层成功视为提交。</summary>
-public enum OperationOutcome { Returned, PendingCommit, Failed, Cancelled, Unknown }
+public enum OperationOutcome
+{
+    /// <summary>操作已返回；外层没有仍活动的工作单元。</summary>
+    Returned,
+    /// <summary>本步骤已返回，但外层工作单元仍未提交。</summary>
+    PendingCommit,
+    /// <summary>操作因业务或技术错误失败，具体错误通过公开错误码表达。</summary>
+    Failed,
+    /// <summary>调用被取消，不能仅凭取消推断此前写入是否已经提交。</summary>
+    Cancelled,
+    /// <summary>业务是否生效尚未核实，调用方不能直接重新执行。</summary>
+    Unknown
+}
 
 /// <summary>记录操作的最小元数据，不保存请求、响应、原始异常和领域参数。</summary>
+/// <param name="Operation">稳定的业务操作名称，用于区分不同用例。</param>
+/// <param name="Actor">经可信入口确认的操作主体。</param>
+/// <param name="Tenant">本次操作已经授权的租户或平台范围。</param>
+/// <param name="TraceId">用于关联本次操作的追踪标识。</param>
+/// <param name="StartedAt">操作开始时的 UTC 时间点。</param>
+/// <param name="Duration">使用单调时间戳计算的本次操作耗时。</param>
+/// <param name="Outcome">本次操作的结果，区分返回、待提交、失败、取消及未知。</param>
+/// <param name="ErrorCode">可公开且稳定的失败类别，无错误时为空。</param>
 public sealed record OperationAudit(string Operation, Actor Actor, TenantScope Tenant, string? TraceId,
     DateTimeOffset StartedAt, TimeSpan Duration, OperationOutcome Outcome, string? ErrorCode);
 
 /// <summary>使用独立于业务事务的普通审计存储，允许记录已回滚或拒绝的尝试。</summary>
 public interface IOperationAuditStore
 {
+    /// <summary>持久记录一次操作尝试；普通审计应独立于业务事务，以便保留回滚和拒绝的记录。</summary>
+    /// <param name="entry">不含原始请求和响应的操作审计记录。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>表示本次异步处理完成的任务。</returns>
     Task RecordAsync(OperationAudit entry, CancellationToken ct);
 }
 
 /// <summary>由宿主选定审计范围，默认审计命令，查询可显式开启。</summary>
 public interface IAuditSelection
 {
+    /// <summary>判断给定操作类型是否进入普通审计范围，宿主可据此按业务用途选择命令或查询。</summary>
+    /// <param name="operation">用于识别和选择审计范围的操作类型。</param>
+    /// <param name="command">是否为命令，假表示查询。</param>
+    /// <returns>是否应记录该操作的普通审计。</returns>
     bool Includes(Type operation, bool command);
 }
 
@@ -112,6 +140,9 @@ internal static class Operations
         }
     }
 
+    /// <summary>把异常映射为稳定审计结果和公开错误码，避免把原始异常内容写入审计记录。</summary>
+    /// <param name="failure">待分类或通知的失败信息。</param>
+    /// <returns>不包含原始异常内容的操作结果和可公开错误码。</returns>
     private static (OperationOutcome Outcome, string? Code) Classify(Exception? failure) => failure switch
     {
         null => (OperationOutcome.Returned, null),

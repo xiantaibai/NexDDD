@@ -4,9 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace NexDDD.Authorization;
 
 /// <summary>要求命令或查询在进入管线及读取任何历史结果前拥有指定业务权限。</summary>
+/// <param name="permission">待检查的稳定业务权限名称。</param>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = true, Inherited = true)]
 public sealed class RequirePermissionAttribute(string permission) : Attribute
 {
+    /// <summary>调用当前请求前必须通过的业务权限名称，不能为空。</summary>
     public string Permission { get; } = !string.IsNullOrWhiteSpace(permission)
         ? permission : throw new ArgumentException("权限名称不能为空。");
 }
@@ -14,16 +16,26 @@ public sealed class RequirePermissionAttribute(string permission) : Attribute
 /// <summary>根据服务端当前身份和租户授权命名的功能权限。</summary>
 public interface IPermissionChecker
 {
+    /// <summary>检查当前身份在目标租户中是否拥有命名权限，拒绝时返回假。</summary>
+    /// <param name="permission">待检查的稳定业务权限名称。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>当前身份在目标范围拥有该权限时为真。</returns>
     ValueTask<bool> AllowsAsync(string permission, CancellationToken ct);
 }
 
 /// <summary>对具体请求检查资源、操作方向和动态权限等业务条件。</summary>
+/// <typeparam name="T">需要检查业务及资源授权的请求类型。</typeparam>
 public interface IPermissionPolicy<in T>
 {
+    /// <summary>根据当前请求的资源和业务条件判定访问资格，供调度器在执行及结果重放前检查。</summary>
+    /// <param name="request">待处理的业务请求。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>请求满足当前资源及业务授权条件时为真。</returns>
     ValueTask<bool> AllowsAsync(T request, CancellationToken ct);
 }
 
 /// <summary>在读取结果或创建业务管线之前逐项检查功能权限及独立资源策略。</summary>
+/// <typeparam name="T">需要检查业务及资源授权的请求类型。</typeparam>
 internal static class PermissionGate<T>
 {
     private static readonly string[] Required = typeof(T).GetCustomAttributes<RequirePermissionAttribute>(true)

@@ -9,23 +9,36 @@ using NexDDD.Dispatching;
 namespace NexDDD.Validation;
 
 /// <summary>携带业务字段路径、稳定错误码与可由入口翻译的参数。</summary>
+/// <param name="Path">出错字段的路径，集合元素包含下标。</param>
+/// <param name="Code">稳定的字段验证错误码。</param>
+/// <param name="Arguments">用于生成字段提示的业务参数，公开输出前应检查敏感信息。</param>
 public sealed record InputError(string Path, string Code, params object?[] Arguments);
 
 /// <summary>收集同一请求中的字段错误，入口负责选择返回协议。</summary>
+/// <param name="errors">包含字段路径、稳定错误码及参数的验证错误集合。</param>
 public sealed class InputValidationException(IReadOnlyList<InputError> errors) : Exception("输入验证失败。")
 {
+    /// <summary>本次输入检查发现的字段错误集合，由调用入口选择展示协议。</summary>
     public IReadOnlyList<InputError> Errors { get; } = errors;
 }
 
 /// <summary>允许应用或外部扩展按请求类型异步报告输入错误。</summary>
+/// <typeparam name="T">需要检查输入约束的请求类型。</typeparam>
 public interface IInputValidator<in T>
 {
+    /// <summary>异步检查输入并返回字段路径、错误码和参数，空错误集合表示验证通过。</summary>
+    /// <param name="input">待验证的强类型输入对象。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>字段错误的只读集合，空集合表示检查通过。</returns>
     ValueTask<IReadOnlyList<InputError>> ValidateAsync(T input, CancellationToken ct = default);
 }
 
 /// <summary>启用默认注解验证与宿主注册的附加异步验证规则。</summary>
 public static class ValidationExtensions
 {
+    /// <summary>启用默认注解验证器和通用验证管线，重复启用时报告配置错误。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddValidation(this INexDddBuilder builder)
     {
         if (builder.Services.Any(d => d.ServiceType == typeof(ValidationBehavior<,>)))

@@ -14,6 +14,8 @@ namespace NexDDD.DependencyInjection;
 /// <summary>显式登记处理器和行为，只扫描宿主传入的程序集。</summary>
 public static class DispatchExtensions
 {
+    /// <summary>登记作用域内的统一调度器、事件队列和并发重试入口，各调度接口共享同一实例。</summary>
+    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
     internal static void AddDispatching(IServiceCollection services)
     {
         services.TryAddScoped<DomainEventQueue>();
@@ -25,9 +27,17 @@ public static class DispatchExtensions
         services.TryAddScoped<IDomainEventDispatcher>(sp => sp.GetRequiredService<IDispatcher>());
     }
 
+    /// <summary>显式登记一个处理器的全部已知契约，缺少可识别契约时立即报告配置错误。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <typeparam name="T">需要显式登记的具体处理器类型。</typeparam>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddHandler<T>(this INexDddBuilder builder) where T : class =>
         builder.Register(typeof(T), required: true);
 
+    /// <summary>仅扫描指定程序集中的可实例化封闭类型，登记命令、查询和领域事件处理器。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="assemblies">仅限本次明确允许扫描的程序集集合。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddHandlersFrom(this INexDddBuilder builder, params Assembly[] assemblies)
     {
         foreach (var type in assemblies.Distinct().SelectMany(a => a.DefinedTypes)
@@ -36,6 +46,11 @@ public static class DispatchExtensions
         return builder;
     }
 
+    /// <summary>识别处理器实现的泛型契约，检查重复注册并建立强类型调用委托；事件允许不同订阅者。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <param name="required">是否要求该类型至少实现一个已知处理器契约。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     private static INexDddBuilder Register(this INexDddBuilder builder, Type type, bool required)
     {
         var found = false;
@@ -98,6 +113,10 @@ public static class DispatchExtensions
             }));
     }
 
+    /// <summary>按事件类型登记一个订阅者委托，订阅者实例在实际分发的作用域内解析。</summary>
+    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="implementation">当前事件订阅者的具体实现类型。</param>
+    /// <typeparam name="T">需要绑定订阅者的领域事件类型。</typeparam>
     private static void Event<T>(IServiceCollection services, Type implementation) where T : IDomainEvent
     {
         services.TryAddScoped(implementation);
@@ -105,16 +124,33 @@ public static class DispatchExtensions
             ((IDomainEventHandler<T>)sp.GetRequiredService(implementation)).HandleAsync((T)item, ct));
     }
 
+    /// <summary>按调用顺序登记同时适用于命令和查询的行为，类型可为封闭实现或双参数开放泛型。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddBehavior(this INexDddBuilder builder, Type type) =>
         builder.Behavior(type, null);
 
+    /// <summary>按调用顺序登记仅包裹命令的行为，查询执行时跳过该登记。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddCommandBehavior(this INexDddBuilder builder, Type type) =>
         builder.Behavior(type, true);
 
+    /// <summary>按调用顺序登记仅包裹查询的行为，命令执行时跳过该登记。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddQueryBehavior(this INexDddBuilder builder, Type type) =>
         builder.Behavior(type, false);
 
     // 只为原先被拒绝的迟注册路径补入保护行为，已登记的业务行为始终保持相对顺序。
+    /// <summary>把迟注册的保护行为插入工作单元之前，按需置于锁之前，同时保持既有业务行为的相对顺序。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <param name="beforeLock">是否还应将本保护行为放在命令锁行为之前。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     internal static INexDddBuilder AddProtection(this INexDddBuilder builder, Type type, bool beforeLock)
     {
         var services = builder.Services;
@@ -129,6 +165,8 @@ public static class DispatchExtensions
         return builder;
     }
 
+    /// <summary>核对验证、幂等、锁和工作单元的标准相对顺序，拒绝重复或逆序的标准行为。</summary>
+    /// <param name="provider">用于检查管线或执行能力的服务容器。</param>
     internal static void ValidatePipeline(IServiceProvider provider)
     {
         Type[] standard = [typeof(ValidationBehavior<,>), typeof(IdempotencyBehavior<,>),
@@ -146,6 +184,11 @@ public static class DispatchExtensions
         }
     }
 
+    /// <summary>验证行为可实例化且实现通用管线契约，再记录其适用范围和注册顺序。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="type">待登记或校验的实现类型。</param>
+    /// <param name="write">是否为命令写入路径，用于筛选行为和诊断分类。</param>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     private static INexDddBuilder Behavior(this INexDddBuilder builder, Type type, bool? write)
     {
         if (type.IsAbstract || (type.ContainsGenericParameters && (!type.IsGenericTypeDefinition ||

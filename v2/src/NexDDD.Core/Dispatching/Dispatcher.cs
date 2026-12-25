@@ -33,9 +33,15 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     // 同一作用域连续分发同一契约时，只复用不可变计划；不同请求或入口类型仍由容器查找。
     private volatile object? _lastPlan;
     private int _depth;
+    /// <summary>当前作用域是否正在执行命令，供重试入口拒绝嵌套重算。</summary>
     internal bool ExecutingCommand => _depth > 0;
+    /// <summary>当前命令深度是否超过一层，供幂等及锁行为复用外层保护。</summary>
     internal bool Nested => _depth > 1;
 
+    /// <summary>将命令交给统一执行入口并包裹操作诊断与审计，无返回命令复用相同的结果管线。</summary>
+    /// <param name="command">表达业务变更意图的命令。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>完成当前命令管线的业务结果，嵌套调用不单独提交。</returns>
     public Task SendAsync(ICommand command, CancellationToken ct = default) => SendAsync<Unit>(command, ct);
 
     /// <summary>将命令交给统一执行入口并包裹操作诊断与审计，无返回命令复用相同的结果管线。</summary>
@@ -136,6 +142,10 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         return plan.Invoke(services, request, ct);
     }
 
+    /// <summary>按注册顺序逐个等待领域事件订阅者，任一失败或取消立即停止后续处理。</summary>
+    /// <param name="item">待登记、分发或处理的业务对象。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>表示本次异步处理完成的任务。</returns>
     public async Task DispatchAsync(IDomainEvent item, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -165,9 +175,15 @@ internal sealed record RequestPlan<TContract, T>(Type RequestType, RequestInvoke
 internal delegate ValueTask<T> RequestInvoker<TContract, T>(IServiceProvider services, TContract request, CancellationToken ct);
 
 /// <summary>按实际事件类型调用单一订阅者。</summary>
+/// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+/// <param name="item">待登记、分发或处理的业务对象。</param>
+/// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+/// <returns>表示本次异步处理完成的任务。</returns>
 internal delegate Task EventInvoker(IServiceProvider services, IDomainEvent item, CancellationToken ct);
 
 /// <summary>保留通用、写入、读取行为的相对顺序与适用范围。</summary>
+/// <param name="Implementation">管线行为的实现类型，可为双参数开放泛型。</param>
+/// <param name="Write">真表示命令专用，假表示查询专用，空值表示通用行为。</param>
 internal sealed record BehaviorRegistration(Type Implementation, bool? Write);
 
 /// <summary>按容器和请求契约预选管线类型，调用时才解析当前作用域中的行为和处理器。</summary>

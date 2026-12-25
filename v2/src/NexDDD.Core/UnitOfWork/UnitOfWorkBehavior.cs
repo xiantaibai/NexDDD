@@ -5,15 +5,25 @@ using NexDDD.Idempotency;
 namespace NexDDD.UnitOfWork;
 
 /// <summary>由最外层命令拥有工作单元，内层异常使整个工作单元只能回滚。</summary>
+/// <param name="manager">维护当前作用域工作单元的管理器。</param>
+/// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>
+/// <typeparam name="R">业务处理返回的结果类型。</typeparam>
 public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : ICommandBehavior<T, R>
     where T : ICommand<R>
 {
     private readonly IServiceProvider? _services;
 
-    /// <summary>由宿主将外层命令的占位与实际事务结果关联，保留直接构造入口。</summary>
+    /// <summary>在直接构造入口上补充服务容器，使幂等占位能关联最终事务结果。</summary>
+    /// <param name="manager">维护当前作用域工作单元的管理器。</param>
+    /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
     public UnitOfWorkBehavior(IUnitOfWorkManager manager, IServiceProvider services) : this(manager) =>
         _services = services;
 
+    /// <summary>嵌套调用沿用当前工作单元并在失败时否决提交；外层创建、完成并释放工作单元，记录并发冲突的回滚证据。</summary>
+    /// <param name="command">表达业务变更意图的命令。</param>
+    /// <param name="next">后续管线及处理器的调用委托，应传入有效的取消信号。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>内层步骤的业务结果，或外层确认提交后的业务结果。</returns>
     public async Task<R> InvokeAsync(T command, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         if (manager.Current is { } current)
@@ -24,6 +34,7 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
             }
             catch (Exception ex)
             {
+                // 即使外层业务捕获了内层异常，共享事务也必须保持不可提交状态。
                 current.MarkRollbackOnly(ex);
                 throw;
             }
@@ -46,6 +57,7 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
         }
         catch (ConcurrencyConflictException conflict)
         {
+            // 重试入口只接受工作单元结束后确认的回滚证据，不能把提交未知当作可安全重算。
             unit.OnFinished(outcome =>
             {
                 conflict.RolledBackBy = outcome == TransactionOutcome.RolledBack ? new(manager) : null;

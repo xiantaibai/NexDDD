@@ -8,8 +8,15 @@ using NexDDD.UnitOfWork;
 namespace NexDDD.Locking;
 
 /// <summary>由业务选择独立于幂等键的受保护资源和租期，标识在租户内唯一。</summary>
+/// <param name="Operation">稳定的业务操作名称，用于区分不同用例。</param>
+/// <param name="Resource">需要在租户及操作范围内互斥的业务资源标识。</param>
+/// <param name="Lease">资源租期，范围为一百毫秒到一天。</param>
+/// <param name="Provider">可选提供程序名称，空值使用默认实现。</param>
 public sealed record LockRule(string Operation, string Resource, TimeSpan Lease, string? Provider = null)
 {
+    /// <summary>校验分区、操作、资源和租期，租期须在一百毫秒到一天之间，再生成稳定资源锁键。</summary>
+    /// <param name="scope">已经核实的租户或操作分区键。</param>
+    /// <returns>当前操作分区内唯一定位受保护资源的稳定锁键。</returns>
     public string Key(string scope)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(Operation);
@@ -22,20 +29,29 @@ public sealed record LockRule(string Operation, string Resource, TimeSpan Lease,
 }
 
 /// <summary>为命令选择单项资源锁，允许应用按需注册。</summary>
+/// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>
 public interface ICommandLockPolicy<in T>
 {
+    /// <summary>从业务命令选择受保护资源、租期和提供程序，资源键应表达互斥对象而非重复请求。</summary>
+    /// <param name="request">待处理的业务请求。</param>
+    /// <returns>本次命令需要互斥的资源、租期及提供程序选择。</returns>
     LockRule Describe(T request);
 }
 
 /// <summary>在执行权丢失时发送取消信号，释放时只能移除自己的租约。</summary>
 public interface ILockLease : IAsyncDisposable
 {
+    /// <summary>租约失效时触发的取消信号，调用方应停止工作并否决尚未提交的事务。</summary>
     CancellationToken Lost { get; }
 }
 
 /// <summary>为命令、后台任务和独立调用提供立即尝试获取的分布式租约。</summary>
 public interface IDistributedLock
 {
+    /// <summary>立即尝试取得资源租约，竞争失败返回空值；调用方负责观察失锁信号并释放成功取得的租约。</summary>
+    /// <param name="rule">由业务策略选定的资源、租期和提供程序描述。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>成功取得的租约，资源已被占用时为空。</returns>
     Task<ILockLease?> TryAcquireAsync(LockRule rule, CancellationToken ct = default);
 }
 
@@ -45,13 +61,24 @@ public sealed class LockUnavailableException() : Exception("操作资源正在�
 /// <summary>在同一分发作用域抑制嵌套命令重复获取资源。</summary>
 internal sealed class CommandLockState
 {
+    /// <summary>当前分发作用域是否已由外层命令取得租约，供嵌套命令避免重复申请。</summary>
     public bool Active { get; set; }
 }
 
 /// <summary>在工作单元外持有租约，失锁时请求取消并否决尚未提交的事务。</summary>
+/// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+/// <param name="state">供嵌套命令复用的当前锁状态。</param>
+/// <param name="policies">当前命令的业务保护策略，实际操作应只有一个匹配策略。</param>
+/// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>
+/// <typeparam name="R">业务处理返回的结果类型。</typeparam>
 internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, CommandLockState state,
     IEnumerable<ICommandLockPolicy<T>> policies) : ICommandBehavior<T, R> where T : ICommand<R>
 {
+    /// <summary>在事务外取得资源锁并联动失锁取消；受保护消费中的租约保留到外层事务结束，嵌套命令避免重复获取。</summary>
+    /// <param name="request">待处理的业务请求。</param>
+    /// <param name="next">后续管线及处理器的调用委托，应传入有效的取消信号。</param>
+    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
+    /// <returns>在租约保护下完成后续管线得到的业务结果。</returns>
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         var manager = services.GetService<IUnitOfWorkManager>();
@@ -67,6 +94,7 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
             if (!consumer!.Locks.Add(key)) return await next(ct);
             var retained = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
             var loss = retained.Lost.Register(() => unit.MarkRollbackOnly(new OperationCanceledException("消费执行期间失锁。")));
+            // 内部命令返回后消费事务仍未提交，必须保留租约直到共享事务结束。
             unit.OnFinished(async _ =>
             {
                 await loss.DisposeAsync();
@@ -77,6 +105,7 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
         }
         await using var lease = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, lease.Lost);
+        // 同时请求取消与否决提交，防止处理器忽略取消后仍提交本地变更。
         using var registration = lease.Lost.Register(() =>
             manager?.Current?.MarkRollbackOnly(new OperationCanceledException("执行期间失去资源锁。")));
         state.Active = true;
@@ -95,6 +124,11 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
 /// <summary>在验证、幂等之后和事务之前登记一次命令锁管线。</summary>
 public static class LockExtensions
 {
+    /// <summary>为命令登记锁策略并启用一次锁管线，要求至少存在一个锁提供程序，保持锁在工作单元外。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>
+    /// <typeparam name="TPolicy">当前命令对应的业务保护策略类型。</typeparam>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddCommandLock<T, TPolicy>(this INexDddBuilder builder)
         where TPolicy : class, ICommandLockPolicy<T>
     {

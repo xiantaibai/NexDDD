@@ -5,12 +5,20 @@ namespace NexDDD.DependencyInjection;
 /// <summary>由宿主在启动时核对组件能力，不打开数据库连接或创建临时容器。</summary>
 public interface INexDddConfigurationCheck
 {
+    /// <summary>核对本组件必需的注册和能力，发现不匹配时抛出可定位的配置异常。</summary>
     void Validate();
 }
 
 /// <summary>使用当前容器区分默认与命名实现，未配置的显式名称不可回退。</summary>
 public static class ProviderExtensions
 {
+    /// <summary>登记默认或命名提供程序及其生命周期，拒绝空名称、非法生命周期和同名重复实现。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
+    /// <param name="lifetime">服务生命周期，默认使用操作作用域。</param>
+    /// <typeparam name="TContract">提供程序对调用方公开的能力契约。</typeparam>
+    /// <typeparam name="TImplementation">实现目标能力契约的具体服务类型。</typeparam>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder AddProvider<TContract, TImplementation>(this INexDddBuilder builder,
         string? name = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TContract : class where TImplementation : class, TContract
@@ -30,13 +38,27 @@ public static class ProviderExtensions
         return builder;
     }
 
+    /// <summary>按名称精确解析提供程序；未配置的名称立即报错，不隐式回退到默认实现。</summary>
+    /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+    /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
+    /// <returns>精确匹配指定名称或默认注册的服务实例。</returns>
     public static T GetProvider<T>(this IServiceProvider services, string? name = null) where T : class =>
         (name is null ? services.GetService<T>() : services.GetKeyedService<T>(name)) ??
         throw Missing<T>(name);
 
+    /// <summary>构造包含契约及实现名称的缺失配置异常，帮助宿主定位应补充的注册。</summary>
+    /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
+    /// <returns>包含缺失契约、实现名称及注册建议的配置异常。</returns>
     private static InvalidOperationException Missing<T>(string? name) =>
         new($"缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
 
+    /// <summary>登记能力存在性检查，供允许按请求选择命名实现的策略在启动时验证候选。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="registration">配置缺失时展示给宿主的建议注册入口。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     internal static INexDddBuilder RequireAnyProvider<T>(this INexDddBuilder builder, string registration)
     {
         builder.Services.AddSingleton<INexDddConfigurationCheck>(new Capability<T>(builder.Services, registration));
@@ -44,8 +66,12 @@ public static class ProviderExtensions
     }
 
     /// <summary>策略允许按请求选择命名实现，启动阶段只要求存在至少一个候选。</summary>
+    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="registration">配置缺失时展示给宿主的建议注册入口。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
     private sealed class Capability<T>(IServiceCollection services, string registration) : INexDddConfigurationCheck
     {
+        /// <summary>检查服务集合中至少存在一个目标契约的实现，缺失时提示对应注册入口。</summary>
         public void Validate()
         {
             if (!services.Any(s => s.ServiceType == typeof(T)))
@@ -53,12 +79,19 @@ public static class ProviderExtensions
         }
     }
 
+    /// <summary>登记指定默认或命名提供程序的启动检查，检查过程不创建其基础设施实例。</summary>
+    /// <param name="builder">当前宿主的链式注册入口。</param>
+    /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
+    /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder RequireProvider<T>(this INexDddBuilder builder, string? name = null) where T : class
     {
         builder.Services.AddScoped<INexDddConfigurationCheck>(sp => new RequiredProvider<T>(sp, name));
         return builder;
     }
 
+    /// <summary>在临时服务作用域内核对管线顺序并执行组件检查，结束后释放检查服务。</summary>
+    /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
     public static void ValidateNexDDD(this IServiceProvider services)
     {
         using var scope = services.CreateScope();
@@ -68,8 +101,12 @@ public static class ProviderExtensions
     }
 
     /// <summary>仅检查依赖是否已登记，资源访问由请求作用域处理。</summary>
+    /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
+    /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
+    /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
     private sealed class RequiredProvider<T>(IServiceProvider services, string? name) : INexDddConfigurationCheck
     {
+        /// <summary>通过服务目录核对指定名称是否已经登记，避免为配置检查访问数据库等外部资源。</summary>
         public void Validate()
         {
             var catalog = services.GetRequiredService<IServiceProviderIsKeyedService>();
