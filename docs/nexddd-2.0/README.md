@@ -6,6 +6,7 @@
 
 ## 从哪里开始
 
+- 第一次使用，从[快速开始](guide/02-getting-started.md)创建并查询博客，再[接入 EF Core、幂等和命令锁](guide/blog-persistence.md)。
 - 开发业务功能，从 [2.0 使用指南](../../v2/README.md)运行领用、商品 API 和交易示例，按实际源码查找调用方式。
 - 阅读整体边界和充值事务，参见 [NexDDD-2.0-总体架构设计](docs/NexDDD-2.0-总体架构设计.md)。
 - 组织解决方案和包依赖，参见 [NexDDD-2.0-项目及模块目录规范](docs/NexDDD-2.0-项目及模块目录规范.md)。

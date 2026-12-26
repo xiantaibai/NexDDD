@@ -1,5 +1,7 @@
 # NexDDD 2.0 交接记录
 
+**2026-12-25，DOC-03 博客快速开始。** [从空 Web 项目到创建和查询博客](guide/02-getting-started.md)沿用 1.x 的例子，先用内存运行，再[接入 EF Core、幂等和命令锁](guide/blog-persistence.md)。新增 Blog.Api 和 Web 回归测试。实测范围及未运行项见[任务表和验证记录](../development/Blog-quickstart.md)。
+
 **2026-12-24，PERF-01 分发优化。** 复用作用域时，命令和查询分别达到每秒 571 万和 695 万次，均分配 144 B/次。两组 32 并发 HTTP 测试合并后相对 MediatR 落后 4.31%，单组复测仍有波动，真实基础设施集成待验。见[任务表、复跑命令和原始数据](../development/PERF-01.md)。
 
 **2026-12-24，DOC-02 框架使用指南与示例。** [使用指南](../../v2/README.md)从源码运行库存领用，覆盖命令、查询、输入验证与本地事件，并提供商品 HTTP 请求和 EF Core 交易教程。Inventory 已加入解决方案和验证脚本，教程链接纳入回归检查。详见[任务表与验证记录](../development/Usage-guide.md)。

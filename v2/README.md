@@ -1,8 +1,15 @@
 # NexDDD 2.0 使用指南
 
-第一次使用时，先完成一次水表领用。你会看到一个写请求怎样改变库存，一个读请求怎样核对台账，以及两种失败分别由谁处理。
+## 快速开始
 
-## 运行第一个例子
+第一次使用可选一条路线。两条都直接运行仓库源码，无需配置数据库。
+
+1. **[创建博客 Web API](../docs/nexddd-2.0/guide/02-getting-started.md)**。先运行 POST 和 GET，再从空项目逐步注册框架、定义命令、创建聚合根、处理事件和编写查询。适合从 1.x 的博客教程转过来的读者。
+2. **[控制台领用水表](../docs/nexddd-2.0/guide/inventory.md)**。只开一个终端，查看成功写入、输入错误、业务拒绝和查询结果。可以直接运行下面的命令。
+
+需要持久化时，接着阅读[博客进阶](../docs/nexddd-2.0/guide/blog-persistence.md)。沿用相同的命令和路由，逐步增加 EF Core、工作单元、幂等和命令锁。
+
+## 运行控制台例子
 
 从仓库根目录进入 `v2`，让 .NET CLI 读取本目录的 [global.json](global.json)。使用 .NET SDK 10.0.405 或同一功能带的更新补丁。首次还原需要能访问 [NuGet 源](NuGet.config)。PowerShell 和 Bash 都可以执行以下命令。
 
@@ -25,6 +32,7 @@ dotnet run --project samples/NexDDD.Samples.Inventory -c Release
 
 | 想做什么 | 跟着做 | 可运行源码 | 需要准备 |
 |---|---|---|---|
+| 从空 Web 项目写第一个博客接口 | [快速开始](../docs/nexddd-2.0/guide/02-getting-started.md) | [Blog.Api](samples/NexDDD.Samples.Blog.Api/Program.cs) | .NET 10，两个终端 |
 | 从空项目注册 Core，写第一个业务用例 | [水表领用教程](../docs/nexddd-2.0/guide/inventory.md) | [Inventory](samples/NexDDD.Samples.Inventory/Program.cs) | .NET 10 |
 | 创建商品、生成 Guid、处理后续事件、验证数组元素 | [商品命令和事件](samples/NexDDD.Samples.Basic/Products/Handlers.cs) | [Basic](samples/NexDDD.Samples.Basic/Program.cs) | .NET 10 |
 | 为命令和查询提供 HTTP 接口，检查 400 和 404 | [Web API 实操](../docs/nexddd-2.0/guide/web.md) | [Basic.Api](samples/NexDDD.Samples.Basic.Api/Program.cs) | .NET 10，两个终端 |

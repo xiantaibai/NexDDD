@@ -2,6 +2,8 @@
 
 [返回使用指南](../../../v2/README.md) · [上一步，命令与查询](inventory.md) · [下一步，数据库与事务](persistence.md)
 
+想从空的 Web 项目开始写代码，请先看[创建博客 API](02-getting-started.md)。本篇使用已有商品接口练习嵌套输入验证和 HTTP 错误处理。
+
 [Basic.Api](../../../v2/samples/NexDDD.Samples.Basic.Api/Program.cs) 在本机提供两个商品接口。它与控制台 Basic 共用[商品聚合](../../../v2/samples/NexDDD.Samples.Basic/Products/Product.cs)和[处理器](../../../v2/samples/NexDDD.Samples.Basic/Products/Handlers.cs)。不需要数据库或登录，限本机练习。
 
 ## 终端一，启动服务

@@ -6,16 +6,16 @@ NexDDD 是面向企业内部系统的轻量级 .NET DDD 应用开发框架。2.0
 
 ## 第一次使用 2.0
 
-打开 [框架使用指南](v2/README.md)。在仓库根目录使用 .NET SDK 10.0.405 运行下面两行，首次还原需要访问 NuGet。示例直接引用 2.0 源码，无需准备内部包、数据库或 Docker。
+**[快速开始 · 创建第一个博客 API](docs/nexddd-2.0/guide/02-getting-started.md)** 从创建 Web 项目讲到命令、聚合、领域事件和查询。想先看结果，在仓库根目录用 .NET SDK 10.0.405 启动示例，再按教程发送 POST 和 GET。首次还原需要访问 NuGet，无需数据库或 Docker。
 
 ```sh
 cd v2
-dotnet run --project samples/NexDDD.Samples.Inventory -c Release
+dotnet run --project samples/NexDDD.Samples.Blog.Api -c Release --no-launch-profile -- --urls http://127.0.0.1:5189
 ```
 
-从 10 只水表中领用 3 只，再尝试领用 0 只和 8 只。最后剩余 7 只，台账只记入成功领用的 3 只。
+想先运行控制台，在 `v2` 下执行 `dotnet run --project samples/NexDDD.Samples.Inventory -c Release`。从 10 只水表领用 3 只后，失败的两次尝试不会改变库存，最终剩余 7 只。
 
-[从空项目写命令、查询和领域事件](docs/nexddd-2.0/guide/inventory.md) · [用 HTTP 创建和查询商品](docs/nexddd-2.0/guide/web.md) · [接入 EF Core、事务和幂等](docs/nexddd-2.0/guide/persistence.md)
+[2.0 使用指南与示例目录](v2/README.md) · [博客进阶，接入 EF Core、幂等与命令锁](docs/nexddd-2.0/guide/blog-persistence.md) · [库存领用](docs/nexddd-2.0/guide/inventory.md) · [商品 API](docs/nexddd-2.0/guide/web.md) · [仓储、分页与交易](docs/nexddd-2.0/guide/persistence.md)
 
 ## 从内部候选包接入
 

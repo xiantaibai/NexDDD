@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../samples/NexDDD.Samples.Basic.Api/NexDDD.Samples.Basic.Api.csproj" />
+    <ProjectReference Include="../../samples/NexDDD.Samples.Blog.Api/NexDDD.Samples.Blog.Api.csproj" />
   </ItemGroup>
 </Project>

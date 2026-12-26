@@ -17,6 +17,7 @@
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/NexDDD.Samples.Blog.Api/NexDDD.Samples.Blog.Api.csproj" />
     <Project Path="samples/NexDDD.Samples.Inventory/NexDDD.Samples.Inventory.csproj" />
     <Project Path="samples/NexDDD.Samples.MeterIds/NexDDD.Samples.MeterIds.csproj" />
     <Project Path="samples/NexDDD.Samples.Trading.Messaging/NexDDD.Samples.Trading.Messaging.csproj" />
