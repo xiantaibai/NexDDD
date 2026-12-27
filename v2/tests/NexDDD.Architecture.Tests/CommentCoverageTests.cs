@@ -29,17 +29,17 @@ public sealed class CommentCoverageTests
     [InlineData("/// <summary>示例类型。</summary>\nclass Sample { public Sample() {} }")]
     [InlineData("/// <summary>示例接口。</summary>\ninterface Sample { void Missing(); }")]
     [InlineData("/// <summary>示例类型。</summary>\nclass Sample { void IWorker.Missing() {} }")]
-    [InlineData("/// <summary>示例类型。</summary>\nclass Sample { /// <summary>处理输入。</summary>\nvoid Run(int missing) {} }")]
-    [InlineData("/// <summary>示例类型。</summary>\nclass Sample { /// <summary>计算结果。</summary>\nint Run() => 1; }")]
+    [InlineData("/// <summary>检查方法参数的示例类型。</summary>\nclass Sample { /// <summary>处理输入。</summary>\nvoid Run(int missing) {} }")]
+    [InlineData("/// <summary>检查返回值的示例类型。</summary>\nclass Sample { /// <summary>计算结果。</summary>\nint Run() => 1; }")]
     [InlineData("/// <summary>English only.</summary>\nclass Sample {}")]
     [InlineData("/// <summary>主构造示例。</summary>\nclass Sample(int missing) {}")]
-    [InlineData("/// <summary>示例类型。</summary>\nclass Sample { /// <summary>执行流程。</summary>\nvoid Run() { void Missing() {} } }")]
+    [InlineData("/// <summary>检查局部函数的示例类型。</summary>\nclass Sample { /// <summary>执行流程。</summary>\nvoid Run() { void Missing() {} } }")]
     [InlineData("/// <summary>示例类型。</summary>\nclass Sample { int Missing { get; } }")]
-    [InlineData("/// <summary>示例类型。</summary>\nclass Sample { /// <inheritdoc/>\nvoid Missing() {} }")]
+    [InlineData("/// <summary>检查继承说明的示例类型。</summary>\nclass Sample { /// <inheritdoc/>\nvoid Missing() {} }")]
     [InlineData("/// <summary>比较示例。</summary>\nclass Sample { public static bool operator ==(Sample a, Sample b) => true; }")]
     [InlineData("/// <summary>泛型示例。</summary>\nclass Sample<T> {}")]
     [InlineData("/// <summary>状态示例。</summary>\nenum Sample { Missing }")]
-    [InlineData("/// <summary>示例类型。</summary>\nclass Sample { /// <summary>执行流程。</summary>\nvoid Run() { // English explanation\n} }")]
+    [InlineData("/// <summary>检查行注释的示例类型。</summary>\nclass Sample { /// <summary>执行流程。</summary>\nvoid Run() { // English explanation\n} }")]
     public void RejectsMissingOrNonChineseComments(string source) => Assert.NotEmpty(Inspect(source));
 
     /// <summary>验证主构造、泛型、局部函数与参数和返回值齐全的正常片段可以通过。</summary>
