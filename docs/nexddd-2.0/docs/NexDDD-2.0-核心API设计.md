@@ -229,22 +229,26 @@ var exportPart = await rows.ToSliceAsync(partNumber, partSize, ct);
 ## 5. 工作单元与批量写
 
 ```csharp
-public interface IUnitOfWork : IAsyncDisposable
+public interface IUnitOfWorkContext
 {
+    void OnFinished(Func<TransactionOutcome, ValueTask> callback);
     bool IsRollbackOnly { get; }
-    void MarkRollbackOnly();
+    void MarkRollbackOnly(Exception? cause = null);
     Task SaveChangesAsync(CancellationToken ct = default);
+}
+public interface IUnitOfWork : IUnitOfWorkContext, IAsyncDisposable
+{
     Task CompleteAsync(CancellationToken ct = default);
 }
 public interface IUnitOfWorkManager
 {
-    IUnitOfWork? Current { get; }
+    IUnitOfWorkContext? Current { get; }
     ValueTask<IUnitOfWork> BeginAsync(CancellationToken ct = default);
 }
 ```
 
 - 外层管线拥有完成权。内部调用只获得参与视图，不能提前提交。未完成即释放须回滚。提交确认不明时单独报告，不能以 Dispose 成功推断回滚。
-- 保存前从事件来源取出当批事件，顺序执行并接纳新增事件，耗尽后保存。提前保存不写最终幂等完成标记，不发出外部消息。最终保存只处理剩余事件。
+- [ADR 0016](adr/0016-domain-event-commands.md) 更新了 EF 的分发顺序。每批先写入当前事务再顺序处理事件，继续保存派生写入。EF 的参与视图通过 `INestedCommandSave` 让管线在内层返回前完成本批。提前保存不写最终幂等完成标记，不发出外部消息。只有最外层决定是否提交。
 - `IBulkRepository<T,TId>` 另提供 `UpdateByIdsAsync`、`UpdateWhereAsync`、`DeleteByIdsAsync` 和 `DeleteWhereAsync`。建议以受限字段赋值表达式指定变更，保护租户、标识和版本。返回影响行数，在事务内立即执行。已跟踪同一记录时拒绝混用或显式刷新，避免旧值覆盖。
 - 按 ID 模式先去重，空集合安全返回 0。写入后影响行数与唯一目标数不符，整批回滚。按条件模式只操作授权子集。对更新语义需区分数据库的匹配数与变化数，必要时锁定目标再核验。版本列按行推进，可叠加预期版本。批量自身不自动发领域事件，不清空普通聚合队列。
 

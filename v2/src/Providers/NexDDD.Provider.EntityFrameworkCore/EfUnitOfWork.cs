@@ -137,18 +137,19 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         try
         {
             EnsureWritable(ct);
-            await events.DrainAfterSaveAsync(services.GetRequiredService<IDomainEventDispatcher>(), SaveBatchAsync, ct);
+            await events.DrainAfterSaveAsync(services.GetRequiredService<IDomainEventDispatcher>(),
+                TrackSources, SaveBatchAsync, ct);
             _dispatching = false;
             EnsureWritable(ct);
-            if (!final)
-                return;
-
-            foreach (var participant in services.GetServices<IUnitOfWorkParticipant>().OrderBy(p => p is IFinalRegistration))
+            if (final)
             {
-                await participant.BeforeCommitAsync(ct);
-                EnsureWritable(ct);
+                foreach (var participant in services.GetServices<IUnitOfWorkParticipant>().OrderBy(p => p is IFinalRegistration))
+                {
+                    await participant.BeforeCommitAsync(ct);
+                    EnsureWritable(ct);
+                }
             }
-            // 参与者可以追加同事务记录，必须在提交前写入。
+            // 内层也要在返回前写入派生记录。最终完成时在待发消息登记后落库，审计失败会一并回滚。
             await FlushAsync(ct);
         }
         catch (Exception ex)
@@ -164,15 +165,20 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     }
 
     /// <summary>保存前保留事件来源，删除的实体在数据库写入后可能已经退出跟踪。</summary>
-    /// <param name="ct">当前保存的取消信号。</param>
-    /// <returns>数据库写入完成后才允许事件处理器查询本批数据。</returns>
-    private async Task SaveBatchAsync(CancellationToken ct)
+    private void TrackSources()
     {
         _dispatching = false;
-        EnsureWritable(ct);
         foreach (var entry in db.ChangeTracker.Entries())
             if (entry.Entity is IDomainEventSource { PendingEvents.Count: > 0 } source)
                 events.Track(source);
+    }
+
+    /// <summary>只有写入结束之后，事件中的命令才能发起下一个保存批次。</summary>
+    /// <param name="ct">当前保存的取消信号。</param>
+    /// <returns>数据库写入成功且工作单元仍可用时完成。</returns>
+    private async Task SaveBatchAsync(CancellationToken ct)
+    {
+        EnsureWritable(ct);
         await FlushAsync(ct);
         _dispatching = true;
     }

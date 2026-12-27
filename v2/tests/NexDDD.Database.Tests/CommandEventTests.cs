@@ -31,7 +31,7 @@ public sealed class CommandEventTests
         var manager = sp.GetRequiredService<IUnitOfWorkManager>();
 
         await commands.SendAsync(new Start(10));
-        Assert.Equal(["first", "child", "returned", "sibling"], journal.Steps);
+        Assert.Equal(["first", "child", "derived", "returned", "sibling"], journal.Steps);
         Assert.Equal([TransactionOutcome.Committed], journal.Outcomes);
         Assert.Null(manager.Current);
 
@@ -89,7 +89,7 @@ public sealed class CommandEventTests
         /// <param name="model">当前测试上下文的关系模型。</param>
         protected override void OnModelCreating(ModelBuilder model)
         {
-            model.Entity<Entry>().ToTable("EventWrites");
+            model.Entity<Entry>().ToTable("EventWrites").Property(x => x.Generated).HasDefaultValue(73);
             model.ConfigureNexDDD();
         }
     }
@@ -98,6 +98,9 @@ public sealed class CommandEventTests
     /// <param name="id">合成记录号。</param>
     private sealed class Entry(long id) : AggregateRoot(id)
     {
+        /// <summary>由数据库在插入时填充，用于验证分发前已回读生成值。</summary>
+        public int Generated { get; private set; }
+
         /// <summary>为当前记录生成带步骤标记的本地事件。</summary>
         /// <param name="step">关联查询和回调的步骤名。</param>
         public void Record(string step) => Raise(new Changed(Id, step));
@@ -199,7 +202,14 @@ public sealed class CommandEventTests
             journal.Steps.Add(item.Step);
             Assert.Equal(journal.Transaction, db.Database.CurrentTransaction!.TransactionId);
             Assert.Equal(item.Step != "removed", await db.Set<Entry>().AnyAsync(x => x.Id == item.Id, ct));
-            if (item.Step == "child") db.Add(new Entry(item.Id + 1));
+            if (item.Step != "removed")
+                Assert.Equal(73, db.Set<Entry>().Local.Single(x => x.Id == item.Id).Generated);
+            if (item.Step == "child")
+            {
+                var derived = new Entry(item.Id + 1);
+                db.Add(derived);
+                derived.Record("derived");
+            }
             if (item.Step != "first") return;
             if (item.Id == 50)
             {

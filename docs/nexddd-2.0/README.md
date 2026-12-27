@@ -30,7 +30,7 @@
 | Q1–Q5 | [0001 · NexDDD 核心独立于第三方组件，基础设施通过 Provider 扩展](docs/adr/0001-core-dependencies.md) |
 | Q6–Q12 | [0002 · 一个核心包按模块组织，外部实现通过统一 Builder 组合](docs/adr/0002-core-modules-and-providers.md) |
 | Q13–Q20 | [0003 · 领域模型按接口接入，应用层创建实体时传入标识](docs/adr/0003-domain-model.md) |
-| Q21–Q29 | [0004 · 命令与查询独立分发，管线按注册顺序执行，领域事件在外层保存前处理](docs/adr/0004-dispatch-and-pipelines.md) |
+| Q21–Q29 | [0004 · 命令与查询独立分发，管线按注册顺序执行，EF 保存顺序见 0016](docs/adr/0004-dispatch-and-pipelines.md) |
 | Q30–Q39 | [0005 · 保留完整通用仓储，按能力扩展 EF Core，统一显式更新与工作单元边界](docs/adr/0005-repositories-and-unit-of-work.md) |
 | Q40–Q47 | [0006 · 默认仓储、查询复用与工作单元保存规则](docs/adr/0006-repository-behaviors.md) |
 | Q48–Q57 | [0007 · 命令幂等、乐观并发与分布式锁独立组合](docs/adr/0007-idempotency-concurrency-and-locks.md) |
@@ -42,3 +42,4 @@
 | Q108–Q117 | [0013 · 认证授权、分层审计与可替换的错误响应](docs/adr/0013-authorization-auditing-and-errors.md) |
 | Q118–Q127 | [0014 · 输入验证、缓存、标识、时间与基础诊断](docs/adr/0014-application-services-and-diagnostics.md) |
 | Q128–Q133 | [0015 · NexDDD 2.0 版本、示例与交付边界](docs/adr/0015-version-and-delivery.md) |
+| M11 · 更新 Q26、Q27、Q45 | [0016 · EF 先写入再分发，共享事务由外层提交](docs/adr/0016-domain-event-commands.md) |

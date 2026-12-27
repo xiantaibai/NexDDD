@@ -100,20 +100,27 @@ public sealed class DomainEventQueue
 
     /// <summary>供事务提供程序先保存再分发。嵌套命令只接手新事件，父批次保留在原调用中等待继续。</summary>
     /// <param name="dispatcher">当前作用域的顺序分发器。</param>
-    /// <param name="save">登记待分离来源并写入本批变更的回调，不可自行提交事务。</param>
+    /// <param name="discoverSources">写入前登记本批来源，包含删除后会脱离跟踪的实体。</param>
+    /// <param name="save">将本批变更写入当前事务的回调，不可自行提交事务。</param>
     /// <param name="ct">保存和分发共用的取消信号。</param>
-    /// <returns>所有本地事件及其新增的变更均已保存时完成。失败由调用方回滚工作单元。</returns>
+    /// <returns>所有本地事件处理完毕时完成。最后的无事件变更由调用方与关键参与者一起保存。</returns>
     public async Task DrainAfterSaveAsync(IDomainEventDispatcher dispatcher,
-        Func<CancellationToken, Task> save, CancellationToken ct)
+        Action discoverSources, Func<CancellationToken, Task> save, CancellationToken ct)
     {
         var outer = !_draining;
+        var first = true;
         _draining = true;
         try
         {
             while (true)
             {
                 ct.ThrowIfCancellationRequested();
+                discoverSources();
+                // 首批先写入。若订阅者只追加了无事件的流水，保留给本次命令的收尾保存。
+                if (!first && _events.Count == 0 && !_sources.Any(source => source.PendingEvents.Count != 0))
+                    return;
                 await save(ct);
+                first = false;
                 Collect();
                 if (_events.Count == 0)
                     return;
