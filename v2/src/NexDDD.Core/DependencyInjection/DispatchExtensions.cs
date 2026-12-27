@@ -27,6 +27,27 @@ public static class DispatchExtensions
         services.TryAddScoped<IDomainEventDispatcher>(sp => sp.GetRequiredService<IDispatcher>());
     }
 
+    /// <summary>为当前容器配置事件中的命令检测，登记时复制参数，拒绝冲突注册、非法枚举或不安全的上限。</summary>
+    /// <param name="builder">当前应用的注册入口。</param>
+    /// <param name="configure">设置检测模式、追踪和数量边界的同步回调。</param>
+    /// <returns>原有构建器，可继续登记处理器和提供程序。</returns>
+    public static INexDddBuilder ConfigureDomainEventCommands(this INexDddBuilder builder,
+        Action<DomainEventCommandOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        if (builder.Services.Any(d => d.ServiceType == typeof(EventCommandPolicy)))
+            throw new InvalidOperationException("领域事件命令策略只能配置一次。");
+        var options = new DomainEventCommandOptions();
+        configure(options);
+        if (!Enum.IsDefined(options.Detection))
+            throw new ArgumentOutOfRangeException(nameof(options.Detection));
+        if (options.MaxDepth is < 1 or > 64)
+            throw new ArgumentOutOfRangeException(nameof(options.MaxDepth));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxCommandsPerRoot);
+        builder.Services.AddSingleton(new EventCommandPolicy(options));
+        return builder;
+    }
+
     /// <summary>显式登记一个处理器的全部已知契约，缺少可识别契约时立即报告配置错误。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
     /// <typeparam name="T">需要显式登记的具体处理器类型。</typeparam>
@@ -120,8 +141,8 @@ public static class DispatchExtensions
     private static void Event<T>(IServiceCollection services, Type implementation) where T : IDomainEvent
     {
         services.TryAddScoped(implementation);
-        services.AddKeyedSingleton<EventInvoker>(typeof(T), (sp, item, ct) =>
-            ((IDomainEventHandler<T>)sp.GetRequiredService(implementation)).HandleAsync((T)item, ct));
+        services.AddKeyedSingleton<EventSubscription>(typeof(T), new EventSubscription(implementation, (sp, item, ct) =>
+            ((IDomainEventHandler<T>)sp.GetRequiredService(implementation)).HandleAsync((T)item, ct)));
     }
 
     /// <summary>按调用顺序登记同时适用于命令和查询的行为，类型可为封闭实现或双参数开放泛型。</summary>

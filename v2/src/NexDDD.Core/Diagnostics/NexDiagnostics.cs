@@ -35,6 +35,17 @@ public static class NexDiagnostics
         /// <param name="stage">固定且低基数的诊断阶段名称，不能使用请求或业务标识。</param>
         /// <param name="activity">可选的追踪活动，没有监听器时可为空。</param>
         internal Measurement(string stage, Activity? activity) => (_stage, _activity) = (stage, activity);
+        /// <summary>只给当前订阅者的活动写入类型名，不污染上层活动或度量标签。</summary>
+        /// <param name="root">触发分发的根命令，独立事件可为空。</param>
+        /// <param name="item">当前事件的实际类型。</param>
+        /// <param name="handler">订阅者实现类型。</param>
+        internal void DescribeHandler(Type? root, Type item, Type handler)
+        {
+            _activity?.SetTag("nexddd.command", root?.FullName);
+            _activity?.SetTag("nexddd.event", item.FullName);
+            _activity?.SetTag("nexddd.handler", handler.FullName);
+        }
+
         /// <summary>将当前阶段标记为成功，实际计数和耗时在释放时写入。</summary>
         public void Succeed() => _result = "success";
         /// <summary>标记结果尚未核实，供提交结果未知等情况与普通失败区分。</summary>

@@ -11,8 +11,12 @@ namespace NexDDD.Dispatching;
 
 /// <summary>按容器记录可选服务的注册信息，不解析或持有任何作用域对象。</summary>
 /// <param name="catalog">容器的注册目录，不提供目录时沿用完整解析路径。</param>
-internal sealed class DispatchFeatures(IServiceProviderIsService? catalog = null)
+/// <param name="policy">当前容器显式配置的事件命令检测参数，省略时采用默认策略。</param>
+internal sealed class DispatchFeatures(IServiceProviderIsService? catalog = null, EventCommandPolicy? policy = null)
 {
+    /// <summary>在根容器中保存不可变的检测策略，运行状态由各作用域独立维护。</summary>
+    internal EventCommandPolicy Policy { get; } = policy ?? new(new DomainEventCommandOptions());
+
     /// <summary>存在事务管理器时必须逐次读取当前工作单元。</summary>
     internal bool HasUnitOfWork { get; } = catalog?.IsService(typeof(IUnitOfWorkManager)) ?? true;
 
@@ -33,6 +37,12 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     // 同一作用域连续分发同一契约时，只复用不可变计划；不同请求或入口类型仍由容器查找。
     private volatile object? _lastPlan;
     private int _depth;
+    private int _eventDepth;
+    private int _eventCommands;
+    private Type? _root;
+    private Type? _event;
+    private Type? _handler;
+
     /// <summary>当前作用域是否正在执行命令，供重试入口拒绝嵌套重算。</summary>
     internal bool ExecutingCommand => _depth > 0;
     /// <summary>当前命令深度是否超过一层，供幂等及锁行为复用外层保护。</summary>
@@ -80,8 +90,15 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     {
         var manager = features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
         var outer = _depth++ == 0;
+        if (outer)
+            _root = command.GetType();
         try
         {
+            ct.ThrowIfCancellationRequested();
+            if (_depth > features.Policy.MaxDepth)
+                throw new InvalidOperationException($"命令 {command.GetType().Name} 超过最大深度 {features.Policy.MaxDepth}。");
+            if (_handler is not null)
+                CheckEventCommand(command.GetType());
             var result = await Run<ICommand<T>, T>(command, ct);
             if (outer && manager is null)
             {
@@ -100,8 +117,38 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
         finally
         {
-            if (--_depth == 0 && manager?.Current is null && events.RequiresDrain)
-                events.Clear();
+            if (--_depth == 0)
+            {
+                _root = null;
+                if (_eventDepth == 0)
+                    _eventCommands = 0;
+                if (manager?.Current is null && events.RequiresDrain)
+                    events.Clear();
+            }
+        }
+    }
+
+    /// <summary>在授权、幂等和业务写入前检查事件命令。诊断故障不能改变允许或拒绝的决定。</summary>
+    /// <param name="command">本次即将进入的命令类型，不读取命令载荷。</param>
+    private void CheckEventCommand(Type command)
+    {
+        var policy = features.Policy;
+        if (++_eventCommands > policy.MaxCommandsPerRoot)
+            throw new InvalidOperationException($"事件命令超过 {policy.MaxCommandsPerRoot} 条，请检查 {_handler!.Name}。");
+        if (policy.Detection == EventCommandDetection.Off)
+            return;
+
+        var path = $"{_root?.Name} → {_event!.Name} → {_handler!.Name} → {command.Name}";
+        if (policy.Detection == EventCommandDetection.Throw)
+            throw new InvalidOperationException($"NEX_EVENT_COMMAND 已拒绝 {path}。请在外层编排，跨事务工作使用可靠集成事件。");
+        try
+        {
+            services.GetService<ILogger<Dispatcher>>()?.LogWarning(
+                "NEX_EVENT_COMMAND 事件内发送命令 {Path}，请检查共享事务的加锁顺序，命令深度 {Depth}", path, _depth);
+        }
+        catch (Exception)
+        {
+            // 日志组件故障不应使已允许的业务变成回滚。
         }
     }
 
@@ -150,13 +197,55 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     {
         ArgumentNullException.ThrowIfNull(item);
         ct.ThrowIfCancellationRequested();
-        foreach (var invoke in services.GetKeyedServices<EventInvoker>(item.GetType()))
+        var previous = (_event, _handler);
+        _event = item.GetType();
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            await invoke(services, item, ct);
+            if (++_eventDepth > features.Policy.MaxDepth)
+                throw new InvalidOperationException($"领域事件 {_event.Name} 超过最大深度 {features.Policy.MaxDepth}。");
+            foreach (var subscription in services.GetKeyedServices<EventSubscription>(_event))
+            {
+                ct.ThrowIfCancellationRequested();
+                _handler = subscription.Handler;
+                using var trace = features.Policy.TraceHandlers ? NexDiagnostics.Begin("domain.event.handler") : null;
+                trace?.DescribeHandler(_root, _event, _handler);
+                await subscription.Invoke(services, item, ct);
+                trace?.Succeed();
+            }
+        }
+        catch (Exception ex)
+        {
+            if (features.HasUnitOfWork)
+                services.GetService<IUnitOfWorkManager>()?.Current?.MarkRollbackOnly(ex);
+            throw;
+        }
+        finally
+        {
+            (_event, _handler) = previous;
+            if (--_eventDepth == 0 && _depth == 0)
+                _eventCommands = 0;
         }
     }
 }
+
+/// <summary>复制注册时的选项，防止调用方后续修改选项对象改变运行中的请求。</summary>
+/// <param name="options">已验证的本容器配置。</param>
+internal sealed class EventCommandPolicy(DomainEventCommandOptions options)
+{
+    /// <summary>允许、告警或拒绝事件中发起的命令。</summary>
+    internal EventCommandDetection Detection { get; } = options.Detection;
+    /// <summary>是否逐订阅者记录追踪阶段。</summary>
+    internal bool TraceHandlers { get; } = options.TraceHandlers;
+    /// <summary>单类调用的递归层数上限。</summary>
+    internal int MaxDepth { get; } = options.MaxDepth;
+    /// <summary>防止单次操作中事件命令无限扩展的数量上限。</summary>
+    internal int MaxCommandsPerRoot { get; } = options.MaxCommandsPerRoot;
+}
+
+/// <summary>把订阅者的实现类型和无状态调用委托一起保存，避免为诊断重复解析处理器。</summary>
+/// <param name="Handler">订阅者的具体实现类型。</param>
+/// <param name="Invoke">在调用作用域内执行订阅者的委托。</param>
+internal sealed record EventSubscription(Type Handler, EventInvoker Invoke);
 
 /// <summary>把请求的实际类型与无状态调用委托共同保存，读写类别和返回类型由泛型契约区分。</summary>
 /// <typeparam name="TContract">命令或查询的入口接口。</typeparam>

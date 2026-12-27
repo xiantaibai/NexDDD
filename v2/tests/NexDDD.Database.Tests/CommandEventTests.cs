@@ -51,8 +51,22 @@ public sealed class CommandEventTests
         await commands.SendAsync(new Direct(40));
         await commands.SendAsync(new Remove(40));
         Assert.Equal("removed", journal.Steps.Last());
+        // 即使订阅者吃掉策略异常，事务也必须回滚。复用作用域的下一次普通调用不受污染。
+        var strict = new ServiceCollection();
+        strict.AddScoped<Journal>();
+        strict.AddNexDDD().ConfigureDomainEventCommands(o => o.Detection = EventCommandDetection.Throw)
+            .AddHandler<Writer>().AddHandler<Observer>().AddEntityFrameworkCore<Store>(TestDatabase.Configure);
+        await using var strictRoot = strict.BuildServiceProvider(true);
+        await using var strictScope = strictRoot.CreateAsyncScope();
+        var guarded = strictScope.ServiceProvider.GetRequiredService<IDispatcher>();
+        var rejected = await Assert.ThrowsAsync<RollbackOnlyException>(() => guarded.SendAsync(new Start(50)));
+        Assert.Contains("NEX_EVENT_COMMAND", rejected.InnerException!.Message);
+        var strictJournal = strictScope.ServiceProvider.GetRequiredService<Journal>();
+        Assert.Equal([TransactionOutcome.RolledBack], strictJournal.Outcomes);
+        Assert.DoesNotContain("child", strictJournal.Steps);
+        await guarded.SendAsync(new Direct(60));
         await using var read = root.CreateAsyncScope();
-        Assert.Equal(new long[] { 10, 11, 12, 41 }, await read.ServiceProvider.GetRequiredService<Store>()
+        Assert.Equal(new long[] { 10, 11, 12, 41, 60, 61 }, await read.ServiceProvider.GetRequiredService<Store>()
             .Set<Entry>().AsNoTracking().OrderBy(x => x.Id).Select(x => x.Id).ToArrayAsync());
     }
 
@@ -187,6 +201,11 @@ public sealed class CommandEventTests
             Assert.Equal(item.Step != "removed", await db.Set<Entry>().AnyAsync(x => x.Id == item.Id, ct));
             if (item.Step == "child") db.Add(new Entry(item.Id + 1));
             if (item.Step != "first") return;
+            if (item.Id == 50)
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() => commands.SendAsync(new Child(item.Id + 1), ct));
+                return;
+            }
             Assert.Equal(item.Id + 1, await commands.SendAsync(new Child(item.Id + 1), ct));
             Assert.True(await db.Set<Entry>().AnyAsync(x => x.Id == item.Id + 2, ct));
             journal.Steps.Add("returned");
