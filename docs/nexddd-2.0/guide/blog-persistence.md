@@ -103,12 +103,12 @@ internal sealed class CreateBlogHandler(IIdGenerator<Guid> ids, IRepository<Blog
 }
 ```
 
-处理器不用调用 `SaveChangesAsync` 或 `events.Track`。工作单元会在保存前发现 EF 正在跟踪的聚合并分发其事件。
+处理器不用调用 `SaveChangesAsync` 或 `events.Track`。工作单元会发现 EF 正在跟踪的聚合，先将变更写入当前事务，再分发事件。
 
 **GetBlog.cs** 中删除 `using System.Collections.Concurrent;`，保留 `BlogDto`、`GetBlogQuery` 和其他引用。用下面两种类型替换原来的 `IndexBlog` 和 `GetBlogHandler`。订阅者只记录收到事件这一事实，查询从数据库读取。
 
 ```csharp
-/// <summary>记录保存前收到的本地事件，日志不能作为已提交凭证。</summary>
+/// <summary>记录写入后、提交前收到的本地事件，日志不能作为已提交凭证。</summary>
 internal sealed class ObserveBlog(ILogger<ObserveBlog> logger) : IDomainEventHandler<BlogCreated>
 {
     /// <summary>直接使用事件携带的标识，此时数据库里可能还查不到新博客。</summary>

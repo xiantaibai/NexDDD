@@ -6,15 +6,15 @@
 
 [从空目录接入 PostgreSQL 水电表](M8-onboarding.md) · [M8 完整验收与性能](M8-acceptance.md) · [结果与摘要](M8-results.json)
 
-当前候选版本 `2.0.0-alpha.2`，本地候选包 10 个。参见[版本](../../v2/Directory.Build.props)、[清单](../../v2/eng/candidate-packages.txt)、[M7 验收](M7-acceptance.md)和[逐包摘要](M7-results.json)。九个运行库和一个模板，按需选择。M8、M9 与 M10 复验沿用已归档版本，不覆盖同版本目录。
+当前候选版本 `2.0.0-alpha.3`，本地候选包 10 个。参见[版本](../../v2/Directory.Build.props)、[清单](../../v2/eng/candidate-packages.txt)、[M7 验收](M7-acceptance.md)和[逐包摘要](M7-results.json)。九个运行库和一个模板，按需选择。M8、M9 与 M10 复验沿用已归档版本，不覆盖同版本目录。
 
 ## 快速开始
 
-解压 M7 原包到私有本地目录。先在该目录执行 `sha256sum -c SHA256SUMS`，再对照 M7 记录的 checksums。使用 .NET 10 SDK，在空目录把 FEED 设为已核验的原包目录绝对路径。仅在允许获取微软官方依赖的环境中执行以下还原，离线时将微软依赖放入独立可信源。模板只运行内存示例。
+使用完整验证生成的本地候选目录，执行 `sha256sum -c SHA256SUMS` 并对照同次验收记录。M7 的 alpha.2 原包只用于历史接入和升级。使用 .NET 10 SDK，在空目录把 FEED 设为已核验的候选目录绝对路径。仅在允许获取微软官方依赖的环境中执行以下还原，离线时将微软依赖放入独立可信源。模板只运行内存示例。
 
 ```bash
 export DOTNET_CLI_HOME="$PWD/home" NUGET_PACKAGES="$PWD/cache"
-dotnet new install "$FEED/NexDDD.Templates.2.0.0-alpha.2.nupkg"
+dotnet new install "$FEED/NexDDD.Templates.2.0.0-alpha.3.nupkg"
 dotnet new nexddd -n WaterWorks -o WaterWorks
 dotnet restore WaterWorks --source "$FEED" --source https://api.nuget.org/v3/index.json
 dotnet run --no-restore --project WaterWorks

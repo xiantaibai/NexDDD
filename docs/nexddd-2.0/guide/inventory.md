@@ -118,7 +118,7 @@ var current = await dispatcher.QueryAsync(new GetStock());
 | `RecordIssue.HandleAsync` | 最外层命令返回前，分发器从队列取出事件，订阅者登记 3 只 |
 | `GetStockHandler.HandleAsync` 再次调用 | 此时 `remaining` 为 7，快照的 `Available` 为 7、`Issued` 为 3 |
 
-`Raise`、跟踪事件来源、执行订阅者发生在不同时间。这里没有数据库工作单元，[分发器](../../../v2/src/NexDDD.Core/Dispatching/Dispatcher.cs)在最外层命令处理完后排空[本地队列](../../../v2/src/NexDDD.Core/DomainEvents/DomainEventQueue.cs)。接入 EF 后，跟踪实体的事件在工作单元保存前收集，见[事务示例](persistence.md)。
+`Raise`、跟踪事件来源、执行订阅者发生在不同时间。这里没有数据库工作单元，[分发器](../../../v2/src/NexDDD.Core/Dispatching/Dispatcher.cs)在最外层命令处理完后排空[本地队列](../../../v2/src/NexDDD.Core/DomainEvents/DomainEventQueue.cs)。接入 EF 后，工作单元先写入当前事务再分发跟踪实体的事件，见[事务示例](persistence.md)。
 
 ## 5. 区分输入错误和业务拒绝
 

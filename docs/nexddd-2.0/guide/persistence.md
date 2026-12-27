@@ -107,7 +107,7 @@ var replay = await commands.SendAsync(recharge);
 
 1. [PaymentPolicy](../../../v2/samples/NexDDD.Samples.Trading/Application/Posting.cs) 用渠道、商户和支付号标识交易，用账户、币种、金额和方向核对请求参数。同键但金额不同会产生冲突。
 2. `PostingHandler` 通过仓储加载账户，调用 [Account.Post](../../../v2/samples/NexDDD.Samples.Trading/Domain/Account.cs) 检查金额和余额，最后调用 `accounts.Update(account)`。
-3. `Account` 记录 `Posted` 事件。保存前，`LedgerWriter` 用事件中的当时余额登记流水。外层[工作单元](../../../v2/src/NexDDD.Core/UnitOfWork/UnitOfWorkBehavior.cs)完成保存与提交。嵌套命令共享工作单元，内部失败后即使外层捕获异常也不能继续提交。
+3. `Account` 记录 `Posted` 事件。余额写入当前事务后，`LedgerWriter` 用事件中的当时余额登记流水。外层[工作单元](../../../v2/src/NexDDD.Core/UnitOfWork/UnitOfWorkBehavior.cs)完成保存与提交。嵌套命令共享工作单元，内部失败后即使外层捕获异常也不能继续提交。
 4. 重发 `P1` 时，`ReadReceipt` 从原流水读取历史结果。`replay.Balance` 为 **300**，此时账户实际余额为 **220**。调用方要看当前余额，应另发查询。
 
 ## 遇到冲突或需要跨服务通知
@@ -117,3 +117,25 @@ var replay = await commands.SendAsync(recharge);
 - **跨服务通知**。本地领域事件仅在当前应用内分发。需要可靠投递时，使用[独立消息示例](../../../v2/samples/NexDDD.Samples.Trading.Messaging/Program.cs)和[消息隔离运行步骤](../../development/messaging.md)。此处 CAP 同事务适配针对 PostgreSQL。消息登记、投递、消费成功是三个不同的结果。
 
 需要把租户、商户权限和操作人也放入数据访问范围时，从[水电表档案完整接入](../../development/M10-start.md)继续。
+
+## 领域事件与嵌套命令
+
+见 [ADR 0016](../docs/adr/0016-domain-event-commands.md)。EF Core 先保存本批变更，事件处理器可通过当前事务查到刚写入的状态。内层命令返回前会保存、处理自己的事件并写入派生记录。所有内层操作沿用同一事务。最外层完成前，业务返回值和数据库写入都可能随外层失败而撤销。显式提前保存也遵循这个顺序。事件处理器不能主动重入保存。
+
+以下调用使用 `NexDDD.DependencyInjection` 和 `NexDDD.DomainEvents`。在宿主组合根配置一次，示例值均为默认值。
+
+```csharp
+services.AddNexDDD().ConfigureDomainEventCommands(options =>
+{
+    options.Detection = EventCommandDetection.Warn;
+    options.TraceHandlers = false;
+    options.MaxDepth = 8;
+    options.MaxCommandsPerRoot = 64;
+});
+```
+
+- `Warn` 允许调用并通过宿主的 ILogger 输出 NEX_EVENT_COMMAND 和调用路径。未接入日志的宿主不产生可见告警。切换到 `Off` 可关闭可选告警。切换到 `Throw` 会在子命令进入管线前拒绝，捕获异常也无法恢复当前事务的提交资格。
+- `TraceHandlers` 为每个订阅者启用 NexDDD 追踪源下的 `domain.event.handler` 活动，记录根命令、事件和处理器类型。它与检测开关相互独立。
+- 命令和事件各自最多同时嵌套 `MaxDepth` 层，根层计一，允许 1 到 64。每个根命令或独立事件下的事件命令总数受 `MaxCommandsPerRoot` 限制。关闭告警仍限制递归和扇出。
+
+原先在事件中读取数据库旧值的业务要改用事件携带的原始事实。嵌套命令可能提前写入已有跟踪变更，持锁时间随之增加。不同入口保持一致的资源访问顺序，避免在锁内调用远程服务。普通嵌套命令不独立占用幂等键或命令锁。需要独立提交、可靠重试的动作显式使用事务发件箱和独立消费者。
