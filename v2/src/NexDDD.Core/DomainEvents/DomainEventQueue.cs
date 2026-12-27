@@ -23,12 +23,13 @@ public interface IDomainEventDispatcher
     Task DispatchAsync(IDomainEvent item, CancellationToken ct = default);
 }
 
-/// <summary>在命令结束或显式保存前按批收集领域事实并处理后续事件。</summary>
+/// <summary>按批移交领域事实，隔离尚未分发的外层事件与命令产生的内层事件。</summary>
 public sealed class DomainEventQueue
 {
     private readonly Queue<IDomainEvent> _events = new();
     private readonly List<IDomainEventSource> _sources = [];
     private bool _draining;
+    private int _dispatched;
 
     /// <summary>队列已有事件或来源时需要排空；排空期间仍须进入原有重入检查。</summary>
     internal bool RequiresDrain => _draining || _events.Count != 0 || _sources.Count != 0;
@@ -73,9 +74,7 @@ public sealed class DomainEventQueue
                 ct.ThrowIfCancellationRequested();
                 discoverSources?.Invoke();
                 // 每轮重新收集，才能发现订阅者刚创建的对象以及后续产生的事件。
-                foreach (var source in _sources)
-                    foreach (var item in source.TakeEvents())
-                        _events.Enqueue(item);
+                Collect();
                 if (!_events.TryDequeue(out var next))
                     break;
                 if (++count > limit)
@@ -88,6 +87,57 @@ public sealed class DomainEventQueue
             // 失败后的重试重新建立业务范围，不保留半轮执行的队列进度。
             Clear();
             _draining = false;
+        }
+    }
+
+    /// <summary>将登记来源的事实移交到队尾，已移交的事实不会在内层保存时重复出现。</summary>
+    private void Collect()
+    {
+        foreach (var source in _sources)
+            foreach (var item in source.TakeEvents())
+                _events.Enqueue(item);
+    }
+
+    /// <summary>供事务提供程序先保存再分发。嵌套命令只接手新事件，父批次保留在原调用中等待继续。</summary>
+    /// <param name="dispatcher">当前作用域的顺序分发器。</param>
+    /// <param name="save">登记待分离来源并写入本批变更的回调，不可自行提交事务。</param>
+    /// <param name="ct">保存和分发共用的取消信号。</param>
+    /// <returns>所有本地事件及其新增的变更均已保存时完成。失败由调用方回滚工作单元。</returns>
+    public async Task DrainAfterSaveAsync(IDomainEventDispatcher dispatcher,
+        Func<CancellationToken, Task> save, CancellationToken ct)
+    {
+        var outer = !_draining;
+        _draining = true;
+        try
+        {
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                await save(ct);
+                Collect();
+                if (_events.Count == 0)
+                    return;
+
+                // 先移走整批，事件内的命令可能在当前订阅者返回之前再次保存。
+                var batch = _events.ToArray();
+                _events.Clear();
+                foreach (var item in batch)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (++_dispatched > 1024)
+                        throw new InvalidOperationException("领域事件超过 1024 条，请检查事件循环。");
+                    await dispatcher.DispatchAsync(item, ct);
+                }
+            }
+        }
+        finally
+        {
+            if (outer)
+            {
+                _dispatched = 0;
+                _draining = false;
+                Clear();
+            }
         }
     }
 

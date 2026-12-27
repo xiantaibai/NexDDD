@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
 using NexDDD.Domain;
-using NexDDD.DomainEvents;
 using NexDDD.Idempotency;
 using NexDDD.Repositories;
 using NexDDD.Samples.Trading.Application;
@@ -294,7 +293,7 @@ public sealed partial class TradingTests : IClassFixture<TradingSchema>
         if (gate is not null)
         {
             services.AddSingleton(gate);
-            builder.AddHandler<PausePosting>();
+            builder.AddCommandBehavior(typeof(PausePosting));
         }
         if (unreadable)
             services.AddScoped<ICompletedResult<PostPayment, Receipt>, UnavailableReceipt>();
@@ -336,10 +335,22 @@ public sealed partial class TradingTests : IClassFixture<TradingSchema>
         public void Resume() => _release.TrySetResult();
     }
 
-    /// <summary>在提交之前应用同步屏障，不替换任何存储或业务行为。</summary>
-    private sealed class PausePosting(Gate gate) : IDomainEventHandler<Posted>
+    /// <summary>业务处理后、首次写入前暂停，保持竞争双方读取同一旧版本。领域事件发生时已经持有行锁。</summary>
+    /// <param name="gate">只暂停首个请求的测试屏障。</param>
+    private sealed class PausePosting(Gate gate) : ICommandBehavior<PostPayment, Receipt>
     {
-        public Task HandleAsync(Posted item, CancellationToken ct) => gate.PauseAsync(ct);
+        /// <summary>等待业务完成读取和计算，再允许另一请求抢先提交。</summary>
+        /// <param name="request">正在竞争的支付请求。</param>
+        /// <param name="next">实际记账处理器。</param>
+        /// <param name="ct">传入处理器和屏障的取消信号。</param>
+        /// <returns>供外层继续保存并检查版本的业务回执。</returns>
+        public async Task<Receipt> InvokeAsync(PostPayment request, Func<CancellationToken, Task<Receipt>> next,
+            CancellationToken ct)
+        {
+            var receipt = await next(ct);
+            await gate.PauseAsync(ct);
+            return receipt;
+        }
     }
 
     /// <summary>在真实提交完成而调用方尚未获得确认的窗口中断返回。</summary>

@@ -30,7 +30,11 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
         {
             try
             {
-                return await next(ct);
+                var result = await next(ct);
+                // 只有支持命令级保存的参与视图写入当前事务，提交仍由创建者负责。
+                if (current is INestedCommandSave participant)
+                    await participant.SaveCommandAsync(ct);
+                return result;
             }
             catch (Exception ex)
             {

@@ -28,6 +28,15 @@ public interface IUnitOfWorkContext
     Task SaveChangesAsync(CancellationToken ct = default);
 }
 
+/// <summary>由支持命令级保存的工作单元参与视图实现，允许管线在内层命令返回前写入并处理本次事件。</summary>
+public interface INestedCommandSave
+{
+    /// <summary>只完成本次命令的写入和事件分发。失败时共享事务必须回滚，成功也不授予提交权。</summary>
+    /// <param name="ct">命令的取消信号。</param>
+    /// <returns>本批事件及其写入结束时完成的任务。</returns>
+    Task SaveCommandAsync(CancellationToken ct);
+}
+
 /// <summary>仅最外层调用方持有的事务完成与释放入口。</summary>
 public interface IUnitOfWork : IUnitOfWorkContext, IAsyncDisposable
 {

@@ -11,11 +11,18 @@ using NexDDD.UnitOfWork;
 namespace NexDDD.Provider.EntityFrameworkCore;
 
 /// <summary>在单个 EF 上下文上建立事务，并管理该作用域的参与视图。</summary>
+/// <param name="session">绑定当前作用域的写上下文。</param>
+/// <param name="services">解析分发器及提交参与者的作用域。</param>
+/// <param name="events">本作用域共用的事件队列。</param>
 internal sealed class EfUnitOfWorkManager(EfSession session, IServiceProvider services, DomainEventQueue events)
     : IUnitOfWorkManager
 {
+    /// <summary>事务期间提供有限的参与权限，释放时清空。</summary>
     public IUnitOfWorkContext? Current { get; private set; }
 
+    /// <summary>固定租户后开启事务，不允许在同一上下文重复开启。</summary>
+    /// <param name="ct">开始事务的取消信号。</param>
+    /// <returns>由调用方负责完成及释放的工作单元。</returns>
     public async ValueTask<IUnitOfWork> BeginAsync(CancellationToken ct = default)
     {
         var db = session.Context;
@@ -43,12 +50,19 @@ internal sealed class EfUnitOfWorkManager(EfSession session, IServiceProvider se
     }
 }
 
-/// <summary>提前保存时只分发当前事件并写入，最终提交前才执行关键参与者。</summary>
+/// <summary>先写入再按批分发领域事件，由外层负责最终参与者和唯一一次事务提交。</summary>
+/// <param name="db">参与本次事务的唯一写上下文。</param>
+/// <param name="transaction">外层持有的数据库事务。</param>
+/// <param name="services">提供事件分发及事务参与者的作用域。</param>
+/// <param name="events">当前操作使用的领域事件队列。</param>
+/// <param name="release">事务结束时清除当前工作单元并解除租户固定。</param>
 internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transaction, IServiceProvider services,
     DomainEventQueue events, Action release) : IUnitOfWork
 {
     private readonly List<Func<TransactionOutcome, ValueTask>> _finished = [];
     private TransactionOutcome _outcome = TransactionOutcome.Unknown;
+    /// <summary>登记释放时的结果通知，回调失败不改变已确认的事务结果。</summary>
+    /// <param name="callback">事务结束后调用的观察者。</param>
     public void OnFinished(Func<TransactionOutcome, ValueTask> callback)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -56,21 +70,32 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     }
 
     private bool _saving;
+    private bool _dispatching;
     private bool _commitStarted;
     private bool _disposed;
     private Exception? _cause;
     private volatile bool _rollbackOnly;
+    /// <summary>记录任一参与者对提交的否决，后续保存不可撤销。</summary>
     public bool IsRollbackOnly => _rollbackOnly;
+    /// <summary>内层只取得有限的保存和回滚权限。</summary>
     internal IUnitOfWorkContext Participation => new ParticipantView(this);
 
+    /// <summary>保留最初的失败原因，后续捕获不能恢复提交权。</summary>
+    /// <param name="cause">触发否决的异常。</param>
     public void MarkRollbackOnly(Exception? cause = null)
     {
         _rollbackOnly = true;
         _cause ??= cause;
     }
 
+    /// <summary>显式提前写入当前事务并处理事件，禁止回调直接重入保存。</summary>
+    /// <param name="ct">保存的取消信号。</param>
+    /// <returns>本次保存完成的任务，事务保持打开。</returns>
     public Task SaveChangesAsync(CancellationToken ct = default) => SaveAsync(false, ct);
 
+    /// <summary>完成所有本地写入后只提交一次，发起提交后出错必须核实结果。</summary>
+    /// <param name="ct">保存和提交的取消信号。</param>
+    /// <returns>已确认提交时完成的任务。</returns>
     public async Task CompleteAsync(CancellationToken ct = default)
     {
         await SaveAsync(true, ct);
@@ -90,45 +115,41 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         }
     }
 
-    private async Task SaveAsync(bool final, CancellationToken ct)
+    /// <summary>区分外层完成、主动保存和内层命令正常返回，只允许事件中的命令触发嵌套保存。</summary>
+    /// <param name="final">是否由事务所有者完成关键登记。</param>
+    /// <param name="ct">传入每轮写入及事件分发的取消信号。</param>
+    /// <param name="command">当前保存是否由嵌套命令管线发起。</param>
+    /// <returns>所有批次处理结束时完成，任一步失败都否决事务。</returns>
+    private async Task SaveAsync(bool final, CancellationToken ct, bool command = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_commitStarted)
             throw new InvalidOperationException("已经发起提交。");
-        if (_saving)
+        var nested = _saving;
+        if (nested && !(command && _dispatching))
         {
             var failure = new InvalidOperationException("保存期间不能重新进入保存流程。");
             MarkRollbackOnly(failure);
             throw failure;
         }
+
         _saving = true;
         try
         {
             EnsureWritable(ct);
-            await events.DrainAsync(services.GetRequiredService<IDomainEventDispatcher>(), ct, discoverSources: () =>
-            {
-                foreach (var source in db.ChangeTracker.Entries().Select(e => e.Entity).OfType<IDomainEventSource>())
-                    if (source.PendingEvents.Count != 0)
-                        events.Track(source);
-            });
+            await events.DrainAfterSaveAsync(services.GetRequiredService<IDomainEventDispatcher>(), SaveBatchAsync, ct);
+            _dispatching = false;
             EnsureWritable(ct);
-            if (final)
+            if (!final)
+                return;
+
+            foreach (var participant in services.GetServices<IUnitOfWorkParticipant>().OrderBy(p => p is IFinalRegistration))
             {
-                foreach (var participant in services.GetServices<IUnitOfWorkParticipant>().OrderBy(p => p is IFinalRegistration))
-                {
-                    await participant.BeforeCommitAsync(ct);
-                    EnsureWritable(ct);
-                }
+                await participant.BeforeCommitAsync(ct);
+                EnsureWritable(ct);
             }
-            try
-            {
-                await db.SaveChangesAsync(ct);
-            }
-            catch (DbUpdateConcurrencyException ex)
-            {
-                throw new ConcurrencyConflictException(ex);
-            }
-            EnsureWritable(ct);
+            // 参与者可以追加同事务记录，必须在提交前写入。
+            await FlushAsync(ct);
         }
         catch (Exception ex)
         {
@@ -137,10 +158,44 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         }
         finally
         {
-            _saving = false;
+            _saving = nested;
+            _dispatching = nested;
         }
     }
 
+    /// <summary>保存前保留事件来源，删除的实体在数据库写入后可能已经退出跟踪。</summary>
+    /// <param name="ct">当前保存的取消信号。</param>
+    /// <returns>数据库写入完成后才允许事件处理器查询本批数据。</returns>
+    private async Task SaveBatchAsync(CancellationToken ct)
+    {
+        _dispatching = false;
+        EnsureWritable(ct);
+        foreach (var entry in db.ChangeTracker.Entries())
+            if (entry.Entity is IDomainEventSource { PendingEvents.Count: > 0 } source)
+                events.Track(source);
+        await FlushAsync(ct);
+        _dispatching = true;
+    }
+
+    /// <summary>只写入实际变更，在每个保存点统一映射乐观并发异常。</summary>
+    /// <param name="ct">数据库调用的取消信号。</param>
+    /// <returns>本批写入完成或无变更时完成的任务。</returns>
+    private async Task FlushAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (db.ChangeTracker.HasChanges())
+                await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(ex);
+        }
+        EnsureWritable(ct);
+    }
+
+    /// <summary>在写入及提交前校验取消信号、回滚状态与当前事务所有权。</summary>
+    /// <param name="ct">本次操作的取消信号。</param>
     private void EnsureWritable(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -150,6 +205,8 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
             throw new InvalidOperationException("工作单元与当前数据库事务不一致。");
     }
 
+    /// <summary>回滚尚未尝试提交的事务，释放队列和跟踪状态，最后通知参与者。</summary>
+    /// <returns>资源和结果回调处理完毕后完成的任务。</returns>
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -184,11 +241,25 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     }
 
     /// <summary>只授权内层调用提前保存和标记回滚，外层保留事务所有权。</summary>
-    private sealed class ParticipantView(EfUnitOfWork owner) : IUnitOfWorkContext
+    /// <param name="owner">拥有唯一提交权的外层工作单元。</param>
+    private sealed class ParticipantView(EfUnitOfWork owner) : IUnitOfWorkContext, INestedCommandSave
     {
+        /// <summary>命令返回前在外层事务内处理新事件，允许由事件发起的内层命令完成。</summary>
+        /// <param name="ct">当前命令的取消信号。</param>
+        /// <returns>本次保存完成的任务，不提交外层事务。</returns>
+        public Task SaveCommandAsync(CancellationToken ct) => owner.SaveAsync(false, ct, command: true);
+
+        /// <summary>将内层观察者挂接到最终的事务结束通知。</summary>
+        /// <param name="callback">接收实际结果的回调。</param>
         public void OnFinished(Func<TransactionOutcome, ValueTask> callback) => owner.OnFinished(callback);
+        /// <summary>共享最外层的提交否决状态。</summary>
         public bool IsRollbackOnly => owner.IsRollbackOnly;
+        /// <summary>将本次失败通知拥有者，阻止部分提交。</summary>
+        /// <param name="cause">导致失败的原因。</param>
         public void MarkRollbackOnly(Exception? cause = null) => owner.MarkRollbackOnly(cause);
+        /// <summary>委托外层提前保存，遵循相同的重入保护。</summary>
+        /// <param name="ct">保存的取消信号。</param>
+        /// <returns>本批次写入的任务。</returns>
         public Task SaveChangesAsync(CancellationToken ct = default) => owner.SaveChangesAsync(ct);
     }
 }
