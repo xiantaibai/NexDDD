@@ -1,5 +1,7 @@
 # NexDDD 2.0 交接记录
 
+**2026-12-27，M11 事务对齐完成。** [ADR 0016](docs/adr/0016-domain-event-commands.md) 采用 master 的先保存后分发，事件内命令共享事务，外层统一提交。新增[命令检测和逐订阅者追踪](guide/persistence.md)。代码 `194a51b` 通过 20 阶段，132 个用例均已在适用环境通过。另用 PostgreSQL 验证了统一和反向取锁、告警和拒绝。详见[验收报告](../development/M11-acceptance.md)、[逐例证据](../development/M11-results.json)与[30 轮锁顺序实验](../development/M11-lock-order.csv)。本地候选版本 2.0.0-alpha.3，未发布。
+
 **2026-12-25，DOC-03 博客快速开始。** [从空 Web 项目到创建和查询博客](guide/02-getting-started.md)沿用 1.x 的例子，先用内存运行，再[接入 EF Core、幂等和命令锁](guide/blog-persistence.md)。新增 Blog.Api 和 Web 回归测试。实测范围及未运行项见[任务表和验证记录](../development/Blog-quickstart.md)。
 
 **2026-12-24，PERF-01 分发优化。** 复用作用域时，命令和查询分别达到每秒 571 万和 695 万次，均分配 144 B/次。两组 32 并发 HTTP 测试合并后相对 MediatR 落后 4.31%，单组复测仍有波动，真实基础设施集成待验。见[任务表、复跑命令和原始数据](../development/PERF-01.md)。

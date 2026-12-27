@@ -33,7 +33,7 @@ dotnet run --project samples/NexDDD.Samples.Blog.Api -c Release --no-launch-prof
 
 当前候选版本 `2.0.0-alpha.3`，本地候选包 10 个。仅用于隔离验证。历史接入及升级基线为 [M7 原包](docs/development/M7-acceptance.md)。未公开发布。
 
-[事务与领域事件](docs/nexddd-2.0/guide/persistence.md) · [M11 事务决策](docs/nexddd-2.0/docs/adr/0016-domain-event-commands.md)
+[事务与领域事件](docs/nexddd-2.0/guide/persistence.md) · [M11 事务决策](docs/nexddd-2.0/docs/adr/0016-domain-event-commands.md) · [M11 验收与死锁实验](docs/development/M11-acceptance.md)
 
 - [M10 验收与内部 Beta 建议](docs/development/M10-acceptance.md) · [逐例数据](docs/development/M10-results.json) · [进度与失败修复](docs/development/M10-progress.md)
 - [M9 交接、逐笔对账与性能对照](docs/development/M9-acceptance.md) · [水电表应用复跑](docs/development/M9-water.md) · [逐例结果](docs/development/M9-results.json) · [进度](docs/development/M9-progress.md)

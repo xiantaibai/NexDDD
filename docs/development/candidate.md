@@ -1,5 +1,7 @@
 # 本地候选与接入
 
+[M11 事务和升级验收](M11-acceptance.md) · [alpha.3 包摘要和逐例结果](M11-results.json) · [事件内命令检测](../nexddd-2.0/guide/persistence.md)
+
 [M10 首次接入](M10-start.md) · [档案开发成本对照](M10-cost.md) · [团队试用表](M10-feedback.md)
 
 [M9 候选交接与性能对照](M9-acceptance.md) · [水电表应用与故障回放](M9-water.md) · [M9 逐例结果](M9-results.json)
