@@ -37,6 +37,8 @@ def pack(target):
             require(not any("/obj/" in p or "/bin/" in p or "appsettings" in p for p in files), name)
             if name == "NexDDD.Templates":
                 require(any(p.endswith("/.template.config/template.json") for p in files), "模板元数据缺失")
+                names = {json.loads(archive.read(p))["shortName"] for p in files if p.endswith("/.template.config/template.json")}
+                require({"nexddd", "nexddd-api"} <= names, "模板包应同时提供控制台与博客接口")
             else:
                 require([p for p in files if p.endswith(".dll")] == [f"lib/net10.0/{name}.dll"], name)
             for item in spec.findall(".//{*}dependency"):

@@ -65,6 +65,13 @@ public sealed class LegacyResponse : IResponseStrategy
 /// <summary>在认证后建立请求范围，将公开错误映射到 HTTP，内部消息和参数不进入响应。</summary>
 public static class WebExtensions
 {
+    /// <summary>一次注册 Core、Web 默认响应、输入验证和指定程序集的处理器。宿主启动时自动检查配置。</summary>
+    /// <typeparam name="TMarker">应用处理器所在程序集中的标记类型，其他程序集需显式追加。</typeparam>
+    /// <param name="services">宿主服务集合，不会创建额外容器。</param>
+    /// <returns>可继续登记数据访问等能力的构建器。重复启用验证或重复登记处理器会提示冲突。</returns>
+    public static INexDddBuilder AddNexDDDWeb<TMarker>(this IServiceCollection services) =>
+        services.AddNexDDD().AddWeb().AddValidation().AddHandlersFrom(typeof(TMarker).Assembly);
+
     /// <summary>登记默认身份映射、响应协议与宿主启动检查，保留调用方已选的实现。</summary>
     /// <param name="builder">已注册 Core 的应用构建器。</param>
     /// <returns>同一个构建器，供继续选择可选模块。</returns>

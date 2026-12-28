@@ -36,17 +36,17 @@ flowchart TB
 
 框架保留 CQRS，命令和查询可以共用一个数据库。内存示例用领域事件更新读模型。接入 EF Core 后，工作单元先在事务内写入变更，再分发本地事件，最后由最外层统一提交。
 
-## 运行第一个例子
+## 运行博客 API
 
-安装 [.NET SDK 10.0.405 或同一功能带的更新补丁](v2/global.json)。从仓库根目录运行，首次还原需要访问 NuGet。这个例子只使用内存。
+在仓库根目录打开终端。使用 [.NET SDK 10.0.405 或同一功能带的更新补丁](v2/global.json)，首次还原需要访问 NuGet。数据保存在内存，无需数据库、Redis 或 Docker。
 
 ```sh
 cd v2
-dotnet run --project samples/NexDDD.Samples.Inventory -c Release
+dotnet run --project samples/NexDDD.Samples.Blog.Api -c Release --no-launch-profile -- --urls http://127.0.0.1:5189
 ```
 
-领用 3 只水表后余量为 7。随后两次无效领用都被拒绝，余量仍为 7。
+在另一个终端按[快速开始](docs/使用说明.md#quickstart)调用 `POST /blogs` 和 `GET /blogs/{id}`。返回的名称应为“开发笔记”。只想试控制台，可在 `v2` 运行 `dotnet run --project samples/NexDDD.Samples.Inventory -c Release`。
 
-接下来按 **[创建博客 API](docs/使用说明.md#quickstart)** 完成一次 POST 和 GET，或直接查看 [数据库接入](docs/使用说明.md#database) 和 [更多示例](docs/使用说明.md#samples)。
+[用 nexddd-api 模板新建项目](docs/使用说明.md#template) · [接入数据库](docs/使用说明.md#database) · [更多示例](docs/使用说明.md#samples)
 
-2.0 的解决方案是 [v2/NexDDD.slnx](v2/NexDDD.slnx)。根目录的 `NexDDD.Framework.sln` 对应 1.x。
+2.0 使用 [v2/NexDDD.slnx](v2/NexDDD.slnx)。根目录的 `NexDDD.Framework.sln` 对应 1.x。

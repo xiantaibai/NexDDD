@@ -3,22 +3,29 @@
     <IsPackable>true</IsPackable>
     <PackageType>Template</PackageType>
     <PackageTags>dotnet-new;templates;NexDDD</PackageTags>
-    <Description>基于 NexDDD 核心包的最小领域应用启动模板。</Description>
+    <Description>最小控制台应用与可直接运行的博客 Web API 模板。</Description>
     <EnableDefaultItems>false</EnableDefaultItems>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="content/**/*" Exclude="content/NexStarter/NexStarter.csproj;content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/" />
+    <Content Include="content/**/*" Exclude="content/**/*.csproj;content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/" />
+    <!-- 模板只复用已验证的四个源码文件，不带入本地启动配置、生成文件或项目引用。 -->
+    <Content Include="../../samples/NexDDD.Samples.Blog.Api/Program.cs;../../samples/NexDDD.Samples.Blog.Api/Blog.cs;../../samples/NexDDD.Samples.Blog.Api/CreateBlog.cs;../../samples/NexDDD.Samples.Blog.Api/GetBlog.cs"
+             Pack="true" PackagePath="content/NexBlog/" />
   </ItemGroup>
   <Target Name="PinTemplateVersion" BeforeTargets="_GetPackageFiles">
     <PropertyGroup>
       <GeneratedTemplate>$(IntermediateOutputPath)NexStarter.csproj</GeneratedTemplate>
+      <GeneratedBlog>$(IntermediateOutputPath)NexBlog.csproj</GeneratedBlog>
     </PropertyGroup>
     <Copy SourceFiles="content/NexStarter/NexStarter.csproj" DestinationFiles="$(GeneratedTemplate)" />
     <XmlPoke XmlInputPath="$(GeneratedTemplate)" Query="/Project/ItemGroup/PackageReference[@Include='NexDDD.Core']/@Version" Value="[$(PackageVersion)]" />
+    <Copy SourceFiles="content/NexBlog/NexBlog.csproj" DestinationFiles="$(GeneratedBlog)" />
+    <XmlPoke XmlInputPath="$(GeneratedBlog)" Query="/Project/ItemGroup/PackageReference[@Include='NexDDD.Web']/@Version" Value="[$(PackageVersion)]" />
     <ItemGroup>
       <Content Include="$(GeneratedTemplate)" Pack="true" PackagePath="content/NexStarter/" />
+      <Content Include="$(GeneratedBlog)" Pack="true" PackagePath="content/NexBlog/" />
     </ItemGroup>
   </Target>
 </Project>

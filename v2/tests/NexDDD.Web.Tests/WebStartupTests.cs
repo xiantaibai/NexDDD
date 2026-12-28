@@ -5,6 +5,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
+using NexDDD.Dispatching;
+using NexDDD.Validation;
 using NexDDD.Web;
 
 namespace NexDDD.Web.Tests;
@@ -12,6 +14,36 @@ namespace NexDDD.Web.Tests;
 /// <summary>通过真实 Web 宿主验证启动错误、模型绑定失败和业务响应的边界。</summary>
 public sealed class WebStartupTests
 {
+    /// <summary>一行注册应保留自定义响应、仅发现指定程序集内的处理器并默认启用输入检查。</summary>
+    /// <returns>验证正确请求和不合法请求均使用真实管线的任务。</returns>
+    [Fact]
+    public async Task ShortcutScansOnlyMarkedAssemblyAndEnablesValidation()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IResponseStrategy, LegacyResponse>();
+        var builder = services.AddNexDDDWeb<WebStartupTests>();
+        Assert.Same(services, builder.Services);
+        using var host = services.BuildServiceProvider(true);
+        host.ValidateNexDDD();
+        using var scope = host.CreateScope();
+        Assert.IsType<LegacyResponse>(scope.ServiceProvider.GetRequiredService<IResponseStrategy>());
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        Assert.Equal("示例", await dispatcher.QueryAsync(new NameQuery("示例")));
+        await Assert.ThrowsAsync<InputValidationException>(() => dispatcher.QueryAsync(new NameQuery("")));
+        Assert.DoesNotContain(services, d => !d.IsKeyedService && d.ImplementationType?.Assembly == typeof(BasicApi).Assembly);
+    }
+
+    /// <summary>在标记程序集内部声明一个必填字段查询。</summary>
+    /// <param name="Name">输入名称，空字符串应被管线拒绝。</param>
+    private sealed record NameQuery([property: System.ComponentModel.DataAnnotations.Required] string Name) : IQuery<string>;
+
+    /// <summary>回传输入，用于验证扫描可发现非公开的业务处理器。</summary>
+    private sealed class Names : IQueryHandler<NameQuery, string>
+    {
+        /// <summary>只返回已经通过输入校验的名称。</summary>
+        public Task<string> HandleAsync(NameQuery query, CancellationToken ct) => Task.FromResult(query.Name);
+    }
+
     /// <summary>无需显式调用校验方法，Web 宿主也应在开始接收流量前报告缺少的依赖。</summary>
     /// <returns>确认启动失败并释放宿主的任务。</returns>
     [Fact]

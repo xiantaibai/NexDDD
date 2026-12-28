@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
-using NexDDD.Validation;
 using NexDDD.Web;
 
 var app = BlogApi.Create(args);
@@ -12,18 +10,14 @@ public static class BlogApi
 {
     /// <summary>注册处理器和内存读模型并映射路由，宿主负责启动和释放应用。</summary>
     /// <param name="args">传给 Web 宿主的参数，测试时用回环地址和临时端口。</param>
-    /// <returns>已检查管线配置、尚未开始监听的应用。配置无效时在启动前抛出异常。</returns>
+    /// <returns>尚未监听的应用，宿主启动时会校验配置并报告缺失的模块。</returns>
     public static WebApplication Create(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddSingleton<ConcurrentDictionary<Guid, BlogDto>>();
-        builder.Services.AddNexDDD()
-            .AddWeb()
-            .AddValidation()
-            .AddHandlersFrom(typeof(CreateBlogHandler).Assembly);
+        builder.Services.AddNexDDDWeb<CreateBlogHandler>();
 
         var app = builder.Build();
-        app.Services.ValidateNexDDD();
         app.UseNexDDD();
 
         // 两个端点只转发请求，处理器共享本次 HTTP 请求的作用域和取消信号。

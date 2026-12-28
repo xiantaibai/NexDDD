@@ -2,6 +2,7 @@
 
 import json
 from candidate_version import version
+from verify_examples import verify_examples
 from pathlib import Path
 import shutil
 import subprocess
@@ -91,6 +92,9 @@ def verify(work):
         else:
             dotnet("run", "--project", project, "-c", "Release", "--no-restore")
     print("已验证隔离包", package.name)
+    for project in ("src/NexDDD.Web", "templates/NexDDD.Templates"):
+        dotnet("pack", project, "--no-build", "-c", "Release", "-o", feed)
+    verify_examples(feed)
 
 
 with TemporaryDirectory() as directory:
