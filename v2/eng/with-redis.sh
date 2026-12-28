@@ -2,9 +2,7 @@
 # 为当前验证分配一次性的本地 Redis，密码仅在进程环境内传递。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-docker_client() {
-    env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH docker --host=unix:///var/run/docker.sock "$@"
-}
+source eng/local-docker.sh
 export NEXDDD_REDIS_PASSWORD=$(openssl rand -hex 24)
 id=$(docker_client run --rm -d -p 127.0.0.1::6379 -e NEXDDD_REDIS_PASSWORD redis:7-alpine sh -c 'exec redis-server --save "" --appendonly no --requirepass "$NEXDDD_REDIS_PASSWORD"')
 trap 'docker_client stop -t 2 "$id" >/dev/null' EXIT

@@ -2,6 +2,7 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+v2/eng/*.sh text eol=lf
 
 # 交接验收逐字节校验首次接入样本，Windows 检出时也必须保留原始换行。
 v2/eng/fixtures/M8-onboarding.txt text eol=lf

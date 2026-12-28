@@ -6,9 +6,7 @@ kind=${1:?请指定 postgres、mysql 或 sqlserver}
 shift
 secret=$(openssl rand -hex 22)Z9z!
 export NEXDDD_ENGINE="$kind"
-docker_client() {
-    env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH docker --host=unix:///var/run/docker.sock "$@"
-}
+source eng/local-docker.sh
 case "$kind" in
     postgres)
         export POSTGRES_PASSWORD="$secret"
