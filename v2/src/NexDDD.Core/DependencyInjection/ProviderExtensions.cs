@@ -23,8 +23,7 @@ public static class ProviderExtensions
         string? name = null, ServiceLifetime lifetime = ServiceLifetime.Scoped)
         where TContract : class where TImplementation : class, TContract
     {
-        if (name != null && string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("命名实现需要非空名称。", nameof(name));
+        ValidateName(name);
         if (!Enum.IsDefined(lifetime))
             throw new ArgumentOutOfRangeException(nameof(lifetime), "请使用 Singleton、Scoped 或 Transient 生命周期。");
         if (typeof(TImplementation).IsAbstract)
@@ -43,9 +42,19 @@ public static class ProviderExtensions
     /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
     /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
     /// <returns>精确匹配指定名称或默认注册的服务实例。</returns>
-    public static T GetProvider<T>(this IServiceProvider services, string? name = null) where T : class =>
-        (name is null ? services.GetService<T>() : services.GetKeyedService<T>(name)) ??
-        throw Missing<T>(name);
+    public static T GetProvider<T>(this IServiceProvider services, string? name = null) where T : class
+    {
+        ValidateName(name);
+        return (name is null ? services.GetService<T>() : services.GetKeyedService<T>(name)) ?? throw Missing<T>(name);
+    }
+
+    /// <summary>注册、声明依赖和解析采用同一名称规则，空白名称不能代替默认提供程序。</summary>
+    /// <param name="name">空引用表示默认提供程序，命名提供程序必须传入非空白名称。</param>
+    private static void ValidateName(string? name)
+    {
+        if (name != null && string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("命名实现需要非空名称。", nameof(name));
+    }
 
     /// <summary>构造包含契约及实现名称的缺失配置异常，帮助宿主定位应补充的注册。</summary>
     /// <param name="name">可选实现名称或契约名称，空引用表示默认实现的场景由当前入口约定。</param>
@@ -86,6 +95,7 @@ public static class ProviderExtensions
     /// <returns>当前注册入口，供继续配置其他能力。</returns>
     public static INexDddBuilder RequireProvider<T>(this INexDddBuilder builder, string? name = null) where T : class
     {
+        ValidateName(name);
         builder.Services.AddScoped<INexDddConfigurationCheck>(sp => new RequiredProvider<T>(sp, name));
         return builder;
     }

@@ -12,6 +12,31 @@ namespace NexDDD.Messaging.Tests;
 /// <summary>用拒绝实例化的依赖验证配置检查只读取实际默认存储的能力。</summary>
 public sealed class StoreSelectionTests
 {
+    /// <summary>选项和旧布尔参数共享能力检查，防止在非事务消费中误启用命令保护。</summary>
+    [Fact]
+    public void OptionsPreserveDefaultsAndRequireMatchingCapabilities()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IMessageAuthorizer>(_ => throw new InvalidOperationException("校验不应创建业务实例。"));
+        var builder = services.AddNexDDD();
+        var defaults = new ConsumerOptions();
+        Assert.True(defaults.Transactional);
+        Assert.False(defaults.Deduplicate);
+        Assert.False(defaults.ProtectCommands);
+        Assert.Throws<ArgumentException>(() => builder.AddConsumer<PaymentNotice, DeviceHandler>("meter",
+            new ConsumerOptions { Deduplicate = true }, transactional: false));
+        Assert.Throws<InvalidOperationException>(() => builder.AddConsumer<PaymentNotice, DeviceHandler>("meter",
+            new ConsumerOptions { Transactional = false, ProtectCommands = true }));
+        builder.AddConsumer<PaymentNotice, DeviceHandler>("meter",
+            new ConsumerOptions { Transactional = false, Deduplicate = true });
+        using var missing = services.BuildServiceProvider(true);
+        Assert.Contains("IIdempotencyStore", Assert.Throws<InvalidOperationException>(missing.ValidateNexDDD).Message);
+        builder.AddRedisIdempotency();
+        services.AddSingleton<IConnectionMultiplexer>(_ => throw new InvalidOperationException("校验不应连接 Redis。"));
+        using var configured = services.BuildServiceProvider(true);
+        configured.ValidateNexDDD();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

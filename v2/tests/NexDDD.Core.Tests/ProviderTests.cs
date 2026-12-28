@@ -38,6 +38,9 @@ public sealed class ProviderTests
         var builder = services.AddNexDDD();
         Assert.Throws<ArgumentOutOfRangeException>(() => builder.AddProvider<IIdGenerator<long>, Counter>(lifetime: (ServiceLifetime)99));
         Assert.Throws<ArgumentException>(() => builder.AddProvider<IIdGenerator<long>, Counter>(" "));
+        Assert.Throws<ArgumentException>(() => builder.RequireProvider<IIdGenerator<long>>(" "));
+        using var invalid = services.BuildServiceProvider();
+        Assert.Throws<ArgumentException>(() => invalid.GetProvider<IIdGenerator<long>>(" "));
         builder.AddProvider<IIdGenerator<long>, Counter>();
         using var host = services.BuildServiceProvider(true);
         var error = Assert.Throws<InvalidOperationException>(() => host.GetProvider<IIdGenerator<long>>("region"));

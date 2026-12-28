@@ -65,8 +65,9 @@ public static class ConsumerHost
             .AddDatabaseIdempotency().AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
             .AddCommandLock<CreateInstruction, InstructionPolicy>().AddRedisLock()
             .AddCapTransport().AddCapRoutes<Routes>()
-            .AddConsumer<PaymentNotice, DeviceHandler>(PaymentRoutes.Device, deduplicate: true, protectCommands: true)
-            .AddConsumer<PaymentNotice, ReportHandler>(PaymentRoutes.Report, deduplicate: true);
+            .AddConsumer<PaymentNotice, DeviceHandler>(PaymentRoutes.Device,
+                new ConsumerOptions { Deduplicate = true, ProtectCommands = true })
+            .AddConsumer<PaymentNotice, ReportHandler>(PaymentRoutes.Report, new ConsumerOptions { Deduplicate = true });
         configure?.Invoke(services);
         var host = builder.Build();
         host.Services.ValidateNexDDD();

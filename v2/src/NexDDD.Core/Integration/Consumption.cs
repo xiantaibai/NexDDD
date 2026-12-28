@@ -95,9 +95,15 @@ public interface IDeliveryFailureSink
     void Notify(DeliveryFailure failure);
 }
 
-/// <summary>设置单条订阅的幂等窗口。超时后只接受人工核实，不强制中止或自动接管。</summary>
+/// <summary>集中配置单条订阅的事务、保护和幂等窗口。超时后只接受人工核实，不强制中止或自动接管。</summary>
 public sealed class ConsumerOptions
 {
+    /// <summary>是否由消费入口管理本地工作单元，默认启用。关闭后业务副作用无法随消费失败回滚。</summary>
+    public bool Transactional { get; init; } = true;
+    /// <summary>是否按组去重消息，默认关闭。开启后需要与事务模式匹配的默认幂等存储。</summary>
+    public bool Deduplicate { get; init; }
+    /// <summary>消费事务内是否允许命令应用业务锁和幂等，默认关闭。开启时必须使用事务。</summary>
+    public bool ProtectCommands { get; init; }
     /// <summary>处理期限，默认一分钟，必须为正且不超过 3650 天。超时不代表业务已经停止。</summary>
     public TimeSpan ProcessingTimeout { get; init; } = TimeSpan.FromMinutes(1);
     /// <summary>成功标记保留时间，默认七天，必须为正且不超过 3650 天。过期后需要业务唯一键防重。</summary>
@@ -272,7 +278,7 @@ public static class ConsumptionExtensions
     /// <summary>按组和事件契约登记强类型订阅，选择事务、消费去重及内层命令保护，重复路由或能力冲突立即报错。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
     /// <param name="group">独立完成本类消息处理的消费组名称。</param>
-    /// <param name="options">本订阅的处理期限与完成保留期。</param>
+    /// <param name="options">本订阅的保护开关和幂等窗口。非默认开关应集中在选项或兼容参数中的一处设置。</param>
     /// <param name="transactional">是否在工作单元内完成消费，默认启用。</param>
     /// <param name="deduplicate">是否使用本消费组独立的消息去重，默认关闭。</param>
     /// <param name="protectCommands">是否允许消费事务中的内部命令启用业务幂等和锁，默认关闭且要求事务模式。</param>
@@ -284,6 +290,12 @@ public static class ConsumptionExtensions
         where T : IIntegrationEvent where THandler : class, IIntegrationHandler<T>
     {
         ArgumentNullException.ThrowIfNull(options);
+        if (!options.Transactional || options.Deduplicate || options.ProtectCommands)
+        {
+            if (!transactional || deduplicate || protectCommands)
+                throw new ArgumentException("请在 ConsumerOptions 或兼容布尔参数中选择一处设置消费开关。", nameof(options));
+            (transactional, deduplicate, protectCommands) = (options.Transactional, options.Deduplicate, options.ProtectCommands);
+        }
         if (options.ProcessingTimeout <= TimeSpan.Zero || options.CompletedRetention <= TimeSpan.Zero ||
             options.ProcessingTimeout > TimeSpan.FromDays(3650) || options.CompletedRetention > TimeSpan.FromDays(3650))
             throw new ArgumentOutOfRangeException(nameof(options), "消费处理期限和完成保留期必须大于零且不超过 3650 天。");
