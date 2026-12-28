@@ -36,6 +36,7 @@ public sealed class MessagingFactAttribute : FactAttribute
 /// <summary>从真实交易及 CAP 待发表验证回滚、即时发布、提交后进程退出和重启投递。</summary>
 public sealed class PublicationTests
 {
+    /// <summary>在隔离消息服务中检查遥测注册、业务提交和进程恢复后的可靠投递。</summary>
     [MessagingFact]
     public async Task T04T07T09T12AtomicPublicationAndProcessRecovery()
     {
@@ -44,7 +45,7 @@ public sealed class PublicationTests
         var ordinary = new RejectOrdinary();
         using (var host = MessagingHost.Create(nex =>
         {
-            nex.AddNexDddTelemetry();
+            Assert.Same(nex, nex.AddTelemetry());
             nex.Services.AddOpenTelemetry().WithTracing(t => t.AddProcessor(new SimpleActivityExportProcessor(telemetry)));
             nex.AddHandler<NestedFailure>().AddCommandBehavior(typeof(FailAfterSave));
             nex.Services.AddSingleton<IOperationAuditStore>(ordinary);

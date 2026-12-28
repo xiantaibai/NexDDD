@@ -16,10 +16,11 @@ namespace NexDDD.Provider.Cap.PostgreSql;
 internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager manager, ICapPublisher publisher,
     IDispatcher dispatcher, IDataStorage storage, IOptions<PostgreSqlOptions> settings) : ITransactionalOutbox
 {
+    /// <summary>核对发件箱与业务写库后在当前事务登记消息，取消或库不匹配会中止登记，由工作单元决定回滚。</summary>
     public async Task RegisterAsync(IReadOnlyList<IntegrationEnvelope> messages, CancellationToken ct)
     {
         using var measurement = NexDiagnostics.Begin("cap.register");
-        var db = services.GetNexDddWriteContext();
+        var db = services.GetWriteDbContext();
         var unit = manager.Current;
         if (unit is null || unit.IsRollbackOnly || publisher.Transaction != null ||
             storage.GetType().Assembly != typeof(PostgreSqlCapTransaction).Assembly ||

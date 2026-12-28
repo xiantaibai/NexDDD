@@ -41,8 +41,13 @@ public static class EntityFrameworkExtensions
         return builder;
     }
 
-    /// <summary>供 EF 跨组件适配器取得本作用域唯一登记的业务写上下文。</summary>
-    public static DbContext GetNexDddWriteContext(this IServiceProvider services) =>
+    /// <summary>保留已有适配器使用的写上下文入口，与新入口共享作用域及事务。</summary>
+    public static DbContext GetNexDddWriteContext(this IServiceProvider services) => services.GetWriteDbContext();
+
+    /// <summary>取得当前业务写上下文，适配器不能单独提交或释放。未配置 EF Core 时解析失败。</summary>
+    /// <param name="services">已开启业务作用域的服务容器。</param>
+    /// <returns>由该作用域管理的唯一写上下文。</returns>
+    public static DbContext GetWriteDbContext(this IServiceProvider services) =>
         services.GetRequiredService<EfSession>().Context;
 
     /// <summary>在业务映射之后应用标识、事件和并发约定。</summary>

@@ -41,6 +41,43 @@ public sealed class CoreBoundaryTests
         }
     }
 
+    /// <summary>限定模块目录、公开接口和品牌拼写。兼容清单只保留已经发布给调用方的历史名称。</summary>
+    [Fact]
+    public void CoreNamesFollowModuleBoundaries()
+    {
+        foreach (var file in Directory.EnumerateFiles(Core, "*.cs", SearchOption.AllDirectories))
+        {
+            var folder = Path.GetRelativePath(Core, file).Split(Path.DirectorySeparatorChar)[0];
+            if (folder is "bin" or "obj") continue;
+            var syntax = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetCompilationUnitRoot();
+            var module = Assert.Single(syntax.Members.OfType<BaseNamespaceDeclarationSyntax>());
+            Assert.Equal("NexDDD." + folder, module.Name.ToString());
+            foreach (var declaration in module.Members.OfType<BaseTypeDeclarationSyntax>())
+            {
+                var name = declaration.Identifier.ValueText;
+                if (declaration is InterfaceDeclarationSyntax) Assert.Matches("^I[A-Z]", name);
+                if (name is not ("INexDddBuilder" or "INexDddConfigurationCheck" or "NexDddServiceCollectionExtensions"))
+                    Assert.DoesNotContain("NexDdd", name);
+                foreach (var method in declaration.DescendantNodes().OfType<MethodDeclarationSyntax>())
+                    Assert.DoesNotContain("NexDdd", method.Identifier.ValueText);
+            }
+        }
+    }
+
+    /// <summary>核心执行实现与用户可见契约各自独立，避免处理器解析与配置代码挤回分发入口。</summary>
+    /// <param name="path">相对于核心模块的执行文件路径。</param>
+    /// <param name="type">此文件应负责的唯一顶层执行类型。</param>
+    [Theory]
+    [InlineData("Dispatching/Dispatcher.cs", "Dispatcher")]
+    [InlineData("Context/OperationContext.cs", "OperationContext")]
+    [InlineData("Integration/Consumption.cs", "IntegrationConsumer")]
+    public void ExecutionFilesHaveOnePrimaryResponsibility(string path, string type)
+    {
+        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Core, path))).GetCompilationUnitRoot();
+        var module = Assert.Single(root.Members.OfType<BaseNamespaceDeclarationSyntax>());
+        Assert.Equal(type, Assert.Single(module.Members.OfType<BaseTypeDeclarationSyntax>()).Identifier.ValueText);
+    }
+
     /// <summary>检查 Core 的直接和传递还原图，拒绝允许清单之外的依赖。</summary>
     [Fact]
     public void RestoreGraphContainsOnlyApprovedPackages()

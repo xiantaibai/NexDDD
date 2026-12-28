@@ -12,13 +12,13 @@
 |---|---|---|
 | 1 | `Domain/Entity.cs`、`AggregateRoot.cs`、`ValueObject.cs` | 标识由应用提前分配；聚合暂存事件；值对象按同类型成员序列比较，复制是浅拷贝。 |
 | 2 | `DependencyInjection/NexDddBuilder.cs`、`DispatchExtensions.cs` | 统一 Builder 如何登记显式处理器、限定扫描范围及管线顺序。 |
-| 3 | `Dispatching/Contracts.cs`、`Dispatcher.cs` | 命令与查询如何定位强类型委托；行为反向构造、按注册顺序进入；嵌套深度如何影响外层职责。 |
-| 4 | `Authorization/Permissions.cs`、`Context/OperationContext.cs` | 授权先于业务与历史回执；异步上下文如何进入、恢复和锁定租户范围。 |
+| 3 | `Dispatching/Dispatcher.cs`、`Pipeline.cs`、`CommandExecution.cs` | 定位强类型委托，按内置顺序和自定义行为相对顺序执行，隔离嵌套与并发写入。 |
+| 4 | `Authorization/Permissions.cs`、`Context/Contracts.cs`、`OperationContext.cs`、`TenantManager.cs` | 授权先于业务与历史回执，异步上下文负责进入、恢复和锁定租户范围。 |
 | 5 | `Validation/InputValidation.cs`、`DomainEvents/DomainEventQueue.cs` | 验证器顺序等待；递归路径去环；事件分批移交及后续事件排空。 |
 | 6 | `UnitOfWork/Contracts.cs`、`UnitOfWorkBehavior.cs` | 提前保存、最终提交、仅可回滚与提交结果未知分别意味着什么；持久化实现在独立 Provider 中。 |
 | 7 | `Idempotency/Contracts.cs`、`IdempotencyBehavior.cs`、`Locking/Locks.cs` | 业务键防重与资源锁互斥的区别；执行者所有权、同事务完成、独立标记与失锁处理。 |
 | 8 | `Repositories/Repositories.cs`、`Queries.cs`、`Bulk.cs` | 普通聚合写入等待工作单元；集合写入立即执行且不自动产生事件；查询保留可翻译的表达式树。 |
-| 9 | `Integration/Publishing.cs`、`Consumption.cs` | 消息快照、同事务发件箱、消费授权、分组去重与确认时机；返回消息标识不等于下游处理完成。 |
+| 9 | `Integration/Publishing.cs`、`ConsumptionContracts.cs`、`ConsumptionExtensions.cs`、`Consumption.cs` | 从订阅配置读到消费授权、分组去重和事务确认。返回消息标识时，下游可能仍在处理。 |
 | 10 | `Auditing/Operations.cs`、`Diagnostics/NexDiagnostics.cs` | 普通审计失败如何隔离，内层返回为何记作待提交，诊断如何区分成功、失败和未知。 |
 
 一次典型写入的阅读路径为：调度入口 → 授权 → 验证 → 幂等资格 → 资源锁 → 工作单元 → 业务处理器 → EF 写入 → 领域事件及派生写入 → 最终参与者登记与保存 → 提交。具体启用哪些行为由宿主注册决定。消息消费创建的外层工作单元可以包裹内部命令；内层返回并不表示整体提交。

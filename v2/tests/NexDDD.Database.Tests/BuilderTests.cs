@@ -13,6 +13,19 @@ namespace NexDDD.Database.Tests;
 /// <summary>核对标准保护行为与默认工作单元的注册边界，无需访问外部资源。</summary>
 public sealed class BuilderTests
 {
+    /// <summary>跨组件适配器的新旧写上下文入口必须指向本作用域同一实例，不连接数据库。</summary>
+    [Fact]
+    public void BothNamesResolveTheSameWriteContext()
+    {
+        var services = new ServiceCollection();
+        services.AddNexDDD().AddEntityFrameworkCore<TradingContext>(_ => { });
+        using var host = services.BuildServiceProvider(true);
+        using var scope = host.CreateScope();
+        var sp = scope.ServiceProvider;
+        Assert.Same(sp.GetNexDddWriteContext(), sp.GetWriteDbContext());
+        Assert.Same(sp.GetRequiredService<TradingContext>(), sp.GetWriteDbContext());
+    }
+
     [Fact]
     public void CheckLifetimeAndPolicyDependenciesBeforeFirstRequest()
     {
