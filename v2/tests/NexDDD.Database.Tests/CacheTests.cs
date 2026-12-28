@@ -13,6 +13,31 @@ namespace NexDDD.Database.Tests;
 /// <summary>从同一数据库执行列表、导出与汇总，分别验证两个官方缓存接口的可见范围和撤权行为。</summary>
 public sealed class CacheTests
 {
+    /// <summary>便捷注册只启用本机缓存，重复授权提供程序必须报错，缓存命中也要立即反映撤权。</summary>
+    [Fact]
+    public async Task MemoryCacheRequiresExplicitAccessAndChecksEveryHit()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddNexDDD();
+        Assert.Same(builder, builder.AddMemoryCaching<Access>());
+        Assert.Contains("NEX1102", Assert.Throws<InvalidOperationException>(() => builder.AddMemoryCaching<Access>()).Message);
+        await using var host = services.BuildServiceProvider(true);
+        host.ValidateNexDDD();
+        await using var scope = host.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        Assert.Null(sp.GetService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>());
+        var cache = sp.GetRequiredService<ScopedCache>();
+        var calls = 0;
+        // 相同权限重复读取同一资源，只应向数据源请求一次。
+        Task<int> Read() => cache.ReadAsync("blog", "42", TimeSpan.FromMinutes(1), _ => Task.FromResult(++calls));
+        Assert.Equal(1, await Read());
+        Assert.Equal(1, await Read());
+        Assert.IsType<Access>(sp.GetRequiredService<ICacheAccess>()).Allowed = false;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(Read);
+        Assert.Equal(1, calls);
+    }
+
+    /// <summary>对真实数据库的列表、导出和汇总比较两种缓存接口的隔离边界。</summary>
     [DatabaseFact]
     public async Task T14ListExportAndTotalRespectVisibility()
     {
