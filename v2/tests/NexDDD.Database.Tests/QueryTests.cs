@@ -90,7 +90,9 @@ public sealed class QueryTests(ITestOutputHelper output)
     /// <summary>只记录命令文本用于断言，忽略参数值。</summary>
     private sealed class SqlCapture : DbCommandInterceptor
     {
+        /// <summary>实际提交给数据库的查询文本，按执行顺序记录。</summary>
         public List<string> Sql { get; } = [];
+        /// <summary>在执行前记录 SQL 并原样返回拦截结果，避免改变查询行为。</summary>
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
             CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
         {
@@ -106,6 +108,7 @@ public sealed class QueryTests(ITestOutputHelper output)
     /// <summary>映射明细并保留独立的数据库探测表。</summary>
     private sealed class Report(DbContextOptions<Report> options) : DbContext(options)
     {
+        /// <summary>配置报表实体及框架默认映射约定。</summary>
         protected override void OnModelCreating(ModelBuilder model)
         {
             model.Entity<Entry>();

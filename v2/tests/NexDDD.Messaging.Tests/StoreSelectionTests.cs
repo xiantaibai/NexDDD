@@ -37,6 +37,7 @@ public sealed class StoreSelectionTests
         configured.ValidateNexDDD();
     }
 
+    /// <summary>默认存储与消费事务模式冲突时应指出实际配置和修复入口。</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -51,6 +52,7 @@ public sealed class StoreSelectionTests
         Assert.Contains(transaction ? "AddDatabaseIdempotency" : "AddRedisIdempotency", error);
     }
 
+    /// <summary>通过不同去重和事务组合检查只校验订阅用到的默认存储。</summary>
     [Theory]
     [InlineData(true, true, true)]
     [InlineData(false, true, false)]
@@ -62,6 +64,7 @@ public sealed class StoreSelectionTests
         host.ValidateNexDDD();
     }
 
+    /// <summary>构建禁止实际建连的容器，供测试核对命名及默认存储的选择。</summary>
     private static ServiceProvider Create(bool transaction, bool deduplicate, bool database)
     {
         var services = new ServiceCollection();

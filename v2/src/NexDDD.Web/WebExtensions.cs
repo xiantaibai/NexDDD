@@ -22,12 +22,14 @@ namespace NexDDD.Web;
 /// <summary>从已通过宿主认证的身份映射真实主体，不从请求头直接创建服务或系统身份。</summary>
 public interface IActorMapper
 {
+    /// <summary>将宿主认证结果转换为应用主体，身份不可信时应拒绝访问。</summary>
     Actor Map(ClaimsPrincipal principal);
 }
 
 /// <summary>默认只识别已登录用户，认证后缺少唯一标识时拒绝降级。</summary>
 internal sealed class UserMapper : IActorMapper
 {
+    /// <summary>未认证时返回匿名主体，已认证但缺少稳定标识时拒绝请求。</summary>
     public Actor Map(ClaimsPrincipal principal)
     {
         if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true } identity)
@@ -40,21 +42,27 @@ internal sealed class UserMapper : IActorMapper
 /// <summary>为宿主提供可替换的成功结果和已脱敏错误输出。</summary>
 public interface IResponseStrategy
 {
+    /// <summary>把已完成的业务结果转换成成功响应。</summary>
     IResult Success<T>(T value);
+    /// <summary>把已脱敏的问题详情转换成错误响应，保留原始失败状态码。</summary>
     IResult Failure(ProblemDetails problem);
 }
 
 /// <summary>成功时直接返回业务数据，失败时遵循问题详情协议和实际状态码。</summary>
 public sealed class ProblemResponse : IResponseStrategy
 {
+    /// <summary>将业务值以状态码 200 直接写入响应。</summary>
     public IResult Success<T>(T value) => Results.Ok(value);
+    /// <summary>按问题详情协议输出状态、错误码及追踪标识。</summary>
     public IResult Failure(ProblemDetails problem) => Results.Problem(problem);
 }
 
 /// <summary>为迁移中的客户端显式提供包裹式响应，同时保留真实失败状态。</summary>
 public sealed class LegacyResponse : IResponseStrategy
 {
+    /// <summary>将成功数据放入旧版客户端期望的包裹对象。</summary>
     public IResult Success<T>(T value) => Results.Ok(new { success = true, data = value });
+    /// <summary>为旧版客户端重排错误字段，使用真实 HTTP 错误状态。</summary>
     public IResult Failure(ProblemDetails problem) => Results.Json(new
     {
         success = false, code = problem.Extensions["code"], message = problem.Title,

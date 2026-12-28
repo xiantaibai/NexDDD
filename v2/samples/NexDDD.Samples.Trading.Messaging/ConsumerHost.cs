@@ -21,9 +21,11 @@ namespace NexDDD.Samples.Trading.Messaging;
 /// <summary>把消息组、消费者事务库和资源锁组合到单独宿主，使用独立测试交换机。</summary>
 public static class ConsumerHost
 {
+    /// <summary>从本机隔离库连接派生独立消费库，使用相同的临时端口和凭据。</summary>
     public static string Connection => new NpgsqlConnectionStringBuilder(MessagingHost.Connection)
         { Database = "nexddd_consumers" }.ConnectionString;
 
+    /// <summary>组装独立的消费宿主，允许测试附加服务或故障拦截器。调用方负责启动和释放宿主。</summary>
     public static IHost Create(Action<IServiceCollection>? configure = null, IInterceptor? fault = null)
     {
         var builder = Host.CreateApplicationBuilder();
@@ -74,6 +76,7 @@ public static class ConsumerHost
         return host;
     }
 
+    /// <summary>以授权服务身份建消费表并等待队列就绪，失败时让调用方中止投递。</summary>
     public static async Task InitializeAsync(IHost host)
     {
         await using var entry = host.Services.CreateAsyncScope();
@@ -88,6 +91,7 @@ public static class ConsumerHost
     /// <summary>示例信任专用交换机中的交易发布方，逐个核对消费组与授权租户。</summary>
     private sealed class Access : IMessageAuthorizer, ITenantAccess
     {
+        /// <summary>核对来源、消费组和租户，只为可信信封创建服务身份，拒绝越权投递。</summary>
         public ValueTask<ConsumerIdentity> VerifyAsync(string group, IntegrationEnvelope message, CancellationToken ct)
         {
             if (message.Source != "trading" || group is not (PaymentRoutes.Device or PaymentRoutes.Report) || message.TenantId is not (1 or 2))
@@ -96,6 +100,7 @@ public static class ConsumerHost
                 TenantScope.For(message.TenantId.Value)));
         }
 
+        /// <summary>限制投递服务只能进入示例预置的两个租户。</summary>
         public bool CanEnter(Actor actor, TenantScope target) => actor == new Actor(ActorKind.Service, "delivery")
             && target.Id is 1 or 2;
     }
@@ -103,10 +108,12 @@ public static class ConsumerHost
     /// <summary>CAP 只解析无业务依赖的路由，处理器由消费管线在可信范围内创建。</summary>
     public sealed class Routes(IIntegrationConsumer consumer) : ICapSubscribe
     {
+        /// <summary>向设备消费组交付消息，取消及失败交由 CAP 处理。</summary>
         [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Device)]
         public Task Device(IntegrationEnvelope message, CancellationToken ct) =>
             consumer.ConsumeOrThrowAsync(PaymentRoutes.Device, message, ct);
 
+        /// <summary>向报表消费组交付消息，失败时保留重试信号。</summary>
         [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Report)]
         public Task Report(IntegrationEnvelope message, CancellationToken ct) =>
             consumer.ConsumeOrThrowAsync(PaymentRoutes.Report, message, ct);

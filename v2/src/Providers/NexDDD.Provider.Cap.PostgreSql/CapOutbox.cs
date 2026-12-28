@@ -47,6 +47,7 @@ internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager ma
     /// <summary>只在确认提交后刷新 CAP 内存队列，退出时解除对 EF 所有事务的引用。</summary>
     private sealed class Registration(IDispatcher dispatcher) : PostgreSqlCapTransaction(dispatcher)
     {
+        /// <summary>只在确认提交后刷新消息，始终解除事务引用并释放登记对象。</summary>
         internal async ValueTask FinishAsync(TransactionOutcome outcome)
         {
             try
@@ -65,6 +66,7 @@ internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager ma
 /// <summary>注册 PostgreSQL 专用适配，并在启动时核实 CAP 及工作单元的必要能力。</summary>
 public static class CapPostgresExtensions
 {
+    /// <summary>为 PostgreSQL 登记事务发件箱和启动时的必要依赖检查，返回当前注册入口。</summary>
     public static INexDddBuilder AddCapPostgresTransaction(this INexDddBuilder builder) =>
         builder.RequireProvider<ICapPublisher>().RequireProvider<IUnitOfWorkManager>()
             .RequireProvider<IDataStorage>().RequireProvider<IDispatcher>().AddProvider<ITransactionalOutbox, CapOutbox>();

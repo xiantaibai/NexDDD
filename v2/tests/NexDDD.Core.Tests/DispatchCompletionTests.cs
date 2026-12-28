@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Diagnostics;
 using NexDDD.Auditing;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
@@ -58,10 +60,19 @@ public sealed class DispatchCompletionTests
     }
 
     /// <summary>独立的读写请求共享处理器实现，均不应再为同步成功的结果创建任务。</summary>
+    /// <param name="listen">为真时显式开启追踪，覆盖包含诊断与普通审计的调用路径。</param>
     /// <returns>等待作用域释放以及同步结果检查结束的任务。</returns>
-    [Fact]
-    public async Task CompletedResultsNeedNoSecondTask()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CompletedResultsNeedNoSecondTask(bool listen)
     {
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == NexDiagnostics.Name,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData
+        };
+        if (listen) ActivitySource.AddActivityListener(listener);
         var services = new ServiceCollection();
         services.AddNexDDD().AddHandler<Handler>();
         await using var host = services.BuildServiceProvider(true);

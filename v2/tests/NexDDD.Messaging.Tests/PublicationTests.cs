@@ -26,6 +26,7 @@ namespace NexDDD.Messaging.Tests;
 /// <summary>仅在本机专用 PostgreSQL 和 RabbitMQ 已分配时运行消息验证。</summary>
 public sealed class MessagingFactAttribute : FactAttribute
 {
+    /// <summary>只在脚本准备好临时消息环境时启用真实投递检查。</summary>
     public MessagingFactAttribute()
     {
         if (Environment.GetEnvironmentVariable("NEXDDD_AMQP_PORT") is null)
@@ -129,6 +130,7 @@ public sealed class PublicationTests
         await recovery.StopAsync();
     }
 
+    /// <summary>在独立作用域按给定流水号入账并返回交易回执。</summary>
     private static async Task<Receipt> Post(IHost host, string number)
     {
         await using var scope = host.Services.CreateAsyncScope();
@@ -136,6 +138,7 @@ public sealed class PublicationTests
             .SendAsync(new PostPayment(1, "P", "M", number, 100));
     }
 
+    /// <summary>重新读取账户、流水和审计记录以核对事务回滚。</summary>
     private static async Task VerifyRolledBack(TradingContext db, string key)
     {
         db.ChangeTracker.Clear();
@@ -146,6 +149,7 @@ public sealed class PublicationTests
         Assert.Equal(0, await PublishedCount());
     }
 
+    /// <summary>使用全新连接统计已经提交的待发消息。</summary>
     private static async Task<long> PublishedCount()
     {
         await using var db = new NpgsqlConnection(MessagingHost.Connection);
@@ -154,6 +158,7 @@ public sealed class PublicationTests
         return (long)(await query.ExecuteScalarAsync())!;
     }
 
+    /// <summary>从发件箱读取待投递的信封以检查持久化内容。</summary>
     private static async Task<IntegrationEnvelope> Scheduled()
     {
         await using var db = new NpgsqlConnection(MessagingHost.Connection);
@@ -171,6 +176,7 @@ public sealed class PublicationTests
     /// <summary>在内层抛出可识别错误以验证仅回滚标记。</summary>
     private sealed class NestedFailure : ICommandHandler<Fail>
     {
+        /// <summary>故意拒绝内层命令，验证外层无法提交失败的业务。</summary>
         public Task HandleAsync(Fail request, CancellationToken ct) => throw new ArgumentException("内部操作失败。");
     }
 
@@ -178,6 +184,7 @@ public sealed class PublicationTests
     private sealed class FailAfterSave(ICommandDispatcher commands, IUnitOfWorkManager manager, TradingContext db)
         : ICommandBehavior<PostPayment, Receipt>
     {
+        /// <summary>提前保存并触发嵌套失败，验证审计记录与消息的事务边界。</summary>
         public async Task<Receipt> InvokeAsync(PostPayment request, Func<CancellationToken, Task<Receipt>> next, CancellationToken ct)
         {
             var result = await next(ct);
@@ -195,7 +202,9 @@ public sealed class PublicationTests
     /// <summary>在当前事务登记 CAP 消息之后阻止关键凭证插入，验证待发表也回滚。</summary>
     private sealed class RejectAudit : DbCommandInterceptor
     {
+        /// <summary>为真时拦截关键凭证插入以触发回滚。</summary>
         public bool Enabled { get; set; }
+        /// <summary>在同一连接核实消息已登记，随后拒绝关键凭证写入。</summary>
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
             CommandEventData data, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
         {
@@ -214,7 +223,9 @@ public sealed class PublicationTests
     /// <summary>独立普通审计持续不可用，不能阻断到账或发布。</summary>
     private sealed class RejectOrdinary : IOperationAuditStore
     {
+        /// <summary>普通审计存储收到的实际写入次数。</summary>
         public int Attempts { get; private set; }
+        /// <summary>记录尝试次数并报告普通审计故障，检查已提交结果仍能返回。</summary>
         public Task RecordAsync(OperationAudit entry, CancellationToken ct)
         {
             Attempts++;
@@ -226,6 +237,7 @@ public sealed class PublicationTests
     private sealed class BusinessClock : TimeProvider
     {
         public static readonly DateTimeOffset Instant = new(2026, 12, 15, 16, 5, 0, TimeSpan.Zero);
+        /// <summary>返回测试指定的时间，固定消息和审计的时间基准。</summary>
         public override DateTimeOffset GetUtcNow() => Instant;
     }
 }

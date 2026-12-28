@@ -71,9 +71,9 @@ internal static class Operations
     /// <param name="run">实际业务调用委托，其异常应按原语义传播。</param>
     /// <param name="stores">已解析的显式审计集合，空值表示在操作结束时从当前作用域取得。</param>
     /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
-    /// <returns>原业务调用的返回值，审计写入失败不替换该结果。</returns>
-    internal static async Task<T> RunAsync<TRequest, T>(IServiceProvider services, Dispatcher dispatcher,
-        TRequest request, bool write, CancellationToken ct, Func<Dispatcher, TRequest, CancellationToken, Task<T>> run,
+    /// <returns>等待审计结束后交回原业务任务，避免开启诊断时为同步结果创建第二个任务。</returns>
+    internal static async ValueTask<Task<T>> RunAsync<TRequest, T>(IServiceProvider services, Dispatcher dispatcher,
+        TRequest request, bool write, CancellationToken ct, Func<Dispatcher, TRequest, CancellationToken, ValueTask<Task<T>>> run,
         IEnumerable<IOperationAuditStore>? stores = null)
         where TRequest : notnull
     {
@@ -90,9 +90,11 @@ internal static class Operations
         Exception? failure = null;
         try
         {
-            var value = await run(dispatcher, request, ct);
+            var operationTask = await run(dispatcher, request, ct);
+            // 查询启动后可能仍在等待数据，必须等原任务成功才能计为成功并记录耗时。
+            await operationTask;
             measurement?.Succeed();
-            return value;
+            return operationTask;
         }
         catch (Exception ex)
         {

@@ -12,10 +12,12 @@ namespace NexDDD.Provider.EntityFrameworkCore;
 /// <summary>在当前作用域绑定唯一写上下文，具体数据库驱动由宿主选择。</summary>
 public static class EntityFrameworkExtensions
 {
+    /// <summary>用宿主提供的选项配置写库、默认仓储及工作单元，重复登记时拒绝覆盖。</summary>
     public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
         Action<DbContextOptionsBuilder> configure) where TContext : DbContext =>
         builder.AddEntityFrameworkCore<TContext>((_, options) => configure(options));
 
+    /// <summary>用当前作用域解析配置所需服务，绑定唯一写库和受限查询，拒绝重复工作单元或无效生命周期。</summary>
     public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
         Action<IServiceProvider, DbContextOptionsBuilder> configure) where TContext : DbContext
     {

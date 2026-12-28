@@ -26,6 +26,7 @@ public sealed class BuilderTests
         Assert.Same(sp.GetRequiredService<TradingContext>(), sp.GetWriteDbContext());
     }
 
+    /// <summary>启动前诊断上下文生命周期冲突、重复配置以及缺失的锁实现。</summary>
     [Fact]
     public void CheckLifetimeAndPolicyDependenciesBeforeFirstRequest()
     {
@@ -58,6 +59,7 @@ public sealed class BuilderTests
         Assert.Contains("AddValidation", Assert.Throws<InvalidOperationException>(host.ValidateNexDDD).Message);
     }
 
+    /// <summary>分别核对缺少事务管理器和缺少幂等存储的配置错误。</summary>
     [Fact]
     public void StoreNeedsUnitOfWorkAndPolicyNeedsStore()
     {
@@ -74,6 +76,7 @@ public sealed class BuilderTests
     /// <summary>代表已声明命令锁策略但宿主尚未配置锁组件的情况。</summary>
     private sealed class Policy : ICommandLockPolicy<PostPayment>
     {
+        /// <summary>用支付号构造受保护资源，供注册校验检查锁组件。</summary>
         public LockRule Describe(PostPayment command) => new("account", command.PaymentNo, TimeSpan.FromSeconds(5));
     }
 }

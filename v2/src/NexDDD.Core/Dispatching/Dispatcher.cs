@@ -70,10 +70,8 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
                 if (stores is IOperationAuditStore[] { Length: 0 })
                     return await ExecuteCommand(command, ct);
             }
-            var audited = Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
-                static (dispatcher, input, token) => Complete(dispatcher.ExecuteCommand(input, token)), stores);
-            await audited;
-            return audited;
+            return await Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
+                static (dispatcher, input, token) => dispatcher.ExecuteCommand(input, token), stores);
         }
         finally { execution.Leave(frame); }
     }
@@ -127,17 +125,10 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     {
         ArgumentNullException.ThrowIfNull(query);
         if (!features.HasSelection && !NexDiagnostics.IsEnabled)
-            return QueryCore(query, ct);
-        return Operations.RunAsync<IQuery<T>, T>(services, this, query, false, ct,
-            static (dispatcher, input, token) => dispatcher.QueryCore(input, token));
+            return Complete(StartQuery(query, ct));
+        return Complete(Operations.RunAsync<IQuery<T>, T>(services, this, query, false, ct,
+            static (dispatcher, input, token) => dispatcher.StartQuery(input, token)));
     }
-
-    /// <summary>在无需采集审计和诊断的查询中保留异步边界，避免同步异常或上下文变更泄露至调用方。</summary>
-    /// <typeparam name="T">查询结果类型。</typeparam>
-    /// <param name="query">当前只读请求。</param>
-    /// <param name="ct">传递给授权、管线和处理器的取消信号。</param>
-    /// <returns>查询结果，异常和取消均由任务传递。</returns>
-    private Task<T> QueryCore<T>(IQuery<T> query, CancellationToken ct) => Complete(StartQuery(query, ct));
 
     /// <summary>将查询入口同步发生的配置错误和权限检查失败保留在异步边界内。</summary>
     /// <typeparam name="T">查询返回值类型。</typeparam>

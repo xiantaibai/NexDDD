@@ -78,7 +78,7 @@ public sealed class CoreBoundaryTests
         Assert.Equal(type, Assert.Single(module.Members.OfType<BaseTypeDeclarationSyntax>()).Identifier.ValueText);
     }
 
-    /// <summary>从实际还原图检查所有框架项目、样例和测试没有引用旧版工程，允许独立检出新版目录。</summary>
+    /// <summary>静态检查项目引用，并从实际还原图核对传递引用。单独运行的旧回调仅用于跨进程迁移演练。</summary>
     [Fact]
     public void RestoredProjectsStayWithinVersionTwo()
     {
@@ -89,15 +89,27 @@ public sealed class CoreBoundaryTests
                     .Any(segment => segment is "bin" or "obj"));
             foreach (var project in projects)
             {
+                var legacy = Path.Combine(Root, "tests", "Fixtures", "LegacyCallback", "LegacyCallback.csproj");
+                if (project == legacy) continue;
+                var directory = Path.GetDirectoryName(project)!;
+                var references = System.Xml.Linq.XDocument.Load(project).Descendants("ProjectReference");
+                foreach (var reference in references)
+                    CheckReference(reference.Attribute("Include")!.Value);
                 var file = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
                 if (!File.Exists(file)) continue;
                 using var json = JsonDocument.Parse(File.ReadAllBytes(file));
                 foreach (var entry in json.RootElement.GetProperty("libraries").EnumerateObject())
                 {
                     if (entry.Value.GetProperty("type").GetString() != "project") continue;
-                    var path = Path.GetFullPath(entry.Value.GetProperty("path").GetString()!, Path.GetDirectoryName(project)!);
+                    CheckReference(entry.Value.GetProperty("path").GetString()!);
+                }
+
+                // 快速验证允许部分测试项目尚未还原，显式引用仍须全部检查，且不能经旧回调间接引入旧版。
+                void CheckReference(string source)
+                {
+                    var path = Path.GetFullPath(source.Replace('\\', '/'), directory);
                     var relative = Path.GetRelativePath(Root, path);
-                    Assert.False(Path.IsPathRooted(relative) || relative.StartsWith(".." + Path.DirectorySeparatorChar,
+                    Assert.False(path == legacy || Path.IsPathRooted(relative) || relative.StartsWith(".." + Path.DirectorySeparatorChar,
                         StringComparison.Ordinal), $"{project} 跨版本引用 {relative}");
                 }
             }
