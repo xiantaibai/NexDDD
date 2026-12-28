@@ -41,34 +41,51 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     public Task<T> SendAsync<T>(ICommand<T> command, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        IEnumerable<IOperationAuditStore>? stores = null;
-        if (!features.HasAudit && !features.HasSelection && !NexDiagnostics.IsEnabled)
-        {
-            // 宿主也可以显式注册整个集合。仅在确认没有接收方时跳过审计。
-            try
-            {
-                stores = services.GetServices<IOperationAuditStore>();
-            }
-            catch (Exception)
-            {
-                // 交给完整审计路径处理解析失败，避免诊断服务阻断业务。
-            }
-            if (stores is IOperationAuditStore[] { Length: 0 })
-                return SendCore(command, ct);
-        }
-        return Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
-            static (dispatcher, input, token) => dispatcher.SendCore(input, token), stores);
+        return Complete(DispatchCommand(command, ct));
     }
 
-    /// <summary>跟踪命令嵌套深度，失败时否决当前工作单元；无工作单元时由最外层排空领域事件。</summary>
-    /// <param name="command">表达业务变更意图的命令。</param>
-    /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
-    /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
-    /// <returns>处理器经管线返回的结果；无工作单元时还须完成外层事件排空。</returns>
-    private async Task<T> SendCore<T>(ICommand<T> command, CancellationToken ct)
+    /// <summary>从解析审计接收方到审计写入完成都独占作用域，拒绝的并发命令不会接触正在使用的服务。</summary>
+    /// <typeparam name="T">业务命令结果类型。</typeparam>
+    /// <param name="command">已检查非空的命令。</param>
+    /// <param name="ct">传给业务和管线的取消信号，清理及审计不依赖它。</param>
+    /// <returns>完成业务、事件和可选审计后的结果任务。</returns>
+    private async ValueTask<Task<T>> DispatchCommand<T>(ICommand<T> command, CancellationToken ct)
     {
         var execution = Execution;
-        var parent = execution.Enter();
+        var frame = execution.Enter();
+        try
+        {
+            IEnumerable<IOperationAuditStore>? stores = null;
+            if (!features.HasAudit && !features.HasSelection && !NexDiagnostics.IsEnabled)
+            {
+                // 宿主也可以显式注册整个集合。仅在确认没有接收方时跳过审计。
+                try
+                {
+                    stores = services.GetServices<IOperationAuditStore>();
+                }
+                catch (Exception)
+                {
+                    // 交给完整审计路径处理解析失败，避免诊断服务阻断业务。
+                }
+                if (stores is IOperationAuditStore[] { Length: 0 })
+                    return await ExecuteCommand(command, ct);
+            }
+            var audited = Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
+                static (dispatcher, input, token) => Complete(dispatcher.ExecuteCommand(input, token)), stores);
+            await audited;
+            return audited;
+        }
+        finally { execution.Leave(frame); }
+    }
+
+    /// <summary>异步入口保留上下文隔离。等待处理器和事件全部成功后交还原任务，避免同步命令重复包装结果。</summary>
+    /// <typeparam name="T">命令返回值类型。</typeparam>
+    /// <param name="command">当前业务命令。</param>
+    /// <param name="ct">处理器和事件分发共享的取消信号。</param>
+    /// <returns>已经成功完成的原始任务，失败或取消由外层等待传递。</returns>
+    private async ValueTask<Task<T>> ExecuteCommand<T>(ICommand<T> command, CancellationToken ct)
+    {
+        var execution = Execution;
         IUnitOfWorkManager? manager = null;
         var outer = execution.BeginCommand(command.GetType());
         try
@@ -77,6 +94,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
             ct.ThrowIfCancellationRequested();
             execution.CheckCommand(command.GetType(), services);
             var result = await Run<ICommand<T>, T>(command, ct);
+            await result;
             if (outer && manager is null)
             {
                 // 空队列也必须保留排空入口的取消检查，处理器可能在返回之前取消。
@@ -95,12 +113,8 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         finally
         {
             execution.EndCommand();
-            try
-            {
-                if (outer && manager?.Current is null && events.RequiresDrain)
-                    events.Clear();
-            }
-            finally { execution.Leave(parent); }
+            if (outer && manager?.Current is null && events.RequiresDrain)
+                events.Clear();
         }
     }
 
@@ -123,8 +137,22 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     /// <param name="query">当前只读请求。</param>
     /// <param name="ct">传递给授权、管线和处理器的取消信号。</param>
     /// <returns>查询结果，异常和取消均由任务传递。</returns>
-    private async Task<T> QueryCore<T>(IQuery<T> query, CancellationToken ct) =>
+    private Task<T> QueryCore<T>(IQuery<T> query, CancellationToken ct) => Complete(StartQuery(query, ct));
+
+    /// <summary>将查询入口同步发生的配置错误和权限检查失败保留在异步边界内。</summary>
+    /// <typeparam name="T">查询返回值类型。</typeparam>
+    /// <param name="query">传给已登记处理器的查询。</param>
+    /// <param name="ct">查询取消信号。</param>
+    /// <returns>授权完成后交给调用方等待的原始查询任务。</returns>
+    private async ValueTask<Task<T>> StartQuery<T>(IQuery<T> query, CancellationToken ct) =>
         await Run<IQuery<T>, T>(query, ct);
+
+    /// <summary>同步完成时直接复用结果任务，仅挂起或失败时需要转换外层等待。</summary>
+    /// <typeparam name="T">业务调用结果类型。</typeparam>
+    /// <param name="operation">分发入口产生的等待对象，只消费一次。</param>
+    /// <returns>最终业务结果，保留异常及取消。</returns>
+    private static Task<T> Complete<T>(ValueTask<Task<T>> operation) =>
+        operation.IsCompletedSuccessfully ? operation.Result : operation.AsTask().Unwrap();
 
     /// <summary>根据实际请求类型与读写标记定位已登记委托，执行前检查请求和取消状态。</summary>
     /// <param name="request">待处理的业务请求。</param>
@@ -132,7 +160,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
     /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
     /// <returns>已登记的强类型请求委托生成的处理结果。</returns>
-    private ValueTask<T> Run<TContract, T>(TContract request, CancellationToken ct)
+    private ValueTask<Task<T>> Run<TContract, T>(TContract request, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var type = request!.GetType();
@@ -152,7 +180,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         ArgumentNullException.ThrowIfNull(item);
         ct.ThrowIfCancellationRequested();
         var execution = Execution;
-        var parent = execution.Enter();
+        var frame = execution.Enter();
         try
         {
             var type = item.GetType();
@@ -179,7 +207,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
         finally
         {
-            execution.Leave(parent);
+            execution.Leave(frame);
         }
     }
 }

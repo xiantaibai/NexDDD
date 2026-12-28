@@ -26,20 +26,21 @@ public interface IDomainEventDispatcher
 /// <summary>按批移交领域事实，隔离尚未分发的外层事件与命令产生的内层事件。</summary>
 public sealed class DomainEventQueue
 {
-    private readonly Queue<IDomainEvent> _events = new();
-    private readonly List<IDomainEventSource> _sources = [];
+    // 没有产生事件的读写请求无需分配队列和聚合列表。
+    private Queue<IDomainEvent>? _events;
+    private List<IDomainEventSource>? _sources;
     private bool _draining;
     private int _dispatched;
 
     /// <summary>队列已有事件或来源时需要排空；排空期间仍须进入原有重入检查。</summary>
-    internal bool RequiresDrain => _draining || _events.Count != 0 || _sources.Count != 0;
+    internal bool RequiresDrain => _draining || _events is { Count: > 0 } || _sources is { Count: > 0 };
 
     /// <summary>将显式领域事件加入队尾，等待外层排空时顺序处理，拒绝空事件。</summary>
     /// <param name="item">待登记、分发或处理的业务对象。</param>
     public void Enqueue(IDomainEvent item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        _events.Enqueue(item);
+        (_events ??= new()).Enqueue(item);
     }
 
     /// <summary>按对象引用登记事件来源，同一实例只跟踪一次，排空期间持续收集其新事件。</summary>
@@ -47,6 +48,7 @@ public sealed class DomainEventQueue
     public void Track(IDomainEventSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        _sources ??= [];
         if (!_sources.Contains(source, ReferenceEqualityComparer.Instance))
             _sources.Add(source);
     }
@@ -75,7 +77,7 @@ public sealed class DomainEventQueue
                 discoverSources?.Invoke();
                 // 每轮重新收集，才能发现订阅者刚创建的对象以及后续产生的事件。
                 Collect();
-                if (!_events.TryDequeue(out var next))
+                if (_events is null || !_events.TryDequeue(out var next))
                     break;
                 if (++count > limit)
                     throw new InvalidOperationException($"领域事件超过 {limit} 条，请检查事件循环。");
@@ -93,9 +95,10 @@ public sealed class DomainEventQueue
     /// <summary>将登记来源的事实移交到队尾，已移交的事实不会在内层保存时重复出现。</summary>
     private void Collect()
     {
+        if (_sources is null) return;
         foreach (var source in _sources)
             foreach (var item in source.TakeEvents())
-                _events.Enqueue(item);
+                (_events ??= new()).Enqueue(item);
     }
 
     /// <summary>供事务提供程序先保存再分发。嵌套命令只接手新事件，父批次保留在原调用中等待继续。</summary>
@@ -117,12 +120,12 @@ public sealed class DomainEventQueue
                 ct.ThrowIfCancellationRequested();
                 discoverSources();
                 // 首批先写入。若订阅者只追加了无事件的流水，保留给本次命令的收尾保存。
-                if (!first && _events.Count == 0 && !_sources.Any(source => source.PendingEvents.Count != 0))
+                if (!first && _events is not { Count: > 0 } && _sources?.Any(source => source.PendingEvents.Count != 0) != true)
                     return;
                 await save(ct);
                 first = false;
                 Collect();
-                if (_events.Count == 0)
+                if (_events is not { Count: > 0 })
                     return;
 
                 // 先移走整批，事件内的命令可能在当前订阅者返回之前再次保存。
@@ -151,7 +154,7 @@ public sealed class DomainEventQueue
     /// <summary>清空已排队事件和来源登记，不修改来源对象尚未移交的事件。</summary>
     public void Clear()
     {
-        _sources.Clear();
-        _events.Clear();
+        _sources?.Clear();
+        _events?.Clear();
     }
 }

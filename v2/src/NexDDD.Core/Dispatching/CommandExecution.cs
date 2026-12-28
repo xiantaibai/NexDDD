@@ -28,8 +28,8 @@ internal sealed class CommandExecution(DispatchFeatures features)
     internal bool Nested => _depth > 1;
 
     /// <summary>取得独占执行权。必须由异步分发入口直接调用，冲突时不接触原调用的事务和事件队列。</summary>
-    /// <returns>当前层退出时需要恢复的父令牌，根调用返回空。</returns>
-    internal object? Enter()
+    /// <returns>本次独占令牌与退出后需要恢复的父令牌。</returns>
+    internal (object Token, object? Parent) Enter()
     {
         var parent = Volatile.Read(ref _owner);
         var token = new object();
@@ -37,15 +37,14 @@ internal sealed class CommandExecution(DispatchFeatures features)
             Interlocked.CompareExchange(ref _owner, token, parent) != parent)
             throw new InvalidOperationException("NEX1004 同一作用域已有写入或事件分发。请逐条 await，独立并行操作请各自创建作用域。");
         Flow.Value = token;
-        return parent;
+        return (token, parent);
     }
 
     /// <summary>在事件清理或事务结束后恢复上一层，避免释放仍在执行的其他调用。</summary>
-    /// <param name="parent">进入时保存的父令牌。</param>
-    internal void Leave(object? parent)
+    /// <param name="frame">进入时取得的两个令牌，不依赖回调结束时的环境值。</param>
+    internal void Leave((object Token, object? Parent) frame)
     {
-        var token = Flow.Value;
-        if (Interlocked.CompareExchange(ref _owner, parent, token) != token)
+        if (Interlocked.CompareExchange(ref _owner, frame.Parent, frame.Token) != frame.Token)
             throw new InvalidOperationException("NEX1004 子命令尚未结束。请等待每个子命令完成后再退出当前处理器。");
     }
 

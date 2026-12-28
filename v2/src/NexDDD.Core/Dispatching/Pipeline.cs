@@ -36,9 +36,9 @@ internal sealed record RequestPlan<TContract, T>(Type RequestType, RequestInvoke
 /// <param name="request">待处理的业务请求。</param>
 /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
 /// <typeparam name="T">本次调度返回的业务结果类型。</typeparam>
-/// <returns>已登记的命令或查询处理器经管线生成的结果。</returns>
+/// <returns>授权完成后取得处理器或管线原有的结果任务，由分发器等待业务完成。</returns>
 /// <typeparam name="TContract">入口接口，在服务类型中区分命令和查询，避免每次装箱组合键。</typeparam>
-internal delegate ValueTask<T> RequestInvoker<TContract, T>(IServiceProvider services, TContract request, CancellationToken ct);
+internal delegate ValueTask<Task<T>> RequestInvoker<TContract, T>(IServiceProvider services, TContract request, CancellationToken ct);
 
 /// <summary>按实际事件类型调用单一订阅者。</summary>
 /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
@@ -81,8 +81,8 @@ internal static class Pipeline
         return new(typeof(TRequest), async (services, request, ct) =>
         {
             await PermissionGate<TRequest>.AuthorizeAsync(services, (TRequest)request!, ct);
-            return await (types is null || types.Value.Length == 0
-                ? handler(services, request, ct) : Invoke(services, request, ct, types.Value));
+            return types is null || types.Value.Length == 0
+                ? handler(services, request, ct) : Invoke(services, request, ct, types.Value);
         });
 
         // 仅复用类型列表，不能将行为实例或下一步中的请求数据带到另一次调用。
