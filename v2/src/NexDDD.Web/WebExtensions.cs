@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using NexDDD.Authorization;
 using NexDDD.Context;
 using NexDDD.DependencyInjection;
@@ -63,15 +65,42 @@ public sealed class LegacyResponse : IResponseStrategy
 /// <summary>在认证后建立请求范围，将公开错误映射到 HTTP，内部消息和参数不进入响应。</summary>
 public static class WebExtensions
 {
+    /// <summary>登记默认身份映射、响应协议与宿主启动检查，保留调用方已选的实现。</summary>
+    /// <param name="builder">已注册 Core 的应用构建器。</param>
+    /// <returns>同一个构建器，供继续选择可选模块。</returns>
     public static INexDddBuilder AddWeb(this INexDddBuilder builder)
     {
         builder.Services.TryAddScoped<IActorMapper, UserMapper>();
         builder.Services.TryAddScoped<IResponseStrategy, ProblemResponse>();
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, StartupValidation>());
         return builder;
     }
 
-    public static IApplicationBuilder UseNexDDD(this IApplicationBuilder app, bool resolveTenant = false) =>
-        app.Use(async (http, next) =>
+    /// <summary>在 Web 主机开始监听之前检查管线及依赖，不创建第二个容器。</summary>
+    private sealed class StartupValidation : IStartupFilter
+    {
+        /// <summary>先检查最终容器，再把中间件构建权交还宿主。错误由启动调用方处理。</summary>
+        /// <param name="next">宿主的下一个配置步骤。</param>
+        /// <returns>在启动时调用一次的组合步骤。</returns>
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.ApplicationServices.ValidateNexDDD();
+            next(app);
+        };
+    }
+
+    /// <summary>在认证后进入请求身份和可选租户范围，统一处理尚未发送的错误响应。</summary>
+    /// <param name="app">已登记 Web 能力的请求管线。</param>
+    /// <param name="resolveTenant">启用时要求已注册多租户模块，范围在请求结束时释放。</param>
+    /// <returns>可继续挂接中间件的应用，缺少必要模块时在启动阶段失败。</returns>
+    public static IApplicationBuilder UseNexDDD(this IApplicationBuilder app, bool resolveTenant = false)
+    {
+        var catalog = app.ApplicationServices.GetRequiredService<IServiceProviderIsService>();
+        if (!catalog.IsService(typeof(IActorMapper)) || !catalog.IsService(typeof(IResponseStrategy)))
+            throw new InvalidOperationException("NEX1201 缺少 Web 服务，请在构建应用前调用 AddNexDDD().AddWeb()。");
+        if (resolveTenant && !catalog.IsService(typeof(ITenantScope)))
+            throw new InvalidOperationException("NEX1202 已启用租户解析，请先调用 AddMultiTenancy。");
+        return app.Use(async (http, next) =>
         {
             var services = http.RequestServices;
             var trace = Activity.Current?.TraceId.ToString() ?? http.TraceIdentifier;
@@ -81,15 +110,33 @@ public static class WebExtensions
                 using var identity = services.GetRequiredService<IActorScope>().Enter(actor, trace);
                 using var tenant = resolveTenant ? services.GetRequiredService<ITenantScope>().Resolve() : null;
                 await next(http);
+                // Minimal API 绑定失败时可以只设置状态码。只补空白响应，已写入的业务内容由端点负责。
+                var response = http.Response;
+                if (response is { HasStarted: false, StatusCode: 400 or 413 or 415, ContentType: null, ContentLength: null or 0 }
+                    && !http.RequestAborted.IsCancellationRequested)
+                {
+                    response.ContentLength = null;
+                    var strategy = services.GetRequiredService<IResponseStrategy>();
+                    await strategy.Failure(BindingProblem(response.StatusCode, trace)).ExecuteAsync(http);
+                }
             }
             catch (Exception ex) when (!http.Response.HasStarted && !http.RequestAborted.IsCancellationRequested)
             {
                 http.Response.Clear();
                 var strategy = services.GetRequiredService<IResponseStrategy>();
-                await strategy.Failure(Describe(ex, trace)).ExecuteAsync(http);
+                var problem = Describe(ex, trace);
+                if (problem.Status == 500)
+                    services.GetService<ILogger<ProblemResponse>>()?.LogError(
+                        "未处理的请求异常 {ErrorType}，追踪 {TraceId}", ex.GetType().FullName, trace);
+                await strategy.Failure(problem).ExecuteAsync(http);
             }
         });
+    }
 
+    /// <summary>在调用业务端点前核对指定权限，未登记检查器时拒绝访问。</summary>
+    /// <param name="endpoint">需要保护的端点。</param>
+    /// <param name="permission">非空权限标识。</param>
+    /// <returns>已登记权限过滤器的端点。</returns>
     public static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder endpoint, string permission)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permission);
@@ -103,12 +150,31 @@ public static class WebExtensions
         });
     }
 
+    /// <summary>根据绑定状态生成统一的错误，不返回原始 JSON、参数值或异常文本。</summary>
+    /// <param name="status">请求解析阶段报告的 HTTP 状态。</param>
+    /// <param name="trace">请求追踪编号。</param>
+    /// <returns>包含稳定错误码的绑定失败响应。</returns>
+    private static ProblemDetails BindingProblem(int status, string trace)
+    {
+        var (code, title) = status switch
+        {
+            413 => ("Input.TooLarge", "请求体过大。"),
+            415 => ("Input.UnsupportedMediaType", "不支持的请求内容类型。"),
+            _ => ("Input.Malformed", "请求格式错误。")
+        };
+        return new ProblemDetails { Status = status, Title = title, Extensions = { ["code"] = code, ["traceId"] = trace } };
+    }
+
+    /// <summary>按公开错误协议转换业务异常，未知异常只返回通用提示。</summary>
+    /// <param name="error">下游抛出的未处理异常。</param>
+    /// <param name="trace">请求追踪编号。</param>
+    /// <returns>可安全交给响应策略的公开错误。</returns>
     private static ProblemDetails Describe(Exception error, string trace)
     {
+        if (error is BadHttpRequestException binding) return BindingProblem(binding.StatusCode, trace);
         var (status, code, title) = error switch
         {
             InputValidationException => (400, "Input.Invalid", "输入验证失败。"),
-            BadHttpRequestException => (400, "Input.Malformed", "请求格式错误。"),
             UnauthorizedAccessException => (403, "Access.Denied", "没有访问权限。"),
             EntityNotFoundException => (404, "Resource.Missing", "找不到资源。"),
             LockUnavailableException => (409, "Lock.Busy", "操作资源正在使用。"),
