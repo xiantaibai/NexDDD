@@ -87,7 +87,9 @@ internal sealed class AnnotationValidator<T> : IInputValidator<T>
     public ValueTask<IReadOnlyList<InputError>> ValidateAsync(T input, CancellationToken ct = default)
     {
         List<InputError>? errors = null;
-        HashSet<object>? ancestors = null;
+        // 同一次验证只遍历一条祖先链，最多六十四层。逐个节点复用结果缓冲区。
+        List<object>? ancestors = null;
+        var results = new List<ValidationResult>();
         Visit(input, "");
         return ValueTask.FromResult<IReadOnlyList<InputError>>(errors is null ? Array.Empty<InputError>() : errors);
 
@@ -97,21 +99,22 @@ internal sealed class AnnotationValidator<T> : IInputValidator<T>
             ct.ThrowIfCancellationRequested();
             if (value is null or string or DateTime or DateTimeOffset or DateOnly or TimeOnly or TimeSpan or decimal or Guid or Uri or CancellationToken || value.GetType().IsPrimitive || value.GetType().IsEnum)
                 return;
-            if (ancestors?.Contains(value) == true)
-                return;
+            if (ancestors != null)
+                foreach (var ancestor in ancestors)
+                    if (ReferenceEquals(value, ancestor)) return;
             if (ancestors?.Count >= 64)
                 throw new InputValidationException([new InputError(path, "Validation.MaxDepth", 64)]);
 
             if (value is IEnumerable items)
             {
-                (ancestors ??= new(ReferenceEqualityComparer.Instance)).Add(value);
+                (ancestors ??= []).Add(value);
                 var index = 0;
                 foreach (var item in items)
                     Visit(item, $"{path}[{index++}]");
             }
             else
             {
-                var results = new List<ValidationResult>();
+                results.Clear();
                 Validator.TryValidateObject(value, new ValidationContext(value), results, true);
                 foreach (var result in results)
                     foreach (var member in result.MemberNames.DefaultIfEmpty(""))
@@ -121,12 +124,12 @@ internal sealed class AnnotationValidator<T> : IInputValidator<T>
                 var children = ValidationProperties.For(value.GetType());
                 if (children.Length == 0)
                     return;
-                (ancestors ??= new(ReferenceEqualityComparer.Instance)).Add(value);
+                (ancestors ??= []).Add(value);
                 foreach (var prop in children)
                     Visit(prop.GetValue(value), Combine(path, prop.Name));
             }
             // 只从当前祖先链移除；共享子对象出现在另一路径时仍须再次验证并报告对应字段位置。
-            ancestors.Remove(value);
+            ancestors.RemoveAt(ancestors.Count - 1);
         }
     }
 

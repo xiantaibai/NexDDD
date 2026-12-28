@@ -89,9 +89,10 @@ internal static class Pipeline
         Task<TResult> Invoke(IServiceProvider services, TContract request, CancellationToken ct, Type[] behaviors)
         {
             Func<CancellationToken, Task<TResult>> next = token => handler(services, request, token);
-            foreach (var type in behaviors)
+            // 最外层直接进入，只有被其他行为持有的后续步骤才需要分配委托。
+            for (var index = 0; index < behaviors.Length - 1; index++)
             {
-                var behavior = (IBehavior<TRequest, TResult>)services.GetRequiredService(type);
+                var behavior = (IBehavior<TRequest, TResult>)services.GetRequiredService(behaviors[index]);
                 var inner = next;
                 next = token =>
                 {
@@ -99,7 +100,9 @@ internal static class Pipeline
                     return behavior.InvokeAsync((TRequest)request!, inner, token);
                 };
             }
-            return next(ct);
+            var outer = (IBehavior<TRequest, TResult>)services.GetRequiredService(behaviors[^1]);
+            ct.ThrowIfCancellationRequested();
+            return outer.InvokeAsync((TRequest)request!, next, ct);
         }
     }
 }

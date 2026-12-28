@@ -178,7 +178,9 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
             var previous = execution.BeginEvent(type);
             try
             {
-                foreach (var subscription in services.GetKeyedServices<EventSubscription>(type))
+                // 默认容器直接返回注册数组，按数组遍历避免每条事件都分配接口枚举器。
+                var subscriptions = services.GetKeyedServices<EventSubscription>(type);
+                foreach (var subscription in subscriptions as EventSubscription[] ?? subscriptions.ToArray())
                 {
                     ct.ThrowIfCancellationRequested();
                     var root = execution.SelectHandler(subscription.Handler);

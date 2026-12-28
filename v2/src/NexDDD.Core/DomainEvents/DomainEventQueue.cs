@@ -49,8 +49,9 @@ public sealed class DomainEventQueue
     {
         ArgumentNullException.ThrowIfNull(source);
         _sources ??= [];
-        if (!_sources.Contains(source, ReferenceEqualityComparer.Instance))
-            _sources.Add(source);
+        foreach (var tracked in _sources)
+            if (ReferenceEquals(tracked, source)) return;
+        _sources.Add(source);
     }
 
     /// <summary>循环发现来源并逐条分发，连同处理器产生的新事件一并排空；拒绝重入并用数量上限阻断事件循环。</summary>
@@ -97,8 +98,11 @@ public sealed class DomainEventQueue
     {
         if (_sources is null) return;
         foreach (var source in _sources)
-            foreach (var item in source.TakeEvents())
-                (_events ??= new()).Enqueue(item);
+        {
+            var batch = source.TakeEvents();
+            for (var index = 0; index < batch.Count; index++)
+                (_events ??= new()).Enqueue(batch[index]);
+        }
     }
 
     /// <summary>供事务提供程序先保存再分发。嵌套命令只接手新事件，父批次保留在原调用中等待继续。</summary>
