@@ -1,4 +1,5 @@
 """按实际测试名核对隔离复验结果，缺少必验引擎时继续其他组合并以状态 2 结束。"""
+import argparse
 from datetime import datetime, timezone
 from acceptance import save as atomic_save, source, validate
 from candidate_version import version
@@ -14,6 +15,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--tier", choices=("integration", "release"), help="只运行隔离集成或本地发布验证，均不授予正式交接资格")
+tier = parser.parse_args().tier
 root = Path(__file__).resolve().parents[1]
 output = root / "artifacts/acceptance" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
 output.mkdir(parents=True)
@@ -71,13 +75,17 @@ def suite(stage, project, *wrapper):
 print("本轮结果目录", output, flush=True)
 check_docs()
 summary["regressionBaseline"] = baseline.name
-try:
-    archived(root)
-except ValueError as error:
-    summary["pending"].append(str(error))
+if tier is None:
+    try:
+        archived(root)
+    except ValueError as error:
+        summary["pending"].append(str(error))
+        save()
+        print(error, flush=True)
+        sys.exit(2)
+else:
+    summary["tier"] = tier
     save()
-    print(error, flush=True)
-    sys.exit(2)
 run("matrix", sys.executable, "eng/verify_matrix.py")
 run("base", "bash", "eng/verify.sh")
 base = inspect("base")
@@ -98,6 +106,18 @@ suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-red
 summary["added"] = regression(summary, sql_pending=env.get("ACCEPT_EULA") != "Y")
 save()
 candidate = output / "packages"
+if tier:
+    # 复用完整用例集合和逐项比对。分层验证即使通过也不能冒充历史升级或正式交接。
+    if tier == "release":
+        run("cleanPackages", sys.executable, "eng/verify_release.py", "--clean-only", "--run", candidate)
+    if summary["pending"]:
+        print(*summary["pending"], sep="\n")
+        sys.exit(2)
+    summary["tierPassed"] = True
+    save()
+    print(f"{tier} 验证通过。历史升级与正式交接需单独验收。")
+    sys.exit(0)
+
 run("packages", sys.executable, "eng/verify_release.py", "--run", candidate)
 summary["packages"] = json.loads((candidate / "packages.json").read_text())
 summary["checksums"] = summary["packages"]["sha256"]

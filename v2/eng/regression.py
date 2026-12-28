@@ -60,6 +60,12 @@ def check_docs(home=None, guide=None):
                 raise ValueError(f"{path.name} 无效章节 {link}")
     if "](docs/使用说明.md" not in home:
         raise ValueError("首页缺少使用说明入口")
+    for marker in ("NexDDD.Samples.Blog.Api", "nexddd-api", "AddNexDDDWeb"):
+        if marker not in home or marker not in guide:
+            raise ValueError(f"首页或使用说明缺少博客入口 {marker}")
+    for tier in ("fast", "integration", "release"):
+        if f"bash v2/eng/verify.sh {tier}" not in guide:
+            raise ValueError(f"使用说明缺少验证入口 {tier}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ using NexDDD.Samples.Trading.Infrastructure;
 namespace NexDDD.Database.Tests;
 
 /// <summary>在真实消费事务里连续访问同一资源，验证只复用确实取得且仍有效的租约。</summary>
-public sealed class ProtectedConsumerTests
+public sealed partial class TradingTests
 {
     /// <summary>首次抢锁失败后再试必须重新获取，事务回滚前不能进入业务。</summary>
     [DatabaseFact]
@@ -27,8 +27,7 @@ public sealed class ProtectedConsumerTests
             .AddHandler<Writer>().AddCommandLock<Write, Policy>();
         await using var host = services.BuildServiceProvider(true);
         host.ValidateNexDDD();
-        await using var scope = host.CreateAsyncScope();
-        await TestDatabase.CreateSchemaAsync(scope.ServiceProvider.GetRequiredService<TradingContext>());
+        // 复用同一测试类由 TradingSchema 建立的表，避免对同一隔离库重复执行建表命令。
         var message = new IntegrationEnvelope(Guid.NewGuid(), "notice", 1, DateTimeOffset.UtcNow,
             JsonSerializer.SerializeToElement(new Notice()), null, "test", "local", null);
         var result = await host.GetRequiredService<IIntegrationConsumer>().ConsumeAsync("test", message);

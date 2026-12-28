@@ -13,6 +13,17 @@ from unittest.mock import patch
 
 # <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
+    # <summary>入口或模板示例缺失时中止验证，防止仓库首页与使用说明指向不同业务。</summary>
+    def test_beginner_path_and_validation_tiers(self):
+        home = (self.root / "README.md").read_text(encoding="utf-8")
+        guide = (self.root / "docs/使用说明.md").read_text(encoding="utf-8")
+        for key in ["NexDDD.Samples.Blog.Api", "nexddd-api", "AddNexDDDWeb"]:
+            with self.assertRaises(ValueError):
+                check_docs(home=home.replace(key, "Removed"))
+        for tier in ["fast", "integration", "release"]:
+            with self.assertRaises(ValueError):
+                check_docs(guide=guide.replace("verify.sh " + tier, "Removed"))
+
     def setUp(self):
         self.root = Path(__file__).resolve().parents[2]
         self.results = json.loads(history.read_bytes())

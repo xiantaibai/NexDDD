@@ -2,6 +2,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+case "${1:-}" in
+    fast)
+        python3 eng/regression.py
+        for project in Architecture Core Web Snowflake; do
+            dotnet test "tests/NexDDD.$project.Tests" -c Release -m:1
+        done
+        exit 0 ;;
+    integration|release)
+        exec python3 eng/verify_candidate.py --tier "$1" ;;
+    "") ;;
+    *) echo "用法：bash v2/eng/verify.sh [fast|integration|release]" >&2; exit 2 ;;
+esac
+
 python3 eng/regression.py
 python3 eng/test_candidate.py
 dotnet --version

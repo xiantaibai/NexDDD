@@ -45,8 +45,8 @@ cd v2
 dotnet run --project samples/NexDDD.Samples.Blog.Api -c Release --no-launch-profile -- --urls http://127.0.0.1:5189
 ```
 
-在另一个终端按[快速开始](docs/使用说明.md#quickstart)调用 `POST /blogs` 和 `GET /blogs/{id}`。返回的名称应为“开发笔记”。只想试控制台，可在 `v2` 运行 `dotnet run --project samples/NexDDD.Samples.Inventory -c Release`。
+在另一个终端按[快速开始](docs/使用说明.md#quickstart)调用 `POST /blogs` 和 `GET /blogs/{id}`。返回的名称应为“开发笔记”。示例通过 `builder.Services.AddNexDDDWeb<CreateBlogHandler>()` 注册框架，在路由前调用 `app.UseNexDDD()`。
 
 [用 nexddd-api 模板新建项目](docs/使用说明.md#template) · [接入数据库](docs/使用说明.md#database) · [更多示例](docs/使用说明.md#samples)
 
-2.0 使用 [v2/NexDDD.slnx](v2/NexDDD.slnx)。根目录的 `NexDDD.Framework.sln` 对应 1.x。
+2.0 使用 [v2/NexDDD.slnx](v2/NexDDD.slnx)。根目录的 `NexDDD.Framework.sln` 对应 1.x。参见[版本迁移与验证](docs/使用说明.md#versions)。

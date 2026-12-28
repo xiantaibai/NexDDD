@@ -78,6 +78,32 @@ public sealed class CoreBoundaryTests
         Assert.Equal(type, Assert.Single(module.Members.OfType<BaseTypeDeclarationSyntax>()).Identifier.ValueText);
     }
 
+    /// <summary>从实际还原图检查所有框架项目、样例和测试没有引用旧版工程，允许独立检出新版目录。</summary>
+    [Fact]
+    public void RestoredProjectsStayWithinVersionTwo()
+    {
+        foreach (var area in new[] { "src", "samples", "tests" })
+        {
+            var projects = Directory.EnumerateFiles(Path.Combine(Root, area), "*.csproj", SearchOption.AllDirectories)
+                .Where(path => !Path.GetRelativePath(Root, path).Split(Path.DirectorySeparatorChar)
+                    .Any(segment => segment is "bin" or "obj"));
+            foreach (var project in projects)
+            {
+                var file = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
+                if (!File.Exists(file)) continue;
+                using var json = JsonDocument.Parse(File.ReadAllBytes(file));
+                foreach (var entry in json.RootElement.GetProperty("libraries").EnumerateObject())
+                {
+                    if (entry.Value.GetProperty("type").GetString() != "project") continue;
+                    var path = Path.GetFullPath(entry.Value.GetProperty("path").GetString()!, Path.GetDirectoryName(project)!);
+                    var relative = Path.GetRelativePath(Root, path);
+                    Assert.False(Path.IsPathRooted(relative) || relative.StartsWith(".." + Path.DirectorySeparatorChar,
+                        StringComparison.Ordinal), $"{project} 跨版本引用 {relative}");
+                }
+            }
+        }
+    }
+
     /// <summary>检查 Core 的直接和传递还原图，拒绝允许清单之外的依赖。</summary>
     [Fact]
     public void RestoreGraphContainsOnlyApprovedPackages()
