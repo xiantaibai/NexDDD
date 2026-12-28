@@ -30,7 +30,7 @@ public static class ProviderExtensions
         if (typeof(TImplementation).IsAbstract)
             throw new InvalidOperationException($"请为 {typeof(TContract)} 注册可实例化的实现类型。");
         if (builder.Services.Any(s => s.ServiceType == typeof(TContract) && Equals(s.ServiceKey, name)))
-            throw new InvalidOperationException($"重复注册 {typeof(TContract)}，名称为 {name ?? "默认"}。");
+            throw new InvalidOperationException($"NEX1102 重复注册 {typeof(TContract)}，名称为 {name ?? "默认"}。请保留一个实现或指定不同名称。");
 
         builder.Services.Add(name is null
             ? new ServiceDescriptor(typeof(TContract), typeof(TImplementation), lifetime)
@@ -52,7 +52,7 @@ public static class ProviderExtensions
     /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
     /// <returns>包含缺失契约、实现名称及注册建议的配置异常。</returns>
     private static InvalidOperationException Missing<T>(string? name) =>
-        new($"缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
+        new($"NEX1101 缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
 
     /// <summary>登记能力存在性检查，供允许按请求选择命名实现的策略在启动时验证候选。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
@@ -75,7 +75,7 @@ public static class ProviderExtensions
         public void Validate()
         {
             if (!services.Any(s => s.ServiceType == typeof(T)))
-                throw new InvalidOperationException($"缺少 {typeof(T)}，请先配置 {registration}。");
+                throw new InvalidOperationException($"NEX1101 缺少 {typeof(T)}，请先配置 {registration}。");
         }
     }
 

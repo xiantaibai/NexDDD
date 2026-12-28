@@ -91,10 +91,15 @@ public static class DispatchExtensions
                 throw new ArgumentException($"处理器 {type} 必须是可实例化的封闭类型。");
 
             var services = builder.Services;
-            if (services.Any(d => !d.IsKeyedService && d.ServiceType == contract &&
-                    (method != nameof(Event) || d.ImplementationType == type)))
-                throw new InvalidOperationException($"重复注册处理器 {contract}。");
+            var existing = services.FirstOrDefault(d => !d.IsKeyedService && d.ServiceType == contract &&
+                (method != nameof(Event) || d.ImplementationType == type));
+            if (existing != null)
+                throw new InvalidOperationException($"NEX1002 重复注册处理器 {contract}，已有 {existing.ImplementationType?.FullName ?? "自定义注册"}，" +
+                    $"再次登记 {type.FullName}。请检查 AddHandler 与 AddHandlersFrom 是否重复覆盖了同一契约。");
 
+            if (!found)
+                services.AddScoped<INexDddConfigurationCheck>(sp =>
+                    new HandlerCheck(type, sp.GetRequiredService<IServiceProviderIsKeyedService>()));
             found = true;
             services.AddScoped(contract, type);
             var args = contract.GenericTypeArguments;
@@ -169,40 +174,22 @@ public static class DispatchExtensions
     public static INexDddBuilder AddQueryBehavior(this INexDddBuilder builder, Type type) =>
         builder.Behavior(type, false);
 
-    // 只为原先被拒绝的迟注册路径补入保护行为，已登记的业务行为始终保持相对顺序。
-    /// <summary>把迟注册的保护行为插入工作单元之前，按需置于锁之前，同时保持既有业务行为的相对顺序。</summary>
-    /// <param name="builder">当前宿主的链式注册入口。</param>
-    /// <param name="type">待登记或校验的实现类型。</param>
-    /// <param name="beforeLock">是否还应将本保护行为放在命令锁行为之前。</param>
-    /// <returns>当前注册入口，供继续配置其他能力。</returns>
-    internal static INexDddBuilder AddProtection(this INexDddBuilder builder, Type type, bool beforeLock)
-    {
-        var services = builder.Services;
-        if (!services.Any(d => !d.IsKeyedService && d.ImplementationInstance is BehaviorRegistration item &&
-            item.Implementation == typeof(UnitOfWorkBehavior<,>)))
-            return builder.AddCommandBehavior(type);
-        services.TryAddScoped(type);
-        var boundary = services.First(d => !d.IsKeyedService && d.ImplementationInstance is BehaviorRegistration step &&
-            (step.Implementation == typeof(UnitOfWorkBehavior<,>) ||
-             beforeLock && step.Implementation == typeof(CommandLockBehavior<,>)));
-        services.Insert(services.IndexOf(boundary), ServiceDescriptor.Singleton(new BehaviorRegistration(type, true)));
-        return builder;
-    }
+    // 后注册的标准行为只插到次序更靠后的标准行为前，不调整业务行为彼此的相对位置。
+    private static readonly Type[] Standard = [typeof(ValidationBehavior<,>), typeof(IdempotencyBehavior<,>),
+        typeof(CommandLockBehavior<,>), typeof(UnitOfWorkBehavior<,>)];
 
     /// <summary>核对验证、幂等、锁和工作单元的标准相对顺序，拒绝重复或逆序的标准行为。</summary>
     /// <param name="provider">用于检查管线或执行能力的服务容器。</param>
     internal static void ValidatePipeline(IServiceProvider provider)
     {
-        Type[] standard = [typeof(ValidationBehavior<,>), typeof(IdempotencyBehavior<,>),
-            typeof(CommandLockBehavior<,>), typeof(UnitOfWorkBehavior<,>)];
         var last = -1;
         foreach (var step in provider.GetServices<BehaviorRegistration>())
         {
             if (step.Write == false) continue;
-            var index = Array.IndexOf(standard, step.Implementation);
+            var index = Array.IndexOf(Standard, step.Implementation);
             if (index < 0) continue;
             if (index <= last)
-                throw new InvalidOperationException($"命令管线 {step.Implementation.Name} 顺序错误或重复。请依次注册 " +
+                throw new InvalidOperationException($"命令管线 {step.Implementation.Name} 顺序错误或重复。请检查 " +
                     "AddValidation、幂等、AddCommandLock、AddEntityFrameworkCore，避免重复添加标准行为。");
             last = index;
         }
@@ -220,7 +207,13 @@ public static class DispatchExtensions
             !type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IBehavior<,>)))
             throw new ArgumentException($"行为 {type} 必须实现 IBehavior<TRequest,TResult>。");
         builder.Services.TryAddScoped(type);
-        builder.Services.AddSingleton(new BehaviorRegistration(type, write));
+        var step = ServiceDescriptor.Singleton(new BehaviorRegistration(type, write));
+        var rank = write == false ? -1 : Array.IndexOf(Standard, type);
+        var next = rank < 0 ? null : builder.Services.FirstOrDefault(d => !d.IsKeyedService &&
+            d.ImplementationInstance is BehaviorRegistration { Write: not false } other &&
+            Array.IndexOf(Standard, other.Implementation) > rank);
+        if (next == null) builder.Services.Add(step);
+        else builder.Services.Insert(builder.Services.IndexOf(next), step);
         return builder;
     }
 }

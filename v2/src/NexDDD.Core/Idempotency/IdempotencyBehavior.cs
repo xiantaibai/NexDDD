@@ -168,7 +168,7 @@ public static class IdempotencyExtensions
             return builder;
         services.AddScoped<PendingClaim>();
         services.AddScoped<IUnitOfWorkParticipant>(sp => sp.GetRequiredService<PendingClaim>());
-        return builder.AddProtection(typeof(IdempotencyBehavior<,>), beforeLock: true);
+        return builder.AddCommandBehavior(typeof(IdempotencyBehavior<,>));
     }
 
     /// <summary>启用幂等管线并为指定命令登记业务策略，要求至少配置一个可选的幂等存储。</summary>

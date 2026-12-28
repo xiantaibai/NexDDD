@@ -30,12 +30,17 @@ public sealed class BuilderTests
         Assert.Contains("IDistributedLock", Assert.Throws<InvalidOperationException>(host.ValidateNexDDD).Message);
     }
 
+    /// <summary>迟注册验证应自动前移。用重复工作单元验证启动时仍能诊断非法顺序且不会打开数据库。</summary>
     [Fact]
     public void LateValidationIsDiagnosedWithoutOpeningDatabase()
     {
         var services = new ServiceCollection();
-        services.AddNexDDD().AddEntityFrameworkCore<TradingContext>(_ => throw new InvalidOperationException())
+        var builder = services.AddNexDDD().AddEntityFrameworkCore<TradingContext>(_ => throw new InvalidOperationException("不应打开数据库"))
             .AddDatabaseIdempotency().AddValidation();
+        using var valid = services.BuildServiceProvider(true);
+        valid.ValidateNexDDD();
+        Assert.Throws<InvalidOperationException>(() => builder.AddValidation());
+        builder.AddCommandBehavior(typeof(UnitOfWorkBehavior<,>));
         using var host = services.BuildServiceProvider(true);
         Assert.Contains("AddValidation", Assert.Throws<InvalidOperationException>(host.ValidateNexDDD).Message);
     }

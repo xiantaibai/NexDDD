@@ -135,7 +135,7 @@ public static class LockExtensions
         if (!builder.Services.Any(d => d.ServiceType == typeof(CommandLockState)))
         {
             builder.Services.AddScoped<CommandLockState>();
-            builder.AddProtection(typeof(CommandLockBehavior<,>), beforeLock: false);
+            builder.AddCommandBehavior(typeof(CommandLockBehavior<,>));
         }
         return builder.RequireAnyProvider<IDistributedLock>("AddRedisLock 或自定义锁").AddProvider<ICommandLockPolicy<T>, TPolicy>();
     }

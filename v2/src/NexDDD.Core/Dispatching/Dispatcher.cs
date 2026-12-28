@@ -158,7 +158,9 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         ct.ThrowIfCancellationRequested();
         var type = request!.GetType();
         if (_lastPlan is not RequestPlan<TContract, T> plan || plan.RequestType != type)
-            _lastPlan = plan = services.GetRequiredKeyedService<RequestPlan<TContract, T>>(type);
+            _lastPlan = plan = services.GetKeyedService<RequestPlan<TContract, T>>(type)
+                ?? throw new InvalidOperationException($"NEX1001 未注册{(request is IQuery<T> && typeof(TContract) == typeof(IQuery<T>) ? "查询" : "命令")}处理器，" +
+                    $"请求类型 {type.FullName}，返回类型 {typeof(T).FullName}。请使用 AddHandler 显式注册，或通过 AddHandlersFrom 扫描处理器所在程序集。");
         return plan.Invoke(services, request, ct);
     }
 
