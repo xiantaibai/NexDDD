@@ -34,19 +34,19 @@ internal sealed class DispatchFeatures(IServiceProviderIsService? catalog = null
 /// <param name="features">当前容器的可选服务注册信息。</param>
 internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue events, DispatchFeatures features) : IDispatcher
 {
+    /// <summary>由作用域内唯一分发器持有，按需创建。纯查询无需分配写入上下文。</summary>
+    internal CommandExecution Execution
+    {
+        get
+        {
+            if (_execution is { } current) return current;
+            var created = new CommandExecution(features);
+            return Interlocked.CompareExchange(ref _execution, created, null) ?? created;
+        }
+    }
+    private CommandExecution? _execution;
     // 同一作用域连续分发同一契约时，只复用不可变计划；不同请求或入口类型仍由容器查找。
     private volatile object? _lastPlan;
-    private int _depth;
-    private int _eventDepth;
-    private int _eventCommands;
-    private Type? _root;
-    private Type? _event;
-    private Type? _handler;
-
-    /// <summary>当前作用域是否正在执行命令，供重试入口拒绝嵌套重算。</summary>
-    internal bool ExecutingCommand => _depth > 0;
-    /// <summary>当前命令深度是否超过一层，供幂等及锁行为复用外层保护。</summary>
-    internal bool Nested => _depth > 1;
 
     /// <summary>将命令交给统一执行入口并包裹操作诊断与审计，无返回命令复用相同的结果管线。</summary>
     /// <param name="command">表达业务变更意图的命令。</param>
@@ -88,17 +88,15 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     /// <returns>处理器经管线返回的结果；无工作单元时还须完成外层事件排空。</returns>
     private async Task<T> SendCore<T>(ICommand<T> command, CancellationToken ct)
     {
-        var manager = features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
-        var outer = _depth++ == 0;
-        if (outer)
-            _root = command.GetType();
+        var execution = Execution;
+        var parent = execution.Enter();
+        IUnitOfWorkManager? manager = null;
+        var outer = execution.BeginCommand(command.GetType());
         try
         {
+            manager = features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
             ct.ThrowIfCancellationRequested();
-            if (_depth > features.Policy.MaxDepth)
-                throw new InvalidOperationException($"命令 {command.GetType().Name} 超过最大深度 {features.Policy.MaxDepth}。");
-            if (_handler is not null)
-                CheckEventCommand(command.GetType());
+            execution.CheckCommand(command.GetType(), services);
             var result = await Run<ICommand<T>, T>(command, ct);
             if (outer && manager is null)
             {
@@ -117,38 +115,13 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
         finally
         {
-            if (--_depth == 0)
+            execution.EndCommand();
+            try
             {
-                _root = null;
-                if (_eventDepth == 0)
-                    _eventCommands = 0;
-                if (manager?.Current is null && events.RequiresDrain)
+                if (outer && manager?.Current is null && events.RequiresDrain)
                     events.Clear();
             }
-        }
-    }
-
-    /// <summary>在授权、幂等和业务写入前检查事件命令。诊断故障不能改变允许或拒绝的决定。</summary>
-    /// <param name="command">本次即将进入的命令类型，不读取命令载荷。</param>
-    private void CheckEventCommand(Type command)
-    {
-        var policy = features.Policy;
-        if (++_eventCommands > policy.MaxCommandsPerRoot)
-            throw new InvalidOperationException($"事件命令超过 {policy.MaxCommandsPerRoot} 条，请检查 {_handler!.Name}。");
-        if (policy.Detection == EventCommandDetection.Off)
-            return;
-
-        var path = $"{_root?.Name} → {_event!.Name} → {_handler!.Name} → {command.Name}";
-        if (policy.Detection == EventCommandDetection.Throw)
-            throw new InvalidOperationException($"NEX_EVENT_COMMAND 已拒绝 {path}。请在外层编排，跨事务工作使用可靠集成事件。");
-        try
-        {
-            services.GetService<ILogger<Dispatcher>>()?.LogWarning(
-                "NEX_EVENT_COMMAND 事件内发送命令 {Path}，请检查共享事务的加锁顺序，命令深度 {Depth}", path, _depth);
-        }
-        catch (Exception)
-        {
-            // 日志组件故障不应使已允许的业务变成回滚。
+            finally { execution.Leave(parent); }
         }
     }
 
@@ -197,21 +170,25 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     {
         ArgumentNullException.ThrowIfNull(item);
         ct.ThrowIfCancellationRequested();
-        var previous = (_event, _handler);
-        _event = item.GetType();
+        var execution = Execution;
+        var parent = execution.Enter();
         try
         {
-            if (++_eventDepth > features.Policy.MaxDepth)
-                throw new InvalidOperationException($"领域事件 {_event.Name} 超过最大深度 {features.Policy.MaxDepth}。");
-            foreach (var subscription in services.GetKeyedServices<EventSubscription>(_event))
+            var type = item.GetType();
+            var previous = execution.BeginEvent(type);
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                _handler = subscription.Handler;
-                using var trace = features.Policy.TraceHandlers ? NexDiagnostics.Begin("domain.event.handler") : null;
-                trace?.DescribeHandler(_root, _event, _handler);
-                await subscription.Invoke(services, item, ct);
-                trace?.Succeed();
+                foreach (var subscription in services.GetKeyedServices<EventSubscription>(type))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var root = execution.SelectHandler(subscription.Handler);
+                    using var trace = features.Policy.TraceHandlers ? NexDiagnostics.Begin("domain.event.handler") : null;
+                    trace?.DescribeHandler(root, type, subscription.Handler);
+                    await subscription.Invoke(services, item, ct);
+                    trace?.Succeed();
+                }
             }
+            finally { execution.EndEvent(previous); }
         }
         catch (Exception ex)
         {
@@ -221,9 +198,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         }
         finally
         {
-            (_event, _handler) = previous;
-            if (--_eventDepth == 0 && _depth == 0)
-                _eventCommands = 0;
+            execution.Leave(parent);
         }
     }
 }

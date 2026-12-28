@@ -83,7 +83,7 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
     {
         var manager = services.GetService<IUnitOfWorkManager>();
         var consumer = services.GetService<ConsumerExecution>();
-        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || state.Active ||
+        if (services.GetRequiredService<CommandExecution>().Nested || state.Active ||
             manager?.Current != null && consumer?.ProtectCommands != true || policies.SingleOrDefault() is not { } policy)
             return await next(ct);
         var rule = policy.Describe(request);

@@ -61,7 +61,7 @@ public interface IQueryHandler<TQuery, TResult> where TQuery : IQuery<TResult>
     Task<TResult> HandleAsync(TQuery query, CancellationToken ct);
 }
 
-/// <summary>提供独立的写入口，允许命令在当前作用域内嵌套执行。</summary>
+/// <summary>允许逐层等待嵌套命令。同一作用域的独立并行写入会被拒绝，请为每条并行调用链建立独立作用域。</summary>
 public interface ICommandDispatcher
 {
     /// <summary>将命令送入当前作用域的处理管线；嵌套调用共享外层工作单元，返回时不代表外层事务已经提交。</summary>

@@ -19,6 +19,9 @@ public static class DispatchExtensions
     internal static void AddDispatching(IServiceCollection services)
     {
         services.TryAddScoped<DomainEventQueue>();
+        // 只有依赖事务状态的模块才需要单独解析上下文，普通命令不占用第二个作用域缓存槽。
+        services.TryAddScoped(sp => sp.GetRequiredService<IDispatcher>() is Dispatcher dispatcher
+            ? dispatcher.Execution : new CommandExecution(sp.GetRequiredService<DispatchFeatures>()));
         services.TryAddSingleton<DispatchFeatures>();
         services.TryAddScoped<IConcurrencyRetry, ConcurrencyRetry>();
         services.TryAddScoped<IDispatcher, Dispatcher>();

@@ -26,7 +26,7 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
         var manager = services.GetService<IUnitOfWorkManager>();
         var surrounding = manager?.Current;
         // 普通嵌套命令复用外层保护；仅明确启用命令保护的消费事务允许在已有事务中申请资格。
-        if (services.GetService<IDispatcher>() is Dispatcher { Nested: true } || pending.Active ||
+        if (services.GetRequiredService<CommandExecution>().Nested || pending.Active ||
             surrounding != null && services.GetService<ConsumerExecution>()?.ProtectCommands != true ||
             policies.SingleOrDefault() is not { } policy)
             return await next(ct);

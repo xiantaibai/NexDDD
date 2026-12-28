@@ -30,7 +30,7 @@ internal sealed class ConcurrencyRetry(IServiceProvider services) : IConcurrency
         ArgumentNullException.ThrowIfNull(command);
         ArgumentOutOfRangeException.ThrowIfNegative(maxRetries);
         if (services.GetRequiredService<IUnitOfWorkManager>().Current is not null ||
-            services.GetRequiredService<IDispatcher>() is Dispatcher { ExecutingCommand: true })
+            services.GetRequiredService<CommandExecution>().ExecutingCommand)
             throw new InvalidOperationException("重试仅适用于尚未开启工作单元的外层命令。");
 
         for (var attempt = 0; ; attempt++)
