@@ -18,6 +18,9 @@ internal sealed class CommandExecution(DispatchFeatures features)
     private Type? _event;
     private Type? _handler;
 
+    /// <summary>由外层事务的所有者显式开启独立业务命令的保护，真正的嵌套命令仍复用父命令保护。</summary>
+    internal bool ProtectCommands { get; set; }
+
     /// <summary>已有命令时不可另起重算。</summary>
     internal bool ExecutingCommand => _depth > 0;
 

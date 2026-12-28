@@ -1,4 +1,3 @@
-using NexDDD.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
@@ -63,6 +62,9 @@ internal sealed class CommandLockState
 {
     /// <summary>当前分发作用域是否已由外层命令取得租约，供嵌套命令避免重复申请。</summary>
     public bool Active { get; set; }
+
+    /// <summary>外层事务内持有的资源和对应失锁信号，仅在实际获得租约后登记。</summary>
+    internal Dictionary<(string? Provider, string Key), CancellationToken> Retained { get; } = [];
 }
 
 /// <summary>在工作单元外持有租约，失锁时请求取消并否决尚未提交的事务。</summary>
@@ -82,25 +84,40 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
     public async Task<R> InvokeAsync(T request, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         var manager = services.GetService<IUnitOfWorkManager>();
-        var consumer = services.GetService<ConsumerExecution>();
-        if (services.GetRequiredService<CommandExecution>().Nested || state.Active ||
-            manager?.Current != null && consumer?.ProtectCommands != true || policies.SingleOrDefault() is not { } policy)
+        var execution = services.GetRequiredService<CommandExecution>();
+        if (execution.Nested || state.Active ||
+            manager?.Current != null && !execution.ProtectCommands || policies.SingleOrDefault() is not { } policy)
             return await next(ct);
         var rule = policy.Describe(request);
         var provider = services.GetProvider<IDistributedLock>(rule.Provider);
         if (manager?.Current is { } unit)
         {
             var key = rule.Key(services.GetService<IOperationScope>()?.Key ?? "single");
-            if (!consumer!.Locks.Add(key)) return await next(ct);
-            var retained = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
-            var loss = retained.Lost.Register(() => unit.MarkRollbackOnly(new OperationCanceledException("消费执行期间失锁。")));
-            // 内部命令返回后消费事务仍未提交，必须保留租约直到共享事务结束。
-            unit.OnFinished(async _ =>
+            if (!state.Retained.TryGetValue((rule.Provider, key), out var lost))
             {
-                await loss.DisposeAsync();
-                await retained.DisposeAsync();
-            });
-            using var token = CancellationTokenSource.CreateLinkedTokenSource(ct, retained.Lost);
+                var retained = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
+                lost = retained.Lost;
+                var loss = lost.Register(() => unit.MarkRollbackOnly(new OperationCanceledException("消费执行期间失锁。")));
+                // 在结束回调登记成功后才复用租约。失败时仍由当前命令释放，避免后续命令误用。
+                try
+                {
+                    unit.OnFinished(async _ =>
+                    {
+                        state.Retained.Remove((rule.Provider, key));
+                        await loss.DisposeAsync();
+                        await retained.DisposeAsync();
+                    });
+                }
+                catch
+                {
+                    await loss.DisposeAsync();
+                    await retained.DisposeAsync();
+                    throw;
+                }
+                state.Retained.Add((rule.Provider, key), lost);
+            }
+            using var token = CancellationTokenSource.CreateLinkedTokenSource(ct, lost);
+            token.Token.ThrowIfCancellationRequested();
             return await next(token.Token);
         }
         await using var lease = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();

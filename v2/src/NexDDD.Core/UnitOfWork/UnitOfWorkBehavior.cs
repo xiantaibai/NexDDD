@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Dispatching;
-using NexDDD.Idempotency;
 
 namespace NexDDD.UnitOfWork;
+
+/// <summary>向参与者通知命令新建的事务，参与者只能观察结果或否决提交，不能取得提交权。</summary>
+/// <param name="context">管理器为该事务提供的参与上下文。</param>
+internal delegate void UnitOfWorkStarted(IUnitOfWorkContext context);
 
 /// <summary>由最外层命令拥有工作单元，内层异常使整个工作单元只能回滚。</summary>
 /// <param name="manager">维护当前作用域工作单元的管理器。</param>
@@ -44,15 +47,9 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
             }
         }
         await using var unit = await manager.BeginAsync(ct);
-        if (_services?.GetService<PendingClaim>() is { Active: true } pending)
-        {
-            pending.Outcome = TransactionOutcome.Unknown;
-            unit.OnFinished(outcome =>
-            {
-                pending.Outcome = outcome;
-                return ValueTask.CompletedTask;
-            });
-        }
+        if (_services != null)
+            foreach (var started in _services.GetServices<UnitOfWorkStarted>())
+                started(manager.Current ?? unit);
         try
         {
             var result = await next(ct);

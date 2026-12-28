@@ -1,4 +1,3 @@
-using NexDDD.Integration;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
@@ -26,8 +25,9 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
         var manager = services.GetService<IUnitOfWorkManager>();
         var surrounding = manager?.Current;
         // 普通嵌套命令复用外层保护；仅明确启用命令保护的消费事务允许在已有事务中申请资格。
-        if (services.GetRequiredService<CommandExecution>().Nested || pending.Active ||
-            surrounding != null && services.GetService<ConsumerExecution>()?.ProtectCommands != true ||
+        var execution = services.GetRequiredService<CommandExecution>();
+        if (execution.Nested || pending.Active ||
+            surrounding != null && !execution.ProtectCommands ||
             policies.SingleOrDefault() is not { } policy)
             return await next(ct);
 
@@ -143,6 +143,19 @@ internal sealed class PendingClaim : IUnitOfWorkParticipant
     /// <summary>待最终提交前执行的条件完成委托，独立存储不使用此同事务入口。</summary>
     internal Func<CancellationToken, Task>? Finish { get; set; }
 
+    /// <summary>仅为活动占位跟踪事务结果。在收到回滚确认前始终保守地视为结果未知。</summary>
+    /// <param name="context">当前命令的新事务，只登记完成回调，不参与事务所有权管理。</param>
+    internal void Observe(IUnitOfWorkContext context)
+    {
+        if (!Active) return;
+        Outcome = TransactionOutcome.Unknown;
+        context.OnFinished(outcome =>
+        {
+            Outcome = outcome;
+            return ValueTask.CompletedTask;
+        });
+    }
+
     /// <summary>在最终提交前执行本次占位的条件完成，并记录已登记状态；提前保存不会调用此参与者。</summary>
     /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
     /// <returns>表示本次异步处理完成的任务。</returns>
@@ -167,6 +180,7 @@ public static class IdempotencyExtensions
         if (services.Any(s => s.ServiceType == typeof(PendingClaim)))
             return builder;
         services.AddScoped<PendingClaim>();
+        services.AddScoped<UnitOfWorkStarted>(sp => sp.GetRequiredService<PendingClaim>().Observe);
         services.AddScoped<IUnitOfWorkParticipant>(sp => sp.GetRequiredService<PendingClaim>());
         return builder.AddCommandBehavior(typeof(IdempotencyBehavior<,>));
     }

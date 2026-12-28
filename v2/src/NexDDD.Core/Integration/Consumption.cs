@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.Context;
+using NexDDD.Dispatching;
 using NexDDD.DependencyInjection;
 using NexDDD.Idempotency;
 using NexDDD.UnitOfWork;
@@ -92,15 +93,6 @@ public interface IDeliveryFailureSink
     /// <summary>接收消息组件重试耗尽的定位信息，供宿主触发告警或补偿，不携带原始业务载荷。</summary>
     /// <param name="failure">待分类或通知的失败信息。</param>
     void Notify(DeliveryFailure failure);
-}
-
-/// <summary>在明确允许业务保护的消费事务中跟踪已经持有的命令锁。</summary>
-internal sealed class ConsumerExecution
-{
-    /// <summary>当前订阅是否允许内部业务命令在消费事务中启用幂等和锁保护。</summary>
-    internal bool ProtectCommands { get; set; }
-    /// <summary>当前消费事务已持有的资源键，防止同一资源被内部命令重复获取。</summary>
-    internal HashSet<string> Locks { get; } = [];
 }
 
 /// <summary>设置单条订阅的幂等窗口。超时后只接受人工核实，不强制中止或自动接管。</summary>
@@ -232,7 +224,8 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
                 outcome = result;
                 return ValueTask.CompletedTask;
             });
-            sp.GetRequiredService<ConsumerExecution>().ProtectCommands = route.ProtectCommands;
+            if (route.ProtectCommands)
+                sp.GetRequiredService<CommandExecution>().ProtectCommands = true;
             await route.Invoke(sp, message, () => started = true, ct);
             ct.ThrowIfCancellationRequested();
             // 事务型去重记录必须先加入同一事务，再由消费入口提交，组件此后才能确认成功。
@@ -308,7 +301,6 @@ public static class ConsumptionExtensions
         }
         if (protectCommands && !transactional)
             throw new InvalidOperationException("业务命令参与消费事务需要启用工作单元。");
-        services.TryAddScoped<ConsumerExecution>();
         services.TryAddScoped<THandler>();
         services.TryAddSingleton<IIntegrationConsumer, IntegrationConsumer>();
         services.AddSingleton(new ConsumerRoute(group, topic, typeof(T)));

@@ -20,6 +20,27 @@ public sealed class CoreBoundaryTests
     private static readonly string[] RuntimeAssemblies =
         ManagedRuntimeAssemblies();
 
+    /// <summary>检查事务只通过生命周期协调参与者，命令保护不依赖消息消费者的内部实现。</summary>
+    /// <param name="module">参与检查的核心源码目录。</param>
+    /// <param name="dependency">不应由该模块引用的实现命名空间。</param>
+    [Theory]
+    [InlineData("UnitOfWork", "NexDDD.Idempotency")]
+    [InlineData("UnitOfWork", "NexDDD.Locking")]
+    [InlineData("Idempotency", "NexDDD.Integration")]
+    [InlineData("Locking", "NexDDD.Integration")]
+    [InlineData("Dispatching", "NexDDD.Integration")]
+    public void CommandModulesAvoidImplementationDependencies(string module, string dependency)
+    {
+        var files = Directory.GetFiles(Path.Combine(Core, module), "*.cs", SearchOption.AllDirectories);
+        Assert.NotEmpty(files);
+        foreach (var file in files)
+        {
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file));
+            var names = tree.GetRoot().DescendantNodes().OfType<NameSyntax>().Select(name => name.ToString());
+            Assert.DoesNotContain(dependency, names);
+        }
+    }
+
     /// <summary>检查 Core 的直接和传递还原图，拒绝允许清单之外的依赖。</summary>
     [Fact]
     public void RestoreGraphContainsOnlyApprovedPackages()
