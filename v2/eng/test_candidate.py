@@ -7,7 +7,7 @@ from test_handoff import HandoffTests
 from verify_metrics import percentiles, summarize
 from regression import regression, check_docs, version
 
-from candidate_evidence import stage, archived
+from candidate_evidence import stage, archived, history
 from unittest.mock import patch
 
 
@@ -15,7 +15,7 @@ from unittest.mock import patch
 class CandidateTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[2]
-        self.results = json.loads((self.root / "docs/development/M7-results.json").read_text())
+        self.results = json.loads(history.read_bytes())
 
     def test_remove_upgrade_from_all_groups(self):
         name = next(n for n in self.results["base"] if "UpgradeAndRollbackPopulatedExecutions" in n)
@@ -50,15 +50,25 @@ class CandidateTests(unittest.TestCase):
         self.results["base"]["New.Feature"] = "Passed"
         self.assertEqual(["New.Feature"], regression(self.results))
 
+    # <summary>两份入口都要匹配实际版本和包数，同时核对架构图、文件链接及跨页锚点。</summary>
     def test_current_guides(self):
         check_docs()
-        home = (self.root / "README.md").read_text()
-        with self.assertRaisesRegex(ValueError, "版本"):
-            check_docs(home.replace(version, "outdated"))
-        with self.assertRaisesRegex(ValueError, "包数"):
-            check_docs(home.replace("本地候选包 ", "本地候选包 0"))
+        home = (self.root / "README.md").read_text(encoding="utf-8")
+        guide = (self.root / "docs/使用说明.md").read_text(encoding="utf-8")
+        for key, page in (("home", home), ("guide", guide)):
+            with self.subTest(page=key):
+                with self.assertRaisesRegex(ValueError, "版本"):
+                    check_docs(**{key: page.replace(version, "outdated")})
+                with self.assertRaisesRegex(ValueError, "包数"):
+                    check_docs(**{key: page.replace(" 个包]", "0 个包]")})
+        with self.assertRaisesRegex(ValueError, "架构图"):
+            check_docs(home.replace("mermaid", "text"))
         with self.assertRaisesRegex(ValueError, "无效链接"):
-            check_docs(home.replace("docs/development/candidate.md", "missing.md"))
+            check_docs(home.replace("docs/使用说明.md", "missing.md"))
+        with self.assertRaisesRegex(ValueError, "无效章节"):
+            check_docs(home.replace("#quickstart", "#missing"))
+        with self.assertRaisesRegex(ValueError, "无效章节"):
+            check_docs(guide=guide.replace("#samples", "#missing"))
 
     def test_missing_original_packages(self):
         with TemporaryDirectory() as empty, patch.dict("os.environ", NEXDDD_HISTORY_FEED=empty):

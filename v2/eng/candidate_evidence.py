@@ -54,7 +54,10 @@ def resolved(project, cache, feed, evidence):
 
 
 # 原包来源独立于回归用例基线，只有下一候选变更版本才执行跨版本升级。
-history = Path(__file__).resolve().parents[2] / "docs/development/M7-results.json"
+fixtures = Path(__file__).resolve().parent / "fixtures"
+history = fixtures / "M7-results.json"
+# 按原始内容提取接入代码并比对摘要，避免日常教程改版改变历史升级基线。
+onboarding = fixtures / "M8-onboarding.txt"
 
 
 def archived(root):

@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from candidate_evidence import digest
+from candidate_evidence import digest, fixtures
 from handoff import handoff
 from verify_metrics import summarize
 
@@ -40,7 +40,7 @@ class HandoffTests(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         run = cls.run_dir = Path(cls.tmp.name)
         root = Path(__file__).resolve().parents[1]
-        source = json.loads((root.parent / "docs/development/M8-results.json").read_text())
+        source = json.loads((fixtures / "M8-results.json").read_bytes())
         cls.version = "2.0.0-test.9"
         head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, cwd=root).strip()
         folder = run / "packages"
@@ -65,7 +65,7 @@ class HandoffTests(unittest.TestCase):
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
         source["stages"].update(water=0, limits=0, comparison=0, registry=0, unique=0)
-        original = json.loads((root.parent / "docs/development/M9-results.json").read_text())
+        original = json.loads((fixtures / "M9-results.json").read_bytes())
         source["limits"] = original["limits"]
         source["water"] = original["water"]
         (run / "limits.json").write_text(json.dumps(source["limits"]))

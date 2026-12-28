@@ -8,11 +8,9 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import xml.etree.ElementTree as ET
-from candidate_evidence import archived, digest
+from candidate_evidence import archived, digest, onboarding
 from candidate_version import version as current
 from verify_release import root, require, include_dependencies
-
-guide = root.parent / "docs/development/M8-onboarding.md"
 
 
 def target_packages(folder):
@@ -46,7 +44,7 @@ def exercise(work, packages):
     env = dict(os.environ, DOTNET_CLI_HOME=str(work / "home"), NUGET_PACKAGES=str(cache),
                ImportDirectoryBuildProps="false", ImportDirectoryBuildTargets="false")
     subprocess.run(["dotnet", "new", "console", "-n", app.name, "--no-restore"], cwd=work, env=env, check=True)
-    parts = re.findall(r"^### `([\w.]+)`\n\n```(?:csharp|xml)\n(.*?)^```$", guide.read_text(), re.S | re.M)
+    parts = re.findall(r"^### `([\w.]+)`\n\n```(?:csharp|xml)\n(.*?)^```$", onboarding.read_text(encoding="utf-8"), re.S | re.M)
     require([name for name, _ in parts] == ["WaterMeters.csproj", "Domain.cs", "Access.cs", "Register.cs",
                                             "Statement.cs", "Program.cs"], "接入步骤不完整")
     for name, content in parts:
@@ -96,7 +94,7 @@ foreach (var name in new[] { "NexDDD.Core", "NexDDD.Provider.EntityFrameworkCore
     require(loaded == dict.fromkeys(framework, version), "实际加载版本不匹配")
     require(facts == [dict(tenant=t, role=r, rows=n, sum=10*n)
                       for t in (11, 22) for r, n in (("auditor", 5), ("restricted", 4))], "权限范围错误")
-    return dict(loaded=loaded, guideSha256=digest(guide), direct=direct, original=selected, libraries=sorted(assets["libraries"]),
+    return dict(loaded=loaded, guideSha256=digest(onboarding), direct=direct, original=selected, libraries=sorted(assets["libraries"]),
                 isolatedLocalFeed=True, projectReferences=0, facts=facts)
 
 

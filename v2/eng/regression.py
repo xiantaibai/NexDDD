@@ -3,15 +3,16 @@ import json
 from pathlib import Path
 import re
 
+from candidate_evidence import fixtures
 from candidate_version import version
 
 root = Path(__file__).resolve().parents[1]
-baseline = root.parent / "docs/development/M9-results.json"
+baseline = fixtures / "M9-results.json"
 groups = ("base", "postgres", "sqlserver", "mysql", "redis", "cap")
 
 
 def regression(summary, *, sql_pending=False):
-    previous = json.loads(baseline.read_text())
+    previous = json.loads(baseline.read_bytes())
     failures = []
     for group in groups:
         if group == "sqlserver" and sql_pending and group not in summary:
@@ -28,37 +29,39 @@ def regression(summary, *, sql_pending=False):
     return sorted(set(summary["base"]) - set(previous["base"]))
 
 
-# <summary>核对候选信息和使用教程的本地链接，缺失或与当前版本不符时抛出异常。</summary>
+# <summary>核对首页架构图、两份文档的候选信息、本地链接和章节锚点，发现偏差时抛出异常。</summary>
 # <param name="home">测试时传入的首页内容，省略时读取仓库首页。</param>
-# <param name="guide">测试时传入的候选指南内容，省略时读取现有文件。</param>
+# <param name="guide">测试时传入的使用说明内容，省略时读取当前教程。</param>
 def check_docs(home=None, guide=None):
     readme = root.parent / "README.md"
-    candidate = root.parent / "docs/development/candidate.md"
-    home = readme.read_text() if home is None else home
-    guide = candidate.read_text() if guide is None else guide
+    manual = root.parent / "docs/使用说明.md"
+    home = readme.read_text(encoding="utf-8") if home is None else home
+    guide = manual.read_text(encoding="utf-8") if guide is None else guide
     count = len((root / "eng/candidate-packages.txt").read_text().splitlines())
-    pages = {}
-    for path, text in ((readme, home), (candidate, guide)):
-        current = text.split("## 历史", 1)[0]
-        if re.findall(r"当前候选版本 `([^`]+)`", current) != [version]:
+    if not re.search(r"^```mermaid\nflowchart .+?^```$", home, re.M | re.S):
+        raise ValueError("首页缺少整体架构图")
+    pages = {readme: home, manual: guide}
+    for path, text in pages.items():
+        if re.findall(r"预览版 `([^`]+)`", text) != [version]:
             raise ValueError(f"{path.name} 当前版本应为 {version}")
-        if re.findall(r"本地候选包 (\d+) 个", current) != [str(count)]:
+        if re.findall(r"\[(\d+) 个包\]", text) != [str(count)]:
             raise ValueError(f"{path.name} 当前包数应为 {count}")
-        pages[path] = current
-
-    # 使用教程不维护候选统计，只核对跳转到的源码、项目和其他文档。
-    tutorials = root.parent / "docs/nexddd-2.0/guide"
-    for path in (root / "README.md", *tutorials.glob("*.md")):
-        pages[path] = path.read_text()
-    for path, current in pages.items():
-        links = re.findall(r"\]\(([^)#]+)", current)
+        links = re.findall(r"\]\(([^)]+)\)", text)
         if not links:
             raise ValueError(f"{path.name} 缺少接入链接")
         for link in links:
-            if not link.startswith("https://") and not (path.parent / link).exists():
+            if link.startswith("https://"):
+                continue
+            name, _, anchor = link.partition("#")
+            target = (path.parent / name).resolve() if name else path
+            if not target.exists():
                 raise ValueError(f"{path.name} 无效链接 {link}")
+            if anchor and target in pages and pages[target].count(f'<a name="{anchor}"></a>') != 1:
+                raise ValueError(f"{path.name} 无效章节 {link}")
+    if "](docs/使用说明.md" not in home:
+        raise ValueError("首页缺少使用说明入口")
 
 
 if __name__ == "__main__":
     check_docs()
-    print("当前版本、包数及指引链接核对通过。")
+    print("架构图、当前版本、包数、文档链接及章节核对通过。")

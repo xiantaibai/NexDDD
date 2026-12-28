@@ -5,7 +5,7 @@ import subprocess
 from tempfile import NamedTemporaryFile
 
 from compare_water import compare
-from candidate_evidence import digest, history
+from candidate_evidence import digest, history, onboarding
 from regression import regression
 from verify_metrics import summarize
 from water_facts import verify_facts
@@ -19,7 +19,7 @@ required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", 
 def source():
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
     changed = subprocess.check_output(["git", "status", "--porcelain", "--", ".",
-                                       "../docs/development/M8-onboarding.md"], cwd=root, text=True).splitlines()
+                                       "../README.md", "../docs/使用说明.md"], cwd=root, text=True).splitlines()
     return head, changed
 
 
@@ -87,7 +87,7 @@ def validate(run, summary, version, *, handoff=False):
     for role, target, origin in (("history", old, previous["checksums"]), ("target", version, hashes)):
         tested = summary["onboarding"].get(role, {})
         check(tested.get("isolatedLocalFeed") and tested.get("projectReferences") == 0
-              and tested.get("guideSha256") == digest(root.parent / "docs/development/M8-onboarding.md")
+              and tested.get("guideSha256") == digest(onboarding)
               and tested.get("original") == {k: origin[f"{k}.{target}.nupkg"] for k in framework}
               and tested.get("loaded") == dict.fromkeys(framework, target)
               and all(tested["direct"][k] == f"[{target}]" for k in framework), "onboarding " + role)

@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "NexDDD.Samples.Basic.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:50611;http://localhost:50613"
+    }
+  }
+}

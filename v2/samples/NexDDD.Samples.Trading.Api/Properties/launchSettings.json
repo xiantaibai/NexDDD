@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "NexDDD.Samples.Trading.Api": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:50612;http://localhost:50614"
+    }
+  }
+}
