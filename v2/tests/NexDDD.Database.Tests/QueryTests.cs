@@ -13,6 +13,18 @@ namespace NexDDD.Database.Tests;
 /// <summary>使用真实执行的命令检查筛选、聚合及分段的 SQL 行为。</summary>
 public sealed class QueryTests(ITestOutputHelper output)
 {
+    /// <summary>分页参数在发出 SQL 前验证，即使只使用默认页大小也必须遵守服务端上限。</summary>
+    [Fact]
+    public async Task DefaultPageSizeHonorsServerLimit()
+    {
+        var rows = Array.Empty<int>().AsQueryable();
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => rows.ToPageAsync(maxPageSize: 19));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => rows.ToSliceAsync(maxPageSize: 19));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => rows.ToPageAsync(pageSize: 501));
+        await Assert.ThrowsAsync<OverflowException>(() => rows.ToSliceAsync(pageNumber: int.MaxValue));
+    }
+
+    /// <summary>用同一筛选规则检查总数、无计数分段与稳定顺序，参数无效时应在查询前失败。</summary>
     [DatabaseFact]
     public async Task SharedFilterUsesStableOrderingServerSumAndNoCountForSlice()
     {
@@ -56,6 +68,16 @@ public sealed class QueryTests(ITestOutputHelper output)
         var last = await rows.ToSliceAsync(2, 2);
         Assert.False(last.HasMore);
         Assert.Equal(5, Assert.Single(last.Items).Id);
+        capture.Sql.Clear();
+        var defaults = await rows.ToPageAsync();
+        Assert.Equal(3, defaults.Total);
+        Assert.Equal([2L, 4L, 5L], defaults.Items.Select(x => x.Id));
+        Assert.Equal(2, capture.Sql.Count);
+        capture.Sql.Clear();
+        var first = await rows.ToSliceAsync();
+        Assert.False(first.HasMore);
+        Assert.Equal(defaults.Items, first.Items);
+        Assert.DoesNotContain("COUNT", Assert.Single(capture.Sql), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(60, await filtered.SumAsync(row => row.Amount));
         Assert.Contains("SUM(", capture.Sql.Last(), StringComparison.OrdinalIgnoreCase);
         Assert.Empty(db.ChangeTracker.Entries());
