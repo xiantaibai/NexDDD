@@ -1,3 +1,7 @@
 <Project>
+  <!-- 仅检查运行库的包内契约，模板和实验项目不作为运行时程序集参与比较。 -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' and '$(PackageType)' != 'Template'">
+    <EnablePackageValidation>true</EnablePackageValidation>
+  </PropertyGroup>
   <!-- 在此结束向上查找，避免继承仓库根目录的 1.x 依赖版本。 -->
 </Project>

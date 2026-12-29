@@ -101,6 +101,7 @@ for engine in ["postgres", "sqlserver", "mysql"]:
         save()
         continue
     suite(engine, "Database", "bash", "eng/with-database.sh", engine)
+    run("template-" + engine, "bash", "eng/with-database.sh", engine, "python3", "eng/verify_database_template.py")
 suite("redis", "Redis", "bash", "eng/with-redis.sh", "bash", "eng/with-database.sh", "postgres")
 suite("cap", "Messaging", "bash", "eng/with-messaging.sh", "bash", "eng/with-redis.sh")
 summary["added"] = regression(summary, sql_pending=env.get("ACCEPT_EULA") != "Y")

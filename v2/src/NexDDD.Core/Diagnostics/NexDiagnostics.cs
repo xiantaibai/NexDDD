@@ -8,6 +8,14 @@ public static class NexDiagnostics
 {
     /// <summary>追踪源与度量源共用的稳定名称，供宿主配置监听和导出。</summary>
     public const string Name = "NexDDD";
+    /// <summary>为框架故障附上结构化诊断编号，保留原有异常类型和可直接阅读的修复提示。</summary>
+    /// <param name="code">受控的框架编号，独立于本地化消息。</param>
+    /// <param name="detail">仅供开发者定位问题的中文说明。</param>
+    /// <param name="cause">引发故障的底层异常，可省略。</param>
+    /// <returns>交给调用者抛出的异常，公开响应不得包含内部说明。</returns>
+    internal static InvalidOperationException Failure(string code, string detail, Exception? cause = null) =>
+        new($"{code} {detail}", cause) { Data = { ["NexDDD.Code"] = code } };
+
     private static readonly ActivitySource Source = new(Name);
     private static readonly Meter Meter = new(Name);
     private static readonly Counter<long> Count = Meter.CreateCounter<long>("nexddd.operations");
@@ -31,6 +39,10 @@ public static class NexDiagnostics
         private readonly string _stage;
         private readonly Activity? _activity;
         private string _result = "error";
+
+        /// <summary>仅记录未订阅的本地事件类型，不读取或序列化事件数据。</summary>
+        /// <param name="item">当前待分发的事件类型。</param>
+        internal void DescribeEvent(Type item) => _activity?.SetTag("nexddd.event", item.FullName);
         /// <summary>保存阶段和可选追踪活动，默认按失败记录，调用方须显式标记成功或未知结果。</summary>
         /// <param name="stage">固定且低基数的诊断阶段名称，不能使用请求或业务标识。</param>
         /// <param name="activity">可选的追踪活动，没有监听器时可为空。</param>

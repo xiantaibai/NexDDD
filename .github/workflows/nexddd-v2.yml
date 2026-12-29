@@ -1,0 +1,94 @@
+name: NexDDD 2.0
+on:
+  pull_request:
+    branches: [develop-2.0]
+    paths: ['v2/**', 'docs/使用说明.md', 'README.md', '.github/workflows/nexddd-v2.yml']
+  push:
+    branches: [develop-2.0]
+    paths: ['v2/**', 'docs/使用说明.md', 'README.md', '.github/workflows/nexddd-v2.yml']
+  schedule:
+    - cron: '15 2 * * 2'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: '选择本地验证层级，均不上传 NuGet 包'
+        type: choice
+        options: [base, integration, release, performance]
+        default: base
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: 'true'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  verify:
+    if: inputs.suite != 'performance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop-2.0' || github.sha }}
+          # 隔离验证需要读取精简文档前的架构决策和验收矩阵。
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: v2/global.json
+      - name: 核对源码、公开签名、包依赖、模板和指南
+        if: github.event_name != 'schedule' && (inputs.suite == '' || inputs.suite == 'base')
+        run: bash v2/eng/verify.sh
+      - name: 隔离验证三种数据库、消息、缓存和实际消费项目
+        if: github.event_name == 'schedule' || inputs.suite == 'integration' || inputs.suite == 'release'
+        env:
+          # 仅当仓库维护人确认许可并将变量设为 Y 时，脚本才启动 SQL Server。
+          ACCEPT_EULA: ${{ vars.NEXDDD_SQLSERVER_ACCEPT_EULA }}
+          TIER: ${{ github.event_name == 'schedule' && 'release' || inputs.suite }}
+        run: bash v2/eng/verify.sh "$TIER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexddd-verification
+          path: |
+            v2/artifacts/**/*.trx
+            v2/artifacts/acceptance/**/summary.json
+            v2/tests/NexDDD.Architecture.Tests/obj/PublicSurface.actual.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  performance:
+    if: github.event_name == 'schedule' || inputs.suite == 'performance'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop-2.0' || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: v2/global.json
+      - name: 验证分发、事件与 HTTP 样本及内存预算
+        run: python3 eng/verify_dispatch.py artifacts/dispatch
+      - name: 验证真实交易的六组计量
+        run: |
+          dotnet build tests/NexDDD.Pilot -c Release -m:1
+          bash eng/run-pilot.sh metrics "$PWD/artifacts/metrics.json"
+          python3 -c "import json,sys,pathlib; sys.path.insert(0,'eng'); from verify_metrics import summarize; print(json.dumps(summarize(pathlib.Path('artifacts/metrics.json'))))" > artifacts/metrics-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexddd-performance
+          path: |
+            v2/artifacts/dispatch/
+            v2/artifacts/metrics*.json*
+          retention-days: 14

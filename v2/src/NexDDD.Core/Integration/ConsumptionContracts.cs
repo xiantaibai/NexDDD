@@ -116,6 +116,7 @@ public static class ConsumptionKey
 /// <param name="Group">独立完成消息处理的消费组名称。</param>
 /// <param name="Topic">由稳定事件名称及版本组合的主题。</param>
 /// <param name="EventType">订阅所绑定的强类型事件类型。</param>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public sealed record ConsumerRoute(string Group, string Topic, Type EventType);
 
 /// <summary>封装启动阶段确定的契约、分组、事务选择和强类型消费委托。</summary>

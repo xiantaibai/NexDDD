@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace NexDDD.DependencyInjection;
@@ -8,6 +9,12 @@ public interface INexDddConfigurationCheck
     /// <summary>核对本组件必需的注册和能力，发现不匹配时抛出可定位的配置异常。</summary>
     void Validate();
 }
+
+/// <summary>把提供程序的名称和实现类型随服务一起登记，避免旧宿主观察到新宿主的配置。</summary>
+/// <param name="Name">空值对应默认实现。</param>
+/// <param name="Implementation">供启动检查读取声明特性的具体类型。</param>
+/// <typeparam name="T">提供程序对外契约。</typeparam>
+internal sealed record ProviderRegistration<T>(string? Name, Type Implementation);
 
 /// <summary>使用当前容器区分默认与命名实现，未配置的显式名称不可回退。</summary>
 public static class ProviderExtensions
@@ -29,8 +36,9 @@ public static class ProviderExtensions
         if (typeof(TImplementation).IsAbstract)
             throw new InvalidOperationException($"请为 {typeof(TContract)} 注册可实例化的实现类型。");
         if (builder.Services.Any(s => s.ServiceType == typeof(TContract) && Equals(s.ServiceKey, name)))
-            throw new InvalidOperationException($"NEX1102 重复注册 {typeof(TContract)}，名称为 {name ?? "默认"}。请保留一个实现或指定不同名称。");
+            throw NexDiagnostics.Failure("NEX1102", $"重复注册 {typeof(TContract)}，名称为 {name ?? "默认"}。请保留一个实现或指定不同名称。");
 
+        builder.Services.AddSingleton(new ProviderRegistration<TContract>(name, typeof(TImplementation)));
         builder.Services.Add(name is null
             ? new ServiceDescriptor(typeof(TContract), typeof(TImplementation), lifetime)
             : new ServiceDescriptor(typeof(TContract), name, typeof(TImplementation), lifetime));
@@ -61,7 +69,7 @@ public static class ProviderExtensions
     /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
     /// <returns>包含缺失契约、实现名称及注册建议的配置异常。</returns>
     private static InvalidOperationException Missing<T>(string? name) =>
-        new($"NEX1101 缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
+        NexDiagnostics.Failure("NEX1101", $"缺少 {typeof(T)} 的 {name ?? "默认"} 实现。请调用 AddProvider 或对应模块注册扩展，并核对名称。");
 
     /// <summary>登记能力存在性检查，供允许按请求选择命名实现的策略在启动时验证候选。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
@@ -70,21 +78,27 @@ public static class ProviderExtensions
     /// <returns>当前注册入口，供继续配置其他能力。</returns>
     internal static INexDddBuilder RequireAnyProvider<T>(this INexDddBuilder builder, string registration)
     {
-        builder.Services.AddSingleton<INexDddConfigurationCheck>(new Capability<T>(builder.Services, registration));
+        builder.Services.AddSingleton<INexDddConfigurationCheck>(sp => new Capability<T>(
+            sp.GetRequiredService<IServiceProviderIsKeyedService>(), sp.GetServices<ProviderRegistration<T>>(),
+            sp.GetRequiredService<RegistrationCatalog>(), registration));
         return builder;
     }
 
     /// <summary>策略允许按请求选择命名实现，启动阶段只要求存在至少一个候选。</summary>
-    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="catalog">当前容器的可用服务目录。</param>
+    /// <param name="hints">宿主通过原生容器登记的命名服务目录。</param>
+    /// <param name="entries">随当前容器固定下来的命名候选。</param>
     /// <param name="registration">配置缺失时展示给宿主的建议注册入口。</param>
     /// <typeparam name="T">需要登记、检查或解析的能力契约类型。</typeparam>
-    private sealed class Capability<T>(IServiceCollection services, string registration) : INexDddConfigurationCheck
+    private sealed class Capability<T>(IServiceProviderIsKeyedService catalog, IEnumerable<ProviderRegistration<T>> entries,
+        RegistrationCatalog hints, string registration) : INexDddConfigurationCheck
     {
         /// <summary>检查服务集合中至少存在一个目标契约的实现，缺失时提示对应注册入口。</summary>
         public void Validate()
         {
-            if (!services.Any(s => s.ServiceType == typeof(T)))
-                throw new InvalidOperationException($"NEX1101 缺少 {typeof(T)}，请先配置 {registration}。");
+            if (!catalog.IsService(typeof(T)) && !hints.HasNamed(typeof(T)) &&
+                !entries.Any(e => e.Name != null && catalog.IsKeyedService(typeof(T), e.Name)))
+                throw NexDiagnostics.Failure("NEX1101", $"缺少 {typeof(T)}，请先配置 {registration}。");
         }
     }
 
@@ -102,10 +116,15 @@ public static class ProviderExtensions
 
     /// <summary>在临时服务作用域内核对管线顺序并执行组件检查，结束后释放检查服务。</summary>
     /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
-    public static void ValidateNexDDD(this IServiceProvider services)
+    public static void ValidateNexDDD(this IServiceProvider services) => services.ValidateNexDDD(null);
+
+    /// <summary>校验当前宿主，发现可选的输入验证遗漏时通知开发者；配置错误仍直接抛出。</summary>
+    /// <param name="services">已构建的应用容器，检查期间创建独立作用域。</param>
+    /// <param name="warning">接收启动提醒的回调，空值时跳过可选的注解扫描。</param>
+    public static void ValidateNexDDD(this IServiceProvider services, Action<string>? warning)
     {
         using var scope = services.CreateScope();
-        DispatchExtensions.ValidatePipeline(scope.ServiceProvider);
+        DispatchExtensions.ValidatePipeline(scope.ServiceProvider, warning);
         foreach (var check in scope.ServiceProvider.GetServices<INexDddConfigurationCheck>())
             check.Validate();
     }

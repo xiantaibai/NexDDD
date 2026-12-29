@@ -1,3 +1,5 @@
+using NexDDD.Diagnostics;
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,6 +20,7 @@ public static class DispatchExtensions
     /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
     internal static void AddDispatching(IServiceCollection services)
     {
+        services.TryAddSingleton(sp => new RegistrationCatalog(services, sp));
         services.TryAddScoped<DomainEventQueue>();
         // 只有依赖事务状态的模块才需要单独解析上下文，普通命令不占用第二个作用域缓存槽。
         services.TryAddScoped(sp => sp.GetRequiredService<IDispatcher>() as CommandExecution
@@ -78,7 +81,9 @@ public static class DispatchExtensions
     private static INexDddBuilder Register(this INexDddBuilder builder, Type type, bool required)
     {
         var found = false;
-        foreach (var contract in type.GetInterfaces().Where(i => i.IsGenericType))
+        var contracts = type.GetInterfaces().Where(RegistrationCatalog.IsHandler).ToArray();
+        var shared = contracts.Length > 1 && !OwnsResources(type);
+        foreach (var contract in contracts)
         {
             var definition = contract.GetGenericTypeDefinition();
             var method = definition == typeof(ICommandHandler<,>) ? nameof(Command)
@@ -93,15 +98,28 @@ public static class DispatchExtensions
             var services = builder.Services;
             var existing = services.FirstOrDefault(d => !d.IsKeyedService && d.ServiceType == contract &&
                 (method != nameof(Event) || d.ImplementationType == type));
-            if (existing != null)
-                throw new InvalidOperationException($"NEX1002 重复注册处理器 {contract}，已有 {existing.ImplementationType?.FullName ?? "自定义注册"}，" +
+            if (existing != null || services.Any(d => !d.IsKeyedService &&
+                    d.ImplementationInstance is HandlerBinding binding && binding.Contract == contract && binding.Implementation == type))
+                throw NexDiagnostics.Failure("NEX1002", $"重复注册处理器 {contract}，已有 {existing?.ImplementationType?.FullName ?? (existing == null ? type.FullName : "自定义注册")}，" +
                     $"再次登记 {type.FullName}。请检查 AddHandler 与 AddHandlersFrom 是否重复覆盖了同一契约。");
 
             if (!found)
                 services.AddScoped<INexDddConfigurationCheck>(sp =>
                     new HandlerCheck(type, sp.GetRequiredService<IServiceProviderIsKeyedService>()));
             found = true;
-            services.AddScoped(contract, type);
+            ServiceDescriptor? alias = null;
+            if (method != nameof(Event))
+            {
+                if (shared)
+                {
+                    services.TryAddScoped(type);
+                    // 具体类型已按作用域缓存，接口只负责转发，避免重复加入容器的作用域字典。
+                    alias = ServiceDescriptor.Transient(contract, sp => sp.GetRequiredService(type));
+                    services.Add(alias);
+                }
+                else services.AddScoped(contract, type);
+            }
+            services.AddSingleton(new HandlerBinding(contract, type, alias));
             var args = contract.GenericTypeArguments;
             var factory = typeof(DispatchExtensions).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)!
                 .MakeGenericMethod(args).CreateDelegate<Action<IServiceCollection, Type>>();
@@ -120,11 +138,14 @@ public static class DispatchExtensions
     private static void Command<T, R>(IServiceCollection services, Type _) where T : ICommand<R>
     {
         services.AddSingleton<RequestPlan>(static root =>
-            Pipeline.Create<T, ICommand<R>, R>(root, true, static (sp, item, token) =>
+        {
+            var owner = root.GetRequiredService<RegistrationCatalog>().Owner(typeof(ICommandHandler<T, R>));
+            return Pipeline.Create<T, ICommand<R>, R>(root, true, (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
-                return sp.GetRequiredService<ICommandHandler<T, R>>().HandleAsync((T)item, token);
-            }));
+                return ((ICommandHandler<T, R>)sp.GetRequiredService(owner)).HandleAsync((T)item, token);
+            });
+        });
     }
 
     /// <summary>为查询类型登记带读取标记的调用委托，复用管线且不混入命令专用行为。</summary>
@@ -135,11 +156,14 @@ public static class DispatchExtensions
     private static void Query<T, R>(IServiceCollection services, Type _) where T : IQuery<R>
     {
         services.AddSingleton<RequestPlan>(static root =>
-            Pipeline.Create<T, IQuery<R>, R>(root, false, static (sp, item, token) =>
+        {
+            var owner = root.GetRequiredService<RegistrationCatalog>().Owner(typeof(IQueryHandler<T, R>));
+            return Pipeline.Create<T, IQuery<R>, R>(root, false, (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
-                return sp.GetRequiredService<IQueryHandler<T, R>>().HandleAsync((T)item, token);
-            }));
+                return ((IQueryHandler<T, R>)sp.GetRequiredService(owner)).HandleAsync((T)item, token);
+            });
+        });
     }
 
     /// <summary>按事件类型登记一个订阅者委托，订阅者实例在实际分发的作用域内解析。</summary>
@@ -149,9 +173,19 @@ public static class DispatchExtensions
     private static void Event<T>(IServiceCollection services, Type implementation) where T : IDomainEvent
     {
         services.TryAddScoped(implementation);
+        if (OwnsResources(implementation))
+            services.AddScoped<IDomainEventHandler<T>>(sp =>
+                new EventReference<T>((IDomainEventHandler<T>)sp.GetRequiredService(implementation)));
+        else services.AddTransient(typeof(IDomainEventHandler<T>), sp => sp.GetRequiredService(implementation));
         services.AddSingleton(new EventSubscription(typeof(T), implementation, (sp, item, ct) =>
             ((IDomainEventHandler<T>)sp.GetRequiredService(implementation)).HandleAsync((T)item, ct)));
     }
+
+    /// <summary>识别由容器负责释放的实现，避免把同一个可释放对象作为多个工厂的返回值。</summary>
+    /// <param name="type">候选处理器的具体类型。</param>
+    /// <returns>需要同步或异步释放时返回真。</returns>
+    private static bool OwnsResources(Type type) =>
+        typeof(IDisposable).IsAssignableFrom(type) || typeof(IAsyncDisposable).IsAssignableFrom(type);
 
     /// <summary>按调用顺序登记同时适用于命令和查询的行为，类型可为封闭实现或双参数开放泛型。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
@@ -180,8 +214,20 @@ public static class DispatchExtensions
 
     /// <summary>核对验证、幂等、锁和工作单元的标准相对顺序，拒绝重复或逆序的标准行为。</summary>
     /// <param name="provider">用于检查管线或执行能力的服务容器。</param>
-    internal static void ValidatePipeline(IServiceProvider provider)
+    /// <param name="warning">可选的开发环境提醒接收器，省略时不扫描验证特性。</param>
+    internal static void ValidatePipeline(IServiceProvider provider, Action<string>? warning)
     {
+        provider.GetService<RegistrationCatalog>()?.Validate();
+        foreach (var plan in provider.GetServices<RequestPlan>())
+        {
+            var steps = plan.Behaviors?.Value;
+            if (warning == null || steps?.Any(t => t.IsGenericType &&
+                    t.GetGenericTypeDefinition() == typeof(ValidationBehavior<,>)) == true) continue;
+            var request = plan.RequestType;
+            if (typeof(IValidatableObject).IsAssignableFrom(request) || request.IsDefined(typeof(ValidationAttribute), true) ||
+                request.GetProperties().Any(p => p.IsDefined(typeof(ValidationAttribute), true)))
+                warning($"NEX1007 请求 {request} 声明了输入校验规则，但未启用验证行为。请调用 AddValidation() 或 AddNexDDDWeb<T>()。");
+        }
         var last = -1;
         foreach (var step in provider.GetServices<BehaviorRegistration>())
         {

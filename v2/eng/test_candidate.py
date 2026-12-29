@@ -5,6 +5,7 @@ import unittest
 import json
 from test_handoff import HandoffTests
 from verify_metrics import percentiles, summarize
+from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
 
 from candidate_evidence import stage, archived, history
@@ -13,6 +14,22 @@ from unittest.mock import patch
 
 # <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
+    # <summary>缺轮、重复轮次、分配超标和同机吞吐下降时不得将分发基准标记为通过。</summary>
+    def test_dispatch_regression_guards(self):
+        metrics = {"core/Nex-shared-command": {"ops_s": 1_000_000, "cpu_us": 1, "bytes_op": 184}}
+        compare_dispatch(metrics, metrics)
+        for field, value in (("ops_s", 800_000), ("bytes_op", 224), ("cpu_us", 1.5)):
+            sample = {"core/Nex-shared-command": {**metrics["core/Nex-shared-command"], field: value}}
+            with self.assertRaises(ValueError):
+                compare_dispatch(sample, metrics)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "events.csv"
+            row = "1,Nex-0,100,1,100,10,0\n"
+            for repeated in (1, 2):
+                path.write_text("round,case,count,seconds,ops_s,cpu_ns,bytes_op\n" + row * repeated)
+                with self.assertRaises(ValueError):
+                    read_dispatch(path, "events")
+
     # <summary>入口或模板示例缺失时中止验证，防止仓库首页与使用说明指向不同业务。</summary>
     def test_beginner_path_and_validation_tiers(self):
         home = (self.root / "README.md").read_text(encoding="utf-8")

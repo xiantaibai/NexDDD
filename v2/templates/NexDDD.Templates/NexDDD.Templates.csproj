@@ -10,8 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="content/**/*" Exclude="content/**/*.csproj;content/**/bin/**;content/**/obj/**" Pack="true" PackagePath="content/" />
-    <!-- 模板只复用已验证的四个源码文件，不带入本地启动配置、生成文件或项目引用。 -->
-    <Content Include="../../samples/NexDDD.Samples.Blog.Api/Program.cs;../../samples/NexDDD.Samples.Blog.Api/Blog.cs;../../samples/NexDDD.Samples.Blog.Api/CreateBlog.cs;../../samples/NexDDD.Samples.Blog.Api/GetBlog.cs"
+    <!-- 模板只复用已验证的五个源码文件，不带入本地启动配置、生成文件或项目引用。 -->
+    <Content Include="../../samples/NexDDD.Samples.Blog.Api/Program.cs;../../samples/NexDDD.Samples.Blog.Api/Blog.cs;../../samples/NexDDD.Samples.Blog.Api/CreateBlog.cs;../../samples/NexDDD.Samples.Blog.Api/GetBlog.cs;../../samples/NexDDD.Samples.Blog.Api/IndexBlog.cs"
              Pack="true" PackagePath="content/NexBlog/" />
   </ItemGroup>
   <Target Name="PinTemplateVersion" BeforeTargets="_GetPackageFiles">
@@ -22,7 +22,7 @@
     <Copy SourceFiles="content/NexStarter/NexStarter.csproj" DestinationFiles="$(GeneratedTemplate)" />
     <XmlPoke XmlInputPath="$(GeneratedTemplate)" Query="/Project/ItemGroup/PackageReference[@Include='NexDDD.Core']/@Version" Value="[$(PackageVersion)]" />
     <Copy SourceFiles="content/NexBlog/NexBlog.csproj" DestinationFiles="$(GeneratedBlog)" />
-    <XmlPoke XmlInputPath="$(GeneratedBlog)" Query="/Project/ItemGroup/PackageReference[@Include='NexDDD.Web']/@Version" Value="[$(PackageVersion)]" />
+    <XmlPoke XmlInputPath="$(GeneratedBlog)" Query="/Project/ItemGroup/PackageReference[starts-with(@Include,'NexDDD.')]/@Version" Value="[$(PackageVersion)]" />
     <ItemGroup>
       <Content Include="$(GeneratedTemplate)" Pack="true" PackagePath="content/NexStarter/" />
       <Content Include="$(GeneratedBlog)" Pack="true" PackagePath="content/NexBlog/" />

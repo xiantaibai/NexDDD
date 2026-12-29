@@ -2,7 +2,7 @@
 
 NexDDD 是面向 .NET 10 的轻量级领域驱动设计框架。用一个 Core 包就能建立领域模型、分发命令与查询、处理本地事件。Web、数据库、缓存与消息组件按需接入。
 
-**[使用说明](docs/使用说明.md)** · [示例源码](v2/samples/) · 预览版 `2.0.0-alpha.3`（[10 个包](v2/eng/candidate-packages.txt)，尚未公开发布）
+**[五分钟写一个查询](docs/使用说明.md#first-query)** · [使用说明](docs/使用说明.md) · [示例源码](v2/samples/) · 预览版 `2.0.0-alpha.3`（[10 个包](v2/eng/candidate-packages.txt)，尚未公开发布）
 
 ## 整体架构
 
@@ -47,6 +47,6 @@ dotnet run --project samples/NexDDD.Samples.Blog.Api -c Release --no-launch-prof
 
 在另一个终端按[快速开始](docs/使用说明.md#quickstart)调用 `POST /blogs` 和 `GET /blogs/{id}`。返回的名称应为“开发笔记”。示例通过 `builder.Services.AddNexDDDWeb<CreateBlogHandler>()` 注册框架，在路由前调用 `app.UseNexDDD()`。
 
-[用 nexddd-api 模板新建项目](docs/使用说明.md#template) · [接入数据库](docs/使用说明.md#database) · [更多示例](docs/使用说明.md#samples)
+[用 nexddd-api 模板新建项目](docs/使用说明.md#template) · [生成数据库项目](docs/使用说明.md#database-template) · [更多示例](docs/使用说明.md#samples)
 
 2.0 使用 [v2/NexDDD.slnx](v2/NexDDD.slnx)。根目录的 `NexDDD.Framework.sln` 对应 1.x。参见[版本迁移与验证](docs/使用说明.md#versions)。

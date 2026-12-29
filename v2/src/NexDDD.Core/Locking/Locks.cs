@@ -97,7 +97,7 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
             {
                 var retained = await provider.TryAcquireAsync(rule, ct) ?? throw new LockUnavailableException();
                 lost = retained.Lost;
-                var loss = lost.Register(() => unit.MarkRollbackOnly(new OperationCanceledException("消费执行期间失锁。")));
+                var loss = lost.Register(() => unit.Veto(new OperationCanceledException("消费执行期间失锁。")));
                 // 在结束回调登记成功后才复用租约。失败时仍由当前命令释放，避免后续命令误用。
                 try
                 {
@@ -124,7 +124,7 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, lease.Lost);
         // 同时请求取消与否决提交，防止处理器忽略取消后仍提交本地变更。
         using var registration = lease.Lost.Register(() =>
-            manager?.Current?.MarkRollbackOnly(new OperationCanceledException("执行期间失去资源锁。")));
+            manager?.Current.Veto(new OperationCanceledException("执行期间失去资源锁。")));
         state.Active = true;
         try
         {

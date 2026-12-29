@@ -1,0 +1,664 @@
+NexDDD.Caching | Public Class False False NexDDD.Caching.CachingExtensions : object
+NexDDD.Caching | Public Class False True NexDDD.Caching.CacheVisibility : object System.IEquatable<NexDDD.Caching.CacheVisibility>
+NexDDD.Caching | Public Class False True NexDDD.Caching.ScopedCache : object
+NexDDD.Caching | Public Interface True False NexDDD.Caching.ICacheAccess :
+NexDDD.Caching | System.Threading.Tasks.ValueTask<NexDDD.Caching.CacheVisibility> NexDDD.Caching.ICacheAccess.AuthorizeAsync(string resource, System.Threading.CancellationToken ct)
+NexDDD.Caching | public NexDDD.Caching.CacheVisibility NexDDD.Caching.CacheVisibility.<Clone>$()
+NexDDD.Caching | public NexDDD.Caching.CacheVisibility.CacheVisibility(string Scope, string Revision)
+NexDDD.Caching | public NexDDD.Caching.ScopedCache.ScopedCache(NexDDD.Context.ICurrentContext current, NexDDD.Caching.ICacheAccess access, System.IServiceProvider services)
+NexDDD.Caching | public System.Threading.Tasks.Task<T> NexDDD.Caching.ScopedCache.ReadAsync<T>(string resource, string arguments, System.TimeSpan lifetime, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>> load, bool distributed = false, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Caching | public bool NexDDD.Caching.CacheVisibility.Equals(NexDDD.Caching.CacheVisibility? other)
+NexDDD.Caching | public override bool NexDDD.Caching.CacheVisibility.Equals(object? obj)
+NexDDD.Caching | public override int NexDDD.Caching.CacheVisibility.GetHashCode()
+NexDDD.Caching | public override string NexDDD.Caching.CacheVisibility.ToString()
+NexDDD.Caching | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Caching.CachingExtensions.AddMemoryCaching<TAccess>(this NexDDD.DependencyInjection.INexDddBuilder builder) where TAccess : class, NexDDD.Caching.ICacheAccess
+NexDDD.Caching | public static bool NexDDD.Caching.CacheVisibility.operator !=(NexDDD.Caching.CacheVisibility? left, NexDDD.Caching.CacheVisibility? right)
+NexDDD.Caching | public static bool NexDDD.Caching.CacheVisibility.operator ==(NexDDD.Caching.CacheVisibility? left, NexDDD.Caching.CacheVisibility? right)
+NexDDD.Caching | public string NexDDD.Caching.CacheVisibility.Revision { get; init; }
+NexDDD.Caching | public string NexDDD.Caching.CacheVisibility.Scope { get; init; }
+NexDDD.Caching | public void NexDDD.Caching.CacheVisibility.Deconstruct(out string Scope, out string Revision)
+NexDDD.Core | Microsoft.Extensions.DependencyInjection.IServiceCollection NexDDD.DependencyInjection.INexDddBuilder.Services { get; }
+NexDDD.Core | NexDDD.Auditing.OperationOutcome.Cancelled = 3
+NexDDD.Core | NexDDD.Auditing.OperationOutcome.Failed = 2
+NexDDD.Core | NexDDD.Auditing.OperationOutcome.PendingCommit = 1
+NexDDD.Core | NexDDD.Auditing.OperationOutcome.Returned = 0
+NexDDD.Core | NexDDD.Auditing.OperationOutcome.Unknown = 4
+NexDDD.Core | NexDDD.Context.Actor NexDDD.Context.ICurrentUser.Actor { get; }
+NexDDD.Core | NexDDD.Context.ActorKind.Anonymous = 0
+NexDDD.Core | NexDDD.Context.ActorKind.Service = 3
+NexDDD.Core | NexDDD.Context.ActorKind.System = 2
+NexDDD.Core | NexDDD.Context.ActorKind.User = 1
+NexDDD.Core | NexDDD.Context.TenantKind.Host = 1
+NexDDD.Core | NexDDD.Context.TenantKind.Tenant = 2
+NexDDD.Core | NexDDD.Context.TenantKind.Unresolved = 0
+NexDDD.Core | NexDDD.Context.TenantScope NexDDD.Context.ICurrentTenant.Tenant { get; }
+NexDDD.Core | NexDDD.Context.TenantScope? NexDDD.Context.ITenantResolver.Resolve()
+NexDDD.Core | NexDDD.DomainEvents.EventCommandDetection.Off = 0
+NexDDD.Core | NexDDD.DomainEvents.EventCommandDetection.Throw = 2
+NexDDD.Core | NexDDD.DomainEvents.EventCommandDetection.Warn = 1
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.Acquired = 0
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.Completed = 2
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.Conflict = 3
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.LostOwnership = 5
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.Processing = 1
+NexDDD.Core | NexDDD.Idempotency.ClaimStatus.Uncertain = 4
+NexDDD.Core | NexDDD.Idempotency.IdempotencyRule NexDDD.Idempotency.IIdempotencyPolicy<in T>.Describe(T command)
+NexDDD.Core | NexDDD.Idempotency.VerifiedOutcome.Applied = 2
+NexDDD.Core | NexDDD.Idempotency.VerifiedOutcome.NoEffect = 1
+NexDDD.Core | NexDDD.Integration.ConsumptionResult.AlreadyProcessed = 1
+NexDDD.Core | NexDDD.Integration.ConsumptionResult.PermanentFailure = 3
+NexDDD.Core | NexDDD.Integration.ConsumptionResult.RetryableFailure = 2
+NexDDD.Core | NexDDD.Integration.ConsumptionResult.Success = 0
+NexDDD.Core | NexDDD.Integration.ConsumptionResult.UnknownOutcome = 4
+NexDDD.Core | NexDDD.Locking.LockRule NexDDD.Locking.ICommandLockPolicy<in T>.Describe(T request)
+NexDDD.Core | NexDDD.UnitOfWork.IUnitOfWorkContext? NexDDD.UnitOfWork.IUnitOfWorkManager.Current { get; }
+NexDDD.Core | NexDDD.UnitOfWork.TransactionOutcome.Committed = 1
+NexDDD.Core | NexDDD.UnitOfWork.TransactionOutcome.RolledBack = 0
+NexDDD.Core | NexDDD.UnitOfWork.TransactionOutcome.Unknown = 2
+NexDDD.Core | Public Class False False NexDDD.Context.ContextExtensions : object
+NexDDD.Core | Public Class False False NexDDD.DependencyInjection.DispatchExtensions : object
+NexDDD.Core | Public Class False False NexDDD.DependencyInjection.NexDddServiceCollectionExtensions : object
+NexDDD.Core | Public Class False False NexDDD.DependencyInjection.ProviderExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Diagnostics.NexDiagnostics : object
+NexDDD.Core | Public Class False False NexDDD.Domain.DomainException : System.Exception
+NexDDD.Core | Public Class False False NexDDD.Idempotency.IdempotencyExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Integration.ConsumptionExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Integration.ConsumptionKey : object
+NexDDD.Core | Public Class False False NexDDD.Integration.IntegrationExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Locking.LockExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Repositories.QueryExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Repositories.RepositoryExtensions : object
+NexDDD.Core | Public Class False False NexDDD.Validation.ValidationExtensions : object
+NexDDD.Core | Public Class False True NexDDD.Auditing.OperationAudit : object System.IEquatable<NexDDD.Auditing.OperationAudit>
+NexDDD.Core | Public Class False True NexDDD.Authorization.RequirePermissionAttribute : System.Attribute
+NexDDD.Core | Public Class False True NexDDD.Context.Actor : object System.IEquatable<NexDDD.Context.Actor>
+NexDDD.Core | Public Class False True NexDDD.Diagnostics.NexDiagnostics.Measurement : object System.IDisposable
+NexDDD.Core | Public Class False True NexDDD.Domain.ErrorDefinition : object System.IEquatable<NexDDD.Domain.ErrorDefinition>
+NexDDD.Core | Public Class False True NexDDD.DomainEvents.DomainEventCommandOptions : object
+NexDDD.Core | Public Class False True NexDDD.DomainEvents.DomainEventQueue : object
+NexDDD.Core | Public Class False True NexDDD.Idempotency.ExecutionRecord : object System.IEquatable<NexDDD.Idempotency.ExecutionRecord>
+NexDDD.Core | Public Class False True NexDDD.Idempotency.IdempotencyException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.Idempotency.IdempotencyRule : object System.IEquatable<NexDDD.Idempotency.IdempotencyRule>
+NexDDD.Core | Public Class False True NexDDD.Idempotency.StoreTransactionAttribute : System.Attribute
+NexDDD.Core | Public Class False True NexDDD.Identity.GuidGenerator : object NexDDD.Identity.IIdGenerator<System.Guid>
+NexDDD.Core | Public Class False True NexDDD.Integration.ConsumerIdentity : object System.IEquatable<NexDDD.Integration.ConsumerIdentity>
+NexDDD.Core | Public Class False True NexDDD.Integration.ConsumerOptions : object
+NexDDD.Core | Public Class False True NexDDD.Integration.ConsumerRoute : object System.IEquatable<NexDDD.Integration.ConsumerRoute>
+NexDDD.Core | Public Class False True NexDDD.Integration.DeliveryFailure : object System.IEquatable<NexDDD.Integration.DeliveryFailure>
+NexDDD.Core | Public Class False True NexDDD.Integration.EventContractAttribute : System.Attribute
+NexDDD.Core | Public Class False True NexDDD.Integration.IntegrationEnvelope : object System.IEquatable<NexDDD.Integration.IntegrationEnvelope>
+NexDDD.Core | Public Class False True NexDDD.Locking.LockRule : object System.IEquatable<NexDDD.Locking.LockRule>
+NexDDD.Core | Public Class False True NexDDD.Locking.LockUnavailableException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.Repositories.BulkWriteException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.Repositories.EntityNotFoundException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.Repositories.Page<T> : object System.IEquatable<NexDDD.Repositories.Page<T>>
+NexDDD.Core | Public Class False True NexDDD.Repositories.Slice<T> : object System.IEquatable<NexDDD.Repositories.Slice<T>>
+NexDDD.Core | Public Class False True NexDDD.UnitOfWork.CommitOutcomeUnknownException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.UnitOfWork.ConcurrencyConflictException : System.Exception
+NexDDD.Core | Public Class False True NexDDD.UnitOfWork.RollbackOnlyException : System.InvalidOperationException
+NexDDD.Core | Public Class False True NexDDD.UnitOfWork.UnitOfWorkBehavior<T, R> where T : NexDDD.Dispatching.ICommand<R> : object NexDDD.Dispatching.IBehavior<T, R> where T : NexDDD.Dispatching.ICommand<R>,NexDDD.Dispatching.ICommandBehavior<T, R> where T : NexDDD.Dispatching.ICommand<R>
+NexDDD.Core | Public Class False True NexDDD.Validation.InputError : object System.IEquatable<NexDDD.Validation.InputError>
+NexDDD.Core | Public Class False True NexDDD.Validation.InputValidationException : System.Exception
+NexDDD.Core | Public Class True False NexDDD.Domain.AggregateRoot : NexDDD.Domain.AggregateRoot<long>
+NexDDD.Core | Public Class True False NexDDD.Domain.AggregateRoot<TId> where TId : notnull : NexDDD.Domain.Entity<TId> where TId : notnull NexDDD.Domain.IAggregateRoot<TId> where TId : notnull,NexDDD.Domain.IDomainEventSource,NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | Public Class True False NexDDD.Domain.AuditedAggregateRoot<TId> where TId : notnull : NexDDD.Domain.AggregateRoot<TId> where TId : notnull NexDDD.Domain.ICreationAudited,NexDDD.Domain.IModificationAudited
+NexDDD.Core | Public Class True False NexDDD.Domain.Entity : NexDDD.Domain.Entity<long>
+NexDDD.Core | Public Class True False NexDDD.Domain.Entity<TId> where TId : notnull : object NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | Public Class True False NexDDD.Domain.ValueObject : object System.IEquatable<NexDDD.Domain.ValueObject>
+NexDDD.Core | Public Enum(int) False True NexDDD.Auditing.OperationOutcome : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.Context.ActorKind : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.Context.TenantKind : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.DomainEvents.EventCommandDetection : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.Idempotency.ClaimStatus : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.Idempotency.VerifiedOutcome : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.Integration.ConsumptionResult : System.Enum
+NexDDD.Core | Public Enum(int) False True NexDDD.UnitOfWork.TransactionOutcome : System.Enum
+NexDDD.Core | Public Interface True False NexDDD.Auditing.IAuditSelection :
+NexDDD.Core | Public Interface True False NexDDD.Auditing.IOperationAuditStore :
+NexDDD.Core | Public Interface True False NexDDD.Authorization.IPermissionChecker :
+NexDDD.Core | Public Interface True False NexDDD.Authorization.IPermissionPolicy<in T> :
+NexDDD.Core | Public Interface True False NexDDD.Context.IActorScope :
+NexDDD.Core | Public Interface True False NexDDD.Context.IConnectionStringResolver :
+NexDDD.Core | Public Interface True False NexDDD.Context.ICurrentContext :  NexDDD.Context.ICurrentTenant,NexDDD.Context.ICurrentTrace,NexDDD.Context.ICurrentUser
+NexDDD.Core | Public Interface True False NexDDD.Context.ICurrentTenant :
+NexDDD.Core | Public Interface True False NexDDD.Context.ICurrentTrace :
+NexDDD.Core | Public Interface True False NexDDD.Context.ICurrentUser :
+NexDDD.Core | Public Interface True False NexDDD.Context.IDataRule<T> where T : class :
+NexDDD.Core | Public Interface True False NexDDD.Context.IExtendedReadAccess :
+NexDDD.Core | Public Interface True False NexDDD.Context.IRestrictedReader<T> where T : class :
+NexDDD.Core | Public Interface True False NexDDD.Context.ITenantAccess :
+NexDDD.Core | Public Interface True False NexDDD.Context.ITenantResolver :
+NexDDD.Core | Public Interface True False NexDDD.Context.ITenantScope :
+NexDDD.Core | Public Interface True False NexDDD.DependencyInjection.INexDddBuilder :
+NexDDD.Core | Public Interface True False NexDDD.DependencyInjection.INexDddConfigurationCheck :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IBehavior<TRequest, TResult> :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommand :  NexDDD.Dispatching.ICommand<NexDDD.Dispatching.Unit>
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommand<TResult> :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommandBehavior<TCommand, TResult> where TCommand : NexDDD.Dispatching.ICommand<TResult> :  NexDDD.Dispatching.IBehavior<TCommand, TResult> where TCommand : NexDDD.Dispatching.ICommand<TResult>
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommandDispatcher :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommandHandler<TCommand, TResult> where TCommand : NexDDD.Dispatching.ICommand<TResult> :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.ICommandHandler<TCommand> where TCommand : NexDDD.Dispatching.ICommand :  NexDDD.Dispatching.ICommandHandler<TCommand, NexDDD.Dispatching.Unit> where TCommand : NexDDD.Dispatching.ICommand
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IConcurrencyRetry :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IDispatcher :  NexDDD.Dispatching.ICommandDispatcher,NexDDD.Dispatching.IQueryDispatcher,NexDDD.DomainEvents.IDomainEventDispatcher
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IQuery<TResult> :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IQueryBehavior<TQuery, TResult> where TQuery : NexDDD.Dispatching.IQuery<TResult> :  NexDDD.Dispatching.IBehavior<TQuery, TResult> where TQuery : NexDDD.Dispatching.IQuery<TResult>
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IQueryDispatcher :
+NexDDD.Core | Public Interface True False NexDDD.Dispatching.IQueryHandler<TQuery, TResult> where TQuery : NexDDD.Dispatching.IQuery<TResult> :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IAggregateRoot<TId> where TId : notnull :  NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | Public Interface True False NexDDD.Domain.ICreationAudited :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IDomainEvent :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IDomainEventSource :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IEntity<TId> where TId : notnull :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IHasOccurrenceTime :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IHasTenant :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IHasVersion :
+NexDDD.Core | Public Interface True False NexDDD.Domain.IModificationAudited :
+NexDDD.Core | Public Interface True False NexDDD.Domain.ISoftDelete :
+NexDDD.Core | Public Interface True False NexDDD.DomainEvents.IDomainEventDispatcher :
+NexDDD.Core | Public Interface True False NexDDD.DomainEvents.IDomainEventHandler<TEvent> where TEvent : NexDDD.Domain.IDomainEvent :
+NexDDD.Core | Public Interface True False NexDDD.Idempotency.ICompletedResult<in T, R> :
+NexDDD.Core | Public Interface True False NexDDD.Idempotency.IIdempotencyPolicy<in T> :
+NexDDD.Core | Public Interface True False NexDDD.Idempotency.IIdempotencyRecovery :
+NexDDD.Core | Public Interface True False NexDDD.Idempotency.IIdempotencyStore :
+NexDDD.Core | Public Interface True False NexDDD.Idempotency.IOperationScope :
+NexDDD.Core | Public Interface True False NexDDD.Identity.IIdGenerator<TId> where TId : notnull :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IConsumptionBehavior<in T> where T : NexDDD.Integration.IIntegrationEvent :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IDeliveryFailureSink :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IIntegrationConsumer :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IIntegrationEvent :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IIntegrationHandler<in T> where T : NexDDD.Integration.IIntegrationEvent :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IIntegrationPublisher :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IIntegrationTransport :
+NexDDD.Core | Public Interface True False NexDDD.Integration.IMessageAuthorizer :
+NexDDD.Core | Public Interface True False NexDDD.Integration.ITransactionalOutbox :
+NexDDD.Core | Public Interface True False NexDDD.Locking.ICommandLockPolicy<in T> :
+NexDDD.Core | Public Interface True False NexDDD.Locking.IDistributedLock :
+NexDDD.Core | Public Interface True False NexDDD.Locking.ILockLease :  System.IAsyncDisposable
+NexDDD.Core | Public Interface True False NexDDD.Repositories.IBulkRepository<T, TId> where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull :
+NexDDD.Core | Public Interface True False NexDDD.Repositories.ILinqQuery<T> where T : class :
+NexDDD.Core | Public Interface True False NexDDD.Repositories.IReadRepository<T, TId> where T : class, NexDDD.Domain.IEntity<TId> where TId : notnull :
+NexDDD.Core | Public Interface True False NexDDD.Repositories.IRepository<T, TId> where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull :  NexDDD.Repositories.IReadRepository<T, TId> where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.IFinalRegistration :  NexDDD.UnitOfWork.IUnitOfWorkParticipant
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.INestedCommandSave :
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.IUnitOfWork :  NexDDD.UnitOfWork.IUnitOfWorkContext,System.IAsyncDisposable
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.IUnitOfWorkContext :
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.IUnitOfWorkManager :
+NexDDD.Core | Public Interface True False NexDDD.UnitOfWork.IUnitOfWorkParticipant :
+NexDDD.Core | Public Interface True False NexDDD.Validation.IInputValidator<in T> :
+NexDDD.Core | Public Struct False True NexDDD.Context.TenantScope : System.ValueType System.IEquatable<NexDDD.Context.TenantScope>
+NexDDD.Core | Public Struct False True NexDDD.Dispatching.Unit : System.ValueType System.IEquatable<NexDDD.Dispatching.Unit>
+NexDDD.Core | System.Collections.Generic.IReadOnlyCollection<NexDDD.Domain.IDomainEvent> NexDDD.Domain.IDomainEventSource.PendingEvents { get; }
+NexDDD.Core | System.Collections.Generic.IReadOnlyList<NexDDD.Domain.IDomainEvent> NexDDD.Domain.IDomainEventSource.TakeEvents()
+NexDDD.Core | System.DateTimeOffset NexDDD.Domain.ICreationAudited.CreatedAt { get; }
+NexDDD.Core | System.DateTimeOffset NexDDD.Domain.IHasOccurrenceTime.OccurredAt { get; }
+NexDDD.Core | System.DateTimeOffset? NexDDD.Domain.IModificationAudited.ModifiedAt { get; }
+NexDDD.Core | System.IDisposable NexDDD.Context.IActorScope.Enter(NexDDD.Context.Actor actor, string? traceId = null)
+NexDDD.Core | System.IDisposable NexDDD.Context.ITenantScope.Change(NexDDD.Context.TenantScope target)
+NexDDD.Core | System.IDisposable NexDDD.Context.ITenantScope.Pin()
+NexDDD.Core | System.IDisposable NexDDD.Context.ITenantScope.Resolve()
+NexDDD.Core | System.Linq.Expressions.Expression<System.Func<T, bool>> NexDDD.Context.IDataRule<T>.Read { get; }
+NexDDD.Core | System.Linq.Expressions.Expression<System.Func<T, bool>> NexDDD.Context.IDataRule<T>.Write { get; }
+NexDDD.Core | System.Linq.IQueryable<T> NexDDD.Repositories.ILinqQuery<T>.Query()
+NexDDD.Core | System.Threading.CancellationToken NexDDD.Locking.ILockLease.Lost { get; }
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Auditing.IOperationAuditStore.RecordAsync(NexDDD.Auditing.OperationAudit entry, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Context.ITenantScope.RunAsync(NexDDD.Context.TenantScope target, System.Func<System.IServiceProvider, System.Threading.CancellationToken, System.Threading.Tasks.Task> operation, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Dispatching.ICommandDispatcher.SendAsync(NexDDD.Dispatching.ICommand command, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Dispatching.ICommandHandler<TCommand>.HandleAsync(TCommand command, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.DomainEvents.IDomainEventDispatcher.DispatchAsync(NexDDD.Domain.IDomainEvent item, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.DomainEvents.IDomainEventHandler<TEvent>.HandleAsync(TEvent item, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Idempotency.IIdempotencyStore.CompleteAsync(NexDDD.Idempotency.ExecutionRecord claim, System.DateTimeOffset until, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Idempotency.IIdempotencyStore.ReleaseAsync(NexDDD.Idempotency.ExecutionRecord claim, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Integration.IConsumptionBehavior<in T>.InvokeAsync(T item, NexDDD.Integration.IntegrationEnvelope message, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> next, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Integration.IIntegrationHandler<in T>.HandleAsync(T item, NexDDD.Integration.IntegrationEnvelope message, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Integration.IIntegrationTransport.PublishAsync(NexDDD.Integration.IntegrationEnvelope message, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Integration.ITransactionalOutbox.RegisterAsync(System.Collections.Generic.IReadOnlyList<NexDDD.Integration.IntegrationEnvelope> messages, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.Repositories.IRepository<T, TId>.AddAsync(T entity, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.UnitOfWork.INestedCommandSave.SaveCommandAsync(System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.UnitOfWork.IUnitOfWork.CompleteAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.UnitOfWork.IUnitOfWorkContext.SaveChangesAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task NexDDD.UnitOfWork.IUnitOfWorkParticipant.BeforeCommitAsync(System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<NexDDD.Idempotency.ClaimStatus> NexDDD.Idempotency.IIdempotencyStore.ClaimAsync(NexDDD.Idempotency.ExecutionRecord claim, bool allowTakeover, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<NexDDD.Idempotency.ExecutionRecord?> NexDDD.Idempotency.IIdempotencyStore.InspectAsync(string key, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<NexDDD.Integration.ConsumptionResult> NexDDD.Integration.IIntegrationConsumer.ConsumeAsync(string group, NexDDD.Integration.IntegrationEnvelope message, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<NexDDD.Locking.ILockLease?> NexDDD.Locking.IDistributedLock.TryAcquireAsync(NexDDD.Locking.LockRule rule, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<R> NexDDD.Dispatching.IConcurrencyRetry.SendAsync<R>(NexDDD.Dispatching.ICommand<R> command, int maxRetries, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<R> NexDDD.Idempotency.ICompletedResult<in T, R>.ReadAsync(T command, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<R>> NexDDD.Repositories.IReadRepository<T, TId>.ListAsync<R>(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Linq.Expressions.Expression<System.Func<T, R>> select, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>> NexDDD.Context.IRestrictedReader<T>.AcrossAsync<TResult>(System.Collections.Generic.IEnumerable<long> tenants, System.Linq.Expressions.Expression<System.Func<T, TResult>> select, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<TResult>> NexDDD.Context.IRestrictedReader<T>.DeletedAsync<TResult>(System.Linq.Expressions.Expression<System.Func<T, TResult>> select, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<System.Guid> NexDDD.Integration.IIntegrationPublisher.PublishAsync<T>(T item, System.DateTimeOffset occurredAt, System.Guid? messageId = null, string? correlationId = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : NexDDD.Integration.IIntegrationEvent
+NexDDD.Core | System.Threading.Tasks.Task<System.Guid> NexDDD.Integration.IIntegrationPublisher.PublishNowAsync<T>(T item, System.DateTimeOffset occurredAt, System.Guid? messageId = null, string? correlationId = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : NexDDD.Integration.IIntegrationEvent
+NexDDD.Core | System.Threading.Tasks.Task<T> NexDDD.Dispatching.ICommandDispatcher.SendAsync<T>(NexDDD.Dispatching.ICommand<T> command, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<T> NexDDD.Dispatching.IQueryDispatcher.QueryAsync<T>(NexDDD.Dispatching.IQuery<T> query, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<T> NexDDD.Repositories.IReadRepository<T, TId>.GetAsync(TId id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<T?> NexDDD.Repositories.IReadRepository<T, TId>.FindAsync(TId id, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<T?> NexDDD.Repositories.IReadRepository<T, TId>.SingleOrDefaultAsync(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<TResult> NexDDD.Dispatching.IBehavior<TRequest, TResult>.InvokeAsync(TRequest request, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>> next, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<TResult> NexDDD.Dispatching.ICommandHandler<TCommand, TResult>.HandleAsync(TCommand command, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<TResult> NexDDD.Dispatching.IQueryHandler<TQuery, TResult>.HandleAsync(TQuery query, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.Task<bool> NexDDD.Idempotency.IIdempotencyRecovery.ResolveAsync(NexDDD.Idempotency.ExecutionRecord observed, NexDDD.Idempotency.VerifiedOutcome outcome, System.TimeSpan retention, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<bool> NexDDD.Repositories.IReadRepository<T, TId>.AnyAsync(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<int> NexDDD.Repositories.IBulkRepository<T, TId>.DeleteByIdsAsync(System.Collections.Generic.IEnumerable<TId> ids, long? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<int> NexDDD.Repositories.IBulkRepository<T, TId>.DeleteWhereAsync(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, long? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<int> NexDDD.Repositories.IBulkRepository<T, TId>.UpdateByIdsAsync<TValue>(System.Collections.Generic.IEnumerable<TId> ids, System.Linq.Expressions.Expression<System.Func<T, TValue>> property, TValue value, long? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<int> NexDDD.Repositories.IBulkRepository<T, TId>.UpdateWhereAsync<TValue>(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Linq.Expressions.Expression<System.Func<T, TValue>> property, TValue value, long? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.Task<long> NexDDD.Repositories.IReadRepository<T, TId>.CountAsync(System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.ValueTask<NexDDD.Integration.ConsumerIdentity> NexDDD.Integration.IMessageAuthorizer.VerifyAsync(string group, NexDDD.Integration.IntegrationEnvelope message, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.ValueTask<NexDDD.UnitOfWork.IUnitOfWork> NexDDD.UnitOfWork.IUnitOfWorkManager.BeginAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<NexDDD.Validation.InputError>> NexDDD.Validation.IInputValidator<in T>.ValidateAsync(T input, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.ValueTask<TId> NexDDD.Identity.IIdGenerator<TId>.NextAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | System.Threading.Tasks.ValueTask<bool> NexDDD.Authorization.IPermissionChecker.AllowsAsync(string permission, System.Threading.CancellationToken ct)
+NexDDD.Core | System.Threading.Tasks.ValueTask<bool> NexDDD.Authorization.IPermissionPolicy<in T>.AllowsAsync(T request, System.Threading.CancellationToken ct)
+NexDDD.Core | T NexDDD.Context.ICurrentUser.GetId<T>() where T : System.IParsable<T>
+NexDDD.Core | TId NexDDD.Domain.IEntity<TId>.Id { get; }
+NexDDD.Core | bool NexDDD.Auditing.IAuditSelection.Includes(System.Type operation, bool command)
+NexDDD.Core | bool NexDDD.Context.IExtendedReadAccess.CanReadDeleted(System.Type entity)
+NexDDD.Core | bool NexDDD.Context.IExtendedReadAccess.CanReadSharedTenant(System.Type entity, long tenantId)
+NexDDD.Core | bool NexDDD.Context.ITenantAccess.CanEnter(NexDDD.Context.Actor actor, NexDDD.Context.TenantScope target)
+NexDDD.Core | bool NexDDD.Domain.ISoftDelete.IsDeleted { get; }
+NexDDD.Core | bool NexDDD.Idempotency.IIdempotencyStore.Transactional { get; }
+NexDDD.Core | bool NexDDD.UnitOfWork.IUnitOfWorkContext.IsRollbackOnly { get; }
+NexDDD.Core | long NexDDD.Context.ICurrentTenant.RequireId()
+NexDDD.Core | long NexDDD.Domain.IHasVersion.Version { get; }
+NexDDD.Core | long? NexDDD.Domain.IHasTenant.TenantId { get; }
+NexDDD.Core | protected NexDDD.Domain.AggregateRoot.AggregateRoot(long id)
+NexDDD.Core | protected NexDDD.Domain.AggregateRoot<TId>.AggregateRoot(TId id)
+NexDDD.Core | protected NexDDD.Domain.AuditedAggregateRoot<TId>.AuditedAggregateRoot(TId id)
+NexDDD.Core | protected NexDDD.Domain.Entity.Entity(long id)
+NexDDD.Core | protected NexDDD.Domain.Entity<TId>.Entity(TId id)
+NexDDD.Core | protected NexDDD.Domain.ValueObject.ValueObject()
+NexDDD.Core | protected abstract System.Collections.Generic.IEnumerable<object?> NexDDD.Domain.ValueObject.GetEqualityComponents()
+NexDDD.Core | protected static bool NexDDD.Domain.ValueObject.EqualOperator(NexDDD.Domain.ValueObject? left, NexDDD.Domain.ValueObject? right)
+NexDDD.Core | protected static bool NexDDD.Domain.ValueObject.NotEqualOperator(NexDDD.Domain.ValueObject? left, NexDDD.Domain.ValueObject? right)
+NexDDD.Core | protected void NexDDD.Domain.AggregateRoot<TId>.Raise(NexDDD.Domain.IDomainEvent item)
+NexDDD.Core | public NexDDD.Auditing.OperationAudit NexDDD.Auditing.OperationAudit.<Clone>$()
+NexDDD.Core | public NexDDD.Auditing.OperationAudit.OperationAudit(string Operation, NexDDD.Context.Actor Actor, NexDDD.Context.TenantScope Tenant, string? TraceId, System.DateTimeOffset StartedAt, System.TimeSpan Duration, NexDDD.Auditing.OperationOutcome Outcome, string? ErrorCode)
+NexDDD.Core | public NexDDD.Auditing.OperationOutcome NexDDD.Auditing.OperationAudit.Outcome { get; init; }
+NexDDD.Core | public NexDDD.Auditing.OperationOutcome.OperationOutcome()
+NexDDD.Core | public NexDDD.Authorization.RequirePermissionAttribute.RequirePermissionAttribute(string permission)
+NexDDD.Core | public NexDDD.Context.Actor NexDDD.Auditing.OperationAudit.Actor { get; init; }
+NexDDD.Core | public NexDDD.Context.Actor NexDDD.Context.Actor.<Clone>$()
+NexDDD.Core | public NexDDD.Context.Actor NexDDD.Integration.ConsumerIdentity.Actor { get; init; }
+NexDDD.Core | public NexDDD.Context.Actor.Actor(NexDDD.Context.ActorKind kind, string? id = null)
+NexDDD.Core | public NexDDD.Context.ActorKind NexDDD.Context.Actor.Kind { get; }
+NexDDD.Core | public NexDDD.Context.ActorKind.ActorKind()
+NexDDD.Core | public NexDDD.Context.TenantKind NexDDD.Context.TenantScope.Kind { get; }
+NexDDD.Core | public NexDDD.Context.TenantKind.TenantKind()
+NexDDD.Core | public NexDDD.Context.TenantScope NexDDD.Auditing.OperationAudit.Tenant { get; init; }
+NexDDD.Core | public NexDDD.Context.TenantScope NexDDD.Integration.ConsumerIdentity.Tenant { get; init; }
+NexDDD.Core | public NexDDD.Context.TenantScope.TenantScope()
+NexDDD.Core | public NexDDD.Dispatching.Unit.Unit()
+NexDDD.Core | public NexDDD.Domain.DomainException.DomainException(NexDDD.Domain.ErrorDefinition error, params object?[] arguments)
+NexDDD.Core | public NexDDD.Domain.ErrorDefinition NexDDD.Domain.DomainException.Error { get; }
+NexDDD.Core | public NexDDD.Domain.ErrorDefinition NexDDD.Domain.ErrorDefinition.<Clone>$()
+NexDDD.Core | public NexDDD.Domain.ErrorDefinition.ErrorDefinition(string code, string defaultMessage)
+NexDDD.Core | public NexDDD.Domain.ValueObject NexDDD.Domain.ValueObject.GetCopy()
+NexDDD.Core | public NexDDD.DomainEvents.DomainEventCommandOptions.DomainEventCommandOptions()
+NexDDD.Core | public NexDDD.DomainEvents.DomainEventQueue.DomainEventQueue()
+NexDDD.Core | public NexDDD.DomainEvents.EventCommandDetection NexDDD.DomainEvents.DomainEventCommandOptions.Detection { get; set; }
+NexDDD.Core | public NexDDD.DomainEvents.EventCommandDetection.EventCommandDetection()
+NexDDD.Core | public NexDDD.Idempotency.ClaimStatus NexDDD.Idempotency.IdempotencyException.Status { get; }
+NexDDD.Core | public NexDDD.Idempotency.ClaimStatus.ClaimStatus()
+NexDDD.Core | public NexDDD.Idempotency.ExecutionRecord NexDDD.Idempotency.ExecutionRecord.<Clone>$()
+NexDDD.Core | public NexDDD.Idempotency.ExecutionRecord.ExecutionRecord(string Key, string Owner, string? Fingerprint, System.DateTimeOffset Until, bool Completed)
+NexDDD.Core | public NexDDD.Idempotency.IdempotencyException.IdempotencyException(NexDDD.Idempotency.ClaimStatus status, System.Exception? cause = null)
+NexDDD.Core | public NexDDD.Idempotency.IdempotencyRule NexDDD.Idempotency.IdempotencyRule.<Clone>$()
+NexDDD.Core | public NexDDD.Idempotency.IdempotencyRule.IdempotencyRule(string Operation, string BusinessKey, string? Fingerprint = null, string? Provider = null, bool AllowTakeover = false)
+NexDDD.Core | public NexDDD.Idempotency.StoreTransactionAttribute.StoreTransactionAttribute(bool transactional)
+NexDDD.Core | public NexDDD.Idempotency.VerifiedOutcome.VerifiedOutcome()
+NexDDD.Core | public NexDDD.Identity.GuidGenerator.GuidGenerator()
+NexDDD.Core | public NexDDD.Integration.ConsumerIdentity NexDDD.Integration.ConsumerIdentity.<Clone>$()
+NexDDD.Core | public NexDDD.Integration.ConsumerIdentity.ConsumerIdentity(NexDDD.Context.Actor Actor, NexDDD.Context.TenantScope Tenant)
+NexDDD.Core | public NexDDD.Integration.ConsumerOptions.ConsumerOptions()
+NexDDD.Core | public NexDDD.Integration.ConsumerRoute NexDDD.Integration.ConsumerRoute.<Clone>$()
+NexDDD.Core | public NexDDD.Integration.ConsumerRoute.ConsumerRoute(string Group, string Topic, System.Type EventType)
+NexDDD.Core | public NexDDD.Integration.ConsumptionResult.ConsumptionResult()
+NexDDD.Core | public NexDDD.Integration.DeliveryFailure NexDDD.Integration.DeliveryFailure.<Clone>$()
+NexDDD.Core | public NexDDD.Integration.DeliveryFailure.DeliveryFailure(string ProviderId, string Topic, string? Group, string Direction)
+NexDDD.Core | public NexDDD.Integration.EventContractAttribute.EventContractAttribute(string name, int version)
+NexDDD.Core | public NexDDD.Integration.IntegrationEnvelope NexDDD.Integration.IntegrationEnvelope.<Clone>$()
+NexDDD.Core | public NexDDD.Integration.IntegrationEnvelope.IntegrationEnvelope(System.Guid MessageId, string EventName, int Version, System.DateTimeOffset OccurredAt, System.Text.Json.JsonElement Data, long? TenantId, string Source, string CorrelationId, string? TraceParent)
+NexDDD.Core | public NexDDD.Locking.LockRule NexDDD.Locking.LockRule.<Clone>$()
+NexDDD.Core | public NexDDD.Locking.LockRule.LockRule(string Operation, string Resource, System.TimeSpan Lease, string? Provider = null)
+NexDDD.Core | public NexDDD.Locking.LockUnavailableException.LockUnavailableException()
+NexDDD.Core | public NexDDD.Repositories.BulkWriteException.BulkWriteException()
+NexDDD.Core | public NexDDD.Repositories.EntityNotFoundException.EntityNotFoundException()
+NexDDD.Core | public NexDDD.Repositories.Page<T> NexDDD.Repositories.Page<T>.<Clone>$()
+NexDDD.Core | public NexDDD.Repositories.Page<T>.Page(System.Collections.Generic.IReadOnlyList<T> Items, long Total)
+NexDDD.Core | public NexDDD.Repositories.Slice<T> NexDDD.Repositories.Slice<T>.<Clone>$()
+NexDDD.Core | public NexDDD.Repositories.Slice<T>.Slice(System.Collections.Generic.IReadOnlyList<T> Items, bool HasMore)
+NexDDD.Core | public NexDDD.UnitOfWork.CommitOutcomeUnknownException.CommitOutcomeUnknownException(System.Exception cause)
+NexDDD.Core | public NexDDD.UnitOfWork.ConcurrencyConflictException.ConcurrencyConflictException(System.Exception cause)
+NexDDD.Core | public NexDDD.UnitOfWork.RollbackOnlyException.RollbackOnlyException(System.Exception? cause)
+NexDDD.Core | public NexDDD.UnitOfWork.TransactionOutcome.TransactionOutcome()
+NexDDD.Core | public NexDDD.UnitOfWork.UnitOfWorkBehavior<T, R>.UnitOfWorkBehavior(NexDDD.UnitOfWork.IUnitOfWorkManager manager)
+NexDDD.Core | public NexDDD.UnitOfWork.UnitOfWorkBehavior<T, R>.UnitOfWorkBehavior(NexDDD.UnitOfWork.IUnitOfWorkManager manager, System.IServiceProvider services)
+NexDDD.Core | public NexDDD.Validation.InputError NexDDD.Validation.InputError.<Clone>$()
+NexDDD.Core | public NexDDD.Validation.InputError.InputError(string Path, string Code, params object?[] Arguments)
+NexDDD.Core | public NexDDD.Validation.InputValidationException.InputValidationException(System.Collections.Generic.IReadOnlyList<NexDDD.Validation.InputError> errors)
+NexDDD.Core | public System.Collections.Generic.IReadOnlyCollection<NexDDD.Domain.IDomainEvent> NexDDD.Domain.AggregateRoot<TId>.PendingEvents { get; }
+NexDDD.Core | public System.Collections.Generic.IReadOnlyList<NexDDD.Domain.IDomainEvent> NexDDD.Domain.AggregateRoot<TId>.TakeEvents()
+NexDDD.Core | public System.Collections.Generic.IReadOnlyList<NexDDD.Validation.InputError> NexDDD.Validation.InputValidationException.Errors { get; }
+NexDDD.Core | public System.Collections.Generic.IReadOnlyList<T> NexDDD.Repositories.Page<T>.Items { get; init; }
+NexDDD.Core | public System.Collections.Generic.IReadOnlyList<T> NexDDD.Repositories.Slice<T>.Items { get; init; }
+NexDDD.Core | public System.Collections.Generic.IReadOnlyList<object?> NexDDD.Domain.DomainException.Arguments { get; }
+NexDDD.Core | public System.DateTimeOffset NexDDD.Auditing.OperationAudit.StartedAt { get; init; }
+NexDDD.Core | public System.DateTimeOffset NexDDD.Domain.AuditedAggregateRoot<TId>.CreatedAt { get; }
+NexDDD.Core | public System.DateTimeOffset NexDDD.Idempotency.ExecutionRecord.Until { get; init; }
+NexDDD.Core | public System.DateTimeOffset NexDDD.Integration.IntegrationEnvelope.OccurredAt { get; init; }
+NexDDD.Core | public System.DateTimeOffset? NexDDD.Domain.AuditedAggregateRoot<TId>.ModifiedAt { get; }
+NexDDD.Core | public System.Guid NexDDD.Integration.IntegrationEnvelope.MessageId { get; init; }
+NexDDD.Core | public System.Text.Json.JsonElement NexDDD.Integration.IntegrationEnvelope.Data { get; init; }
+NexDDD.Core | public System.Threading.Tasks.Task NexDDD.DomainEvents.DomainEventQueue.DrainAfterSaveAsync(NexDDD.DomainEvents.IDomainEventDispatcher dispatcher, System.Action discoverSources, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task> save, System.Threading.CancellationToken ct)
+NexDDD.Core | public System.Threading.Tasks.Task NexDDD.DomainEvents.DomainEventQueue.DrainAsync(NexDDD.DomainEvents.IDomainEventDispatcher dispatcher, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken), int limit = 1024, System.Action? discoverSources = null)
+NexDDD.Core | public System.Threading.Tasks.Task<R> NexDDD.UnitOfWork.UnitOfWorkBehavior<T, R>.InvokeAsync(T command, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<R>> next, System.Threading.CancellationToken ct)
+NexDDD.Core | public System.Threading.Tasks.ValueTask<System.Guid> NexDDD.Identity.GuidGenerator.NextAsync(System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Core | public System.TimeSpan NexDDD.Auditing.OperationAudit.Duration { get; init; }
+NexDDD.Core | public System.TimeSpan NexDDD.Idempotency.IdempotencyRule.CompletedRetention { get; init; }
+NexDDD.Core | public System.TimeSpan NexDDD.Idempotency.IdempotencyRule.ProcessingTimeout { get; init; }
+NexDDD.Core | public System.TimeSpan NexDDD.Integration.ConsumerOptions.CompletedRetention { get; init; }
+NexDDD.Core | public System.TimeSpan NexDDD.Integration.ConsumerOptions.ProcessingTimeout { get; init; }
+NexDDD.Core | public System.TimeSpan NexDDD.Locking.LockRule.Lease { get; init; }
+NexDDD.Core | public System.Type NexDDD.Integration.ConsumerRoute.EventType { get; init; }
+NexDDD.Core | public TId NexDDD.Domain.Entity<TId>.Id { get; }
+NexDDD.Core | public bool NexDDD.Auditing.OperationAudit.Equals(NexDDD.Auditing.OperationAudit? other)
+NexDDD.Core | public bool NexDDD.Context.Actor.Equals(NexDDD.Context.Actor? other)
+NexDDD.Core | public bool NexDDD.Context.TenantScope.Equals(NexDDD.Context.TenantScope other)
+NexDDD.Core | public bool NexDDD.Dispatching.Unit.Equals(NexDDD.Dispatching.Unit other)
+NexDDD.Core | public bool NexDDD.Domain.ErrorDefinition.Equals(NexDDD.Domain.ErrorDefinition? other)
+NexDDD.Core | public bool NexDDD.Domain.ValueObject.Equals(NexDDD.Domain.ValueObject? other)
+NexDDD.Core | public bool NexDDD.DomainEvents.DomainEventCommandOptions.TraceHandlers { get; set; }
+NexDDD.Core | public bool NexDDD.DomainEvents.DomainEventQueue.IsTracked(NexDDD.Domain.IDomainEventSource source)
+NexDDD.Core | public bool NexDDD.Idempotency.ExecutionRecord.Completed { get; init; }
+NexDDD.Core | public bool NexDDD.Idempotency.ExecutionRecord.Equals(NexDDD.Idempotency.ExecutionRecord? other)
+NexDDD.Core | public bool NexDDD.Idempotency.IdempotencyRule.AllowTakeover { get; init; }
+NexDDD.Core | public bool NexDDD.Idempotency.IdempotencyRule.Equals(NexDDD.Idempotency.IdempotencyRule? other)
+NexDDD.Core | public bool NexDDD.Idempotency.StoreTransactionAttribute.Transactional { get; }
+NexDDD.Core | public bool NexDDD.Integration.ConsumerIdentity.Equals(NexDDD.Integration.ConsumerIdentity? other)
+NexDDD.Core | public bool NexDDD.Integration.ConsumerOptions.Deduplicate { get; init; }
+NexDDD.Core | public bool NexDDD.Integration.ConsumerOptions.ProtectCommands { get; init; }
+NexDDD.Core | public bool NexDDD.Integration.ConsumerOptions.Transactional { get; init; }
+NexDDD.Core | public bool NexDDD.Integration.ConsumerRoute.Equals(NexDDD.Integration.ConsumerRoute? other)
+NexDDD.Core | public bool NexDDD.Integration.DeliveryFailure.Equals(NexDDD.Integration.DeliveryFailure? other)
+NexDDD.Core | public bool NexDDD.Integration.IntegrationEnvelope.Equals(NexDDD.Integration.IntegrationEnvelope? other)
+NexDDD.Core | public bool NexDDD.Locking.LockRule.Equals(NexDDD.Locking.LockRule? other)
+NexDDD.Core | public bool NexDDD.Repositories.Page<T>.Equals(NexDDD.Repositories.Page<T>? other)
+NexDDD.Core | public bool NexDDD.Repositories.Slice<T>.Equals(NexDDD.Repositories.Slice<T>? other)
+NexDDD.Core | public bool NexDDD.Repositories.Slice<T>.HasMore { get; init; }
+NexDDD.Core | public bool NexDDD.Validation.InputError.Equals(NexDDD.Validation.InputError? other)
+NexDDD.Core | public const string NexDDD.Diagnostics.NexDiagnostics.Name = "NexDDD"
+NexDDD.Core | public int NexDDD.DomainEvents.DomainEventCommandOptions.MaxCommandsPerRoot { get; set; }
+NexDDD.Core | public int NexDDD.DomainEvents.DomainEventCommandOptions.MaxDepth { get; set; }
+NexDDD.Core | public int NexDDD.Integration.EventContractAttribute.Version { get; }
+NexDDD.Core | public int NexDDD.Integration.IntegrationEnvelope.Version { get; init; }
+NexDDD.Core | public long NexDDD.Repositories.Page<T>.Total { get; init; }
+NexDDD.Core | public long? NexDDD.Context.TenantScope.Id { get; }
+NexDDD.Core | public long? NexDDD.Integration.IntegrationEnvelope.TenantId { get; init; }
+NexDDD.Core | public object?[] NexDDD.Validation.InputError.Arguments { get; init; }
+NexDDD.Core | public override bool NexDDD.Auditing.OperationAudit.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Context.Actor.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Context.TenantScope.Equals(object obj)
+NexDDD.Core | public override bool NexDDD.Dispatching.Unit.Equals(object obj)
+NexDDD.Core | public override bool NexDDD.Domain.ErrorDefinition.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Domain.ValueObject.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Idempotency.ExecutionRecord.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Idempotency.IdempotencyRule.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Integration.ConsumerIdentity.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Integration.ConsumerRoute.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Integration.DeliveryFailure.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Integration.IntegrationEnvelope.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Locking.LockRule.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Repositories.Page<T>.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Repositories.Slice<T>.Equals(object? obj)
+NexDDD.Core | public override bool NexDDD.Validation.InputError.Equals(object? obj)
+NexDDD.Core | public override int NexDDD.Auditing.OperationAudit.GetHashCode()
+NexDDD.Core | public override int NexDDD.Context.Actor.GetHashCode()
+NexDDD.Core | public override int NexDDD.Context.TenantScope.GetHashCode()
+NexDDD.Core | public override int NexDDD.Dispatching.Unit.GetHashCode()
+NexDDD.Core | public override int NexDDD.Domain.ErrorDefinition.GetHashCode()
+NexDDD.Core | public override int NexDDD.Domain.ValueObject.GetHashCode()
+NexDDD.Core | public override int NexDDD.Idempotency.ExecutionRecord.GetHashCode()
+NexDDD.Core | public override int NexDDD.Idempotency.IdempotencyRule.GetHashCode()
+NexDDD.Core | public override int NexDDD.Integration.ConsumerIdentity.GetHashCode()
+NexDDD.Core | public override int NexDDD.Integration.ConsumerRoute.GetHashCode()
+NexDDD.Core | public override int NexDDD.Integration.DeliveryFailure.GetHashCode()
+NexDDD.Core | public override int NexDDD.Integration.IntegrationEnvelope.GetHashCode()
+NexDDD.Core | public override int NexDDD.Locking.LockRule.GetHashCode()
+NexDDD.Core | public override int NexDDD.Repositories.Page<T>.GetHashCode()
+NexDDD.Core | public override int NexDDD.Repositories.Slice<T>.GetHashCode()
+NexDDD.Core | public override int NexDDD.Validation.InputError.GetHashCode()
+NexDDD.Core | public override string NexDDD.Auditing.OperationAudit.ToString()
+NexDDD.Core | public override string NexDDD.Context.Actor.ToString()
+NexDDD.Core | public override string NexDDD.Context.TenantScope.ToString()
+NexDDD.Core | public override string NexDDD.Dispatching.Unit.ToString()
+NexDDD.Core | public override string NexDDD.Domain.ErrorDefinition.ToString()
+NexDDD.Core | public override string NexDDD.Idempotency.ExecutionRecord.ToString()
+NexDDD.Core | public override string NexDDD.Idempotency.IdempotencyRule.ToString()
+NexDDD.Core | public override string NexDDD.Integration.ConsumerIdentity.ToString()
+NexDDD.Core | public override string NexDDD.Integration.ConsumerRoute.ToString()
+NexDDD.Core | public override string NexDDD.Integration.DeliveryFailure.ToString()
+NexDDD.Core | public override string NexDDD.Integration.IntegrationEnvelope.ToString()
+NexDDD.Core | public override string NexDDD.Locking.LockRule.ToString()
+NexDDD.Core | public override string NexDDD.Repositories.Page<T>.ToString()
+NexDDD.Core | public override string NexDDD.Repositories.Slice<T>.ToString()
+NexDDD.Core | public override string NexDDD.Validation.InputError.ToString()
+NexDDD.Core | public static NexDDD.Context.Actor NexDDD.Context.Actor.Anonymous { get; }
+NexDDD.Core | public static NexDDD.Context.TenantScope NexDDD.Context.TenantScope.For(long id)
+NexDDD.Core | public static NexDDD.Context.TenantScope NexDDD.Context.TenantScope.Host { get; }
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Context.ContextExtensions.AddMultiTenancy<TAccess>(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Func<NexDDD.Context.TenantScope, string, string?> lookup) where TAccess : class, NexDDD.Context.ITenantAccess
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.AddBehavior(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Type type)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.AddCommandBehavior(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Type type)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.AddHandler<T>(this NexDDD.DependencyInjection.INexDddBuilder builder) where T : class
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.AddHandlersFrom(this NexDDD.DependencyInjection.INexDddBuilder builder, params System.Reflection.Assembly[] assemblies)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.AddQueryBehavior(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Type type)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.DispatchExtensions.ConfigureDomainEventCommands(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Action<NexDDD.DomainEvents.DomainEventCommandOptions> configure)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.NexDddServiceCollectionExtensions.AddNexDDD(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.ProviderExtensions.AddProvider<TContract, TImplementation>(this NexDDD.DependencyInjection.INexDddBuilder builder, string? name = null, Microsoft.Extensions.DependencyInjection.ServiceLifetime lifetime = 1) where TContract : class where TImplementation : class, TContract
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.DependencyInjection.ProviderExtensions.RequireProvider<T>(this NexDDD.DependencyInjection.INexDddBuilder builder, string? name = null) where T : class
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Idempotency.IdempotencyExtensions.AddIdempotency(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Idempotency.IdempotencyExtensions.AddIdempotencyPolicy<T, TPolicy>(this NexDDD.DependencyInjection.INexDddBuilder builder) where TPolicy : class, NexDDD.Idempotency.IIdempotencyPolicy<T>
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Integration.ConsumptionExtensions.AddConsumer<T, THandler>(this NexDDD.DependencyInjection.INexDddBuilder builder, string group, NexDDD.Integration.ConsumerOptions options, bool transactional = true, bool deduplicate = false, bool protectCommands = false) where T : NexDDD.Integration.IIntegrationEvent where THandler : class, NexDDD.Integration.IIntegrationHandler<T>
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Integration.ConsumptionExtensions.AddConsumer<T, THandler>(this NexDDD.DependencyInjection.INexDddBuilder builder, string group, bool transactional = true, bool deduplicate = false, bool protectCommands = false) where T : NexDDD.Integration.IIntegrationEvent where THandler : class, NexDDD.Integration.IIntegrationHandler<T>
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Integration.IntegrationExtensions.AddIntegrationEvents(this NexDDD.DependencyInjection.INexDddBuilder builder, string source, bool requireTransaction = true)
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Locking.LockExtensions.AddCommandLock<T, TPolicy>(this NexDDD.DependencyInjection.INexDddBuilder builder) where TPolicy : class, NexDDD.Locking.ICommandLockPolicy<T>
+NexDDD.Core | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Validation.ValidationExtensions.AddValidation(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Core | public static NexDDD.Diagnostics.NexDiagnostics.Measurement NexDDD.Diagnostics.NexDiagnostics.Begin(string stage, System.Diagnostics.ActivityKind kind = System.Diagnostics.ActivityKind.Internal, string? parent = null)
+NexDDD.Core | public static NexDDD.Integration.EventContractAttribute NexDDD.Integration.EventContractAttribute.For<T>() where T : NexDDD.Integration.IIntegrationEvent
+NexDDD.Core | public static System.Linq.IOrderedQueryable<T> NexDDD.Repositories.QueryExtensions.OrderByAllowed<T, TKey>(this System.Linq.IQueryable<T> source, string field, System.Collections.Generic.IReadOnlyDictionary<string, System.Func<System.Linq.IQueryable<T>, System.Linq.IOrderedQueryable<T>>> orders, System.Linq.Expressions.Expression<System.Func<T, TKey>> uniqueKey)
+NexDDD.Core | public static System.Linq.IQueryable<T> NexDDD.Repositories.QueryExtensions.WhereAll<T>(this System.Linq.IQueryable<T> source, params System.Linq.Expressions.Expression<System.Func<T, bool>>[] filters)
+NexDDD.Core | public static System.Linq.IQueryable<T> NexDDD.Repositories.QueryExtensions.WhereAny<T>(this System.Linq.IQueryable<T> source, params System.Linq.Expressions.Expression<System.Func<T, bool>>[] filters)
+NexDDD.Core | public static System.Linq.IQueryable<T> NexDDD.Repositories.QueryExtensions.WhereIf<T>(this System.Linq.IQueryable<T> source, bool condition, System.Linq.Expressions.Expression<System.Func<T, bool>> predicate)
+NexDDD.Core | public static System.Linq.IQueryable<T> NexDDD.Repositories.QueryExtensions.WhereInPeriod<T>(this System.Linq.IQueryable<T> source, System.Linq.Expressions.Expression<System.Func<T, System.DateTimeOffset>> field, System.DateTimeOffset from, System.DateTimeOffset until)
+NexDDD.Core | public static System.Threading.Tasks.Task NexDDD.Repositories.RepositoryExtensions.AddRangeAsync<T, TId>(this NexDDD.Repositories.IRepository<T, TId> repository, System.Collections.Generic.IEnumerable<T> items, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull
+NexDDD.Core | public static System.Threading.Tasks.Task NexDDD.Repositories.RepositoryExtensions.RemoveByIdAsync<T, TId>(this NexDDD.Repositories.IRepository<T, TId> repository, TId id, long? expectedVersion = null, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull
+NexDDD.Core | public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>> NexDDD.Repositories.RepositoryExtensions.FindManyAsync<T, TId>(this NexDDD.Repositories.IReadRepository<T, TId> repository, System.Collections.Generic.IEnumerable<TId> ids, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>> NexDDD.Repositories.RepositoryExtensions.ListAsync<T, TId>(this NexDDD.Repositories.IReadRepository<T, TId> repository, System.Linq.Expressions.Expression<System.Func<T, bool>> filter, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | public static System.Threading.Tasks.Task<bool> NexDDD.Repositories.RepositoryExtensions.AnyAsync<T, TId>(this NexDDD.Repositories.IReadRepository<T, TId> repository, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | public static System.Threading.Tasks.Task<long> NexDDD.Repositories.RepositoryExtensions.CountAsync<T, TId>(this NexDDD.Repositories.IReadRepository<T, TId> repository, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken)) where T : class, NexDDD.Domain.IEntity<TId> where TId : notnull
+NexDDD.Core | public static T NexDDD.DependencyInjection.ProviderExtensions.GetProvider<T>(this System.IServiceProvider services, string? name = null) where T : class
+NexDDD.Core | public static bool NexDDD.Auditing.OperationAudit.operator !=(NexDDD.Auditing.OperationAudit? left, NexDDD.Auditing.OperationAudit? right)
+NexDDD.Core | public static bool NexDDD.Auditing.OperationAudit.operator ==(NexDDD.Auditing.OperationAudit? left, NexDDD.Auditing.OperationAudit? right)
+NexDDD.Core | public static bool NexDDD.Context.Actor.operator !=(NexDDD.Context.Actor? left, NexDDD.Context.Actor? right)
+NexDDD.Core | public static bool NexDDD.Context.Actor.operator ==(NexDDD.Context.Actor? left, NexDDD.Context.Actor? right)
+NexDDD.Core | public static bool NexDDD.Context.TenantScope.operator !=(NexDDD.Context.TenantScope left, NexDDD.Context.TenantScope right)
+NexDDD.Core | public static bool NexDDD.Context.TenantScope.operator ==(NexDDD.Context.TenantScope left, NexDDD.Context.TenantScope right)
+NexDDD.Core | public static bool NexDDD.Dispatching.Unit.operator !=(NexDDD.Dispatching.Unit left, NexDDD.Dispatching.Unit right)
+NexDDD.Core | public static bool NexDDD.Dispatching.Unit.operator ==(NexDDD.Dispatching.Unit left, NexDDD.Dispatching.Unit right)
+NexDDD.Core | public static bool NexDDD.Domain.ErrorDefinition.operator !=(NexDDD.Domain.ErrorDefinition? left, NexDDD.Domain.ErrorDefinition? right)
+NexDDD.Core | public static bool NexDDD.Domain.ErrorDefinition.operator ==(NexDDD.Domain.ErrorDefinition? left, NexDDD.Domain.ErrorDefinition? right)
+NexDDD.Core | public static bool NexDDD.Idempotency.ExecutionRecord.operator !=(NexDDD.Idempotency.ExecutionRecord? left, NexDDD.Idempotency.ExecutionRecord? right)
+NexDDD.Core | public static bool NexDDD.Idempotency.ExecutionRecord.operator ==(NexDDD.Idempotency.ExecutionRecord? left, NexDDD.Idempotency.ExecutionRecord? right)
+NexDDD.Core | public static bool NexDDD.Idempotency.IdempotencyRule.operator !=(NexDDD.Idempotency.IdempotencyRule? left, NexDDD.Idempotency.IdempotencyRule? right)
+NexDDD.Core | public static bool NexDDD.Idempotency.IdempotencyRule.operator ==(NexDDD.Idempotency.IdempotencyRule? left, NexDDD.Idempotency.IdempotencyRule? right)
+NexDDD.Core | public static bool NexDDD.Integration.ConsumerIdentity.operator !=(NexDDD.Integration.ConsumerIdentity? left, NexDDD.Integration.ConsumerIdentity? right)
+NexDDD.Core | public static bool NexDDD.Integration.ConsumerIdentity.operator ==(NexDDD.Integration.ConsumerIdentity? left, NexDDD.Integration.ConsumerIdentity? right)
+NexDDD.Core | public static bool NexDDD.Integration.ConsumerRoute.operator !=(NexDDD.Integration.ConsumerRoute? left, NexDDD.Integration.ConsumerRoute? right)
+NexDDD.Core | public static bool NexDDD.Integration.ConsumerRoute.operator ==(NexDDD.Integration.ConsumerRoute? left, NexDDD.Integration.ConsumerRoute? right)
+NexDDD.Core | public static bool NexDDD.Integration.DeliveryFailure.operator !=(NexDDD.Integration.DeliveryFailure? left, NexDDD.Integration.DeliveryFailure? right)
+NexDDD.Core | public static bool NexDDD.Integration.DeliveryFailure.operator ==(NexDDD.Integration.DeliveryFailure? left, NexDDD.Integration.DeliveryFailure? right)
+NexDDD.Core | public static bool NexDDD.Integration.IntegrationEnvelope.operator !=(NexDDD.Integration.IntegrationEnvelope? left, NexDDD.Integration.IntegrationEnvelope? right)
+NexDDD.Core | public static bool NexDDD.Integration.IntegrationEnvelope.operator ==(NexDDD.Integration.IntegrationEnvelope? left, NexDDD.Integration.IntegrationEnvelope? right)
+NexDDD.Core | public static bool NexDDD.Locking.LockRule.operator !=(NexDDD.Locking.LockRule? left, NexDDD.Locking.LockRule? right)
+NexDDD.Core | public static bool NexDDD.Locking.LockRule.operator ==(NexDDD.Locking.LockRule? left, NexDDD.Locking.LockRule? right)
+NexDDD.Core | public static bool NexDDD.Repositories.Page<T>.operator !=(NexDDD.Repositories.Page<T>? left, NexDDD.Repositories.Page<T>? right)
+NexDDD.Core | public static bool NexDDD.Repositories.Page<T>.operator ==(NexDDD.Repositories.Page<T>? left, NexDDD.Repositories.Page<T>? right)
+NexDDD.Core | public static bool NexDDD.Repositories.Slice<T>.operator !=(NexDDD.Repositories.Slice<T>? left, NexDDD.Repositories.Slice<T>? right)
+NexDDD.Core | public static bool NexDDD.Repositories.Slice<T>.operator ==(NexDDD.Repositories.Slice<T>? left, NexDDD.Repositories.Slice<T>? right)
+NexDDD.Core | public static bool NexDDD.Validation.InputError.operator !=(NexDDD.Validation.InputError? left, NexDDD.Validation.InputError? right)
+NexDDD.Core | public static bool NexDDD.Validation.InputError.operator ==(NexDDD.Validation.InputError? left, NexDDD.Validation.InputError? right)
+NexDDD.Core | public static string NexDDD.Idempotency.IdempotencyRule.Digest(params string[] fields)
+NexDDD.Core | public static string NexDDD.Integration.ConsumptionKey.Create(string group, string partition, NexDDD.Integration.IntegrationEnvelope message)
+NexDDD.Core | public static void NexDDD.DependencyInjection.ProviderExtensions.ValidateNexDDD(this System.IServiceProvider services)
+NexDDD.Core | public static void NexDDD.DependencyInjection.ProviderExtensions.ValidateNexDDD(this System.IServiceProvider services, System.Action<string>? warning)
+NexDDD.Core | public static void NexDDD.Repositories.RepositoryExtensions.RemoveRange<T, TId>(this NexDDD.Repositories.IRepository<T, TId> repository, System.Collections.Generic.IEnumerable<T> items) where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull
+NexDDD.Core | public static void NexDDD.Repositories.RepositoryExtensions.UpdateRange<T, TId>(this NexDDD.Repositories.IRepository<T, TId> repository, System.Collections.Generic.IEnumerable<T> items) where T : class, NexDDD.Domain.IAggregateRoot<TId> where TId : notnull
+NexDDD.Core | public string NexDDD.Auditing.OperationAudit.Operation { get; init; }
+NexDDD.Core | public string NexDDD.Authorization.RequirePermissionAttribute.Permission { get; }
+NexDDD.Core | public string NexDDD.Domain.ErrorDefinition.Code { get; }
+NexDDD.Core | public string NexDDD.Domain.ErrorDefinition.DefaultMessage { get; }
+NexDDD.Core | public string NexDDD.Idempotency.ExecutionRecord.Key { get; init; }
+NexDDD.Core | public string NexDDD.Idempotency.ExecutionRecord.Owner { get; init; }
+NexDDD.Core | public string NexDDD.Idempotency.IdempotencyException.Code { get; }
+NexDDD.Core | public string NexDDD.Idempotency.IdempotencyRule.BusinessKey { get; init; }
+NexDDD.Core | public string NexDDD.Idempotency.IdempotencyRule.Key(string scope)
+NexDDD.Core | public string NexDDD.Idempotency.IdempotencyRule.Operation { get; init; }
+NexDDD.Core | public string NexDDD.Integration.ConsumerRoute.Group { get; init; }
+NexDDD.Core | public string NexDDD.Integration.ConsumerRoute.Topic { get; init; }
+NexDDD.Core | public string NexDDD.Integration.DeliveryFailure.Direction { get; init; }
+NexDDD.Core | public string NexDDD.Integration.DeliveryFailure.ProviderId { get; init; }
+NexDDD.Core | public string NexDDD.Integration.DeliveryFailure.Topic { get; init; }
+NexDDD.Core | public string NexDDD.Integration.EventContractAttribute.Name { get; }
+NexDDD.Core | public string NexDDD.Integration.EventContractAttribute.Topic { get; }
+NexDDD.Core | public string NexDDD.Integration.IntegrationEnvelope.CorrelationId { get; init; }
+NexDDD.Core | public string NexDDD.Integration.IntegrationEnvelope.EventName { get; init; }
+NexDDD.Core | public string NexDDD.Integration.IntegrationEnvelope.Source { get; init; }
+NexDDD.Core | public string NexDDD.Integration.IntegrationEnvelope.Topic { get; }
+NexDDD.Core | public string NexDDD.Locking.LockRule.Key(string scope)
+NexDDD.Core | public string NexDDD.Locking.LockRule.Operation { get; init; }
+NexDDD.Core | public string NexDDD.Locking.LockRule.Resource { get; init; }
+NexDDD.Core | public string NexDDD.Validation.InputError.Code { get; init; }
+NexDDD.Core | public string NexDDD.Validation.InputError.Path { get; init; }
+NexDDD.Core | public string? NexDDD.Auditing.OperationAudit.ErrorCode { get; init; }
+NexDDD.Core | public string? NexDDD.Auditing.OperationAudit.TraceId { get; init; }
+NexDDD.Core | public string? NexDDD.Context.Actor.Id { get; }
+NexDDD.Core | public string? NexDDD.Domain.AuditedAggregateRoot<TId>.CreatedBy { get; }
+NexDDD.Core | public string? NexDDD.Domain.AuditedAggregateRoot<TId>.ModifiedBy { get; }
+NexDDD.Core | public string? NexDDD.Idempotency.ExecutionRecord.Fingerprint { get; init; }
+NexDDD.Core | public string? NexDDD.Idempotency.IdempotencyRule.Fingerprint { get; init; }
+NexDDD.Core | public string? NexDDD.Idempotency.IdempotencyRule.Provider { get; init; }
+NexDDD.Core | public string? NexDDD.Integration.DeliveryFailure.Group { get; init; }
+NexDDD.Core | public string? NexDDD.Integration.IntegrationEnvelope.TraceParent { get; init; }
+NexDDD.Core | public string? NexDDD.Locking.LockRule.Provider { get; init; }
+NexDDD.Core | public void NexDDD.Auditing.OperationAudit.Deconstruct(out string Operation, out NexDDD.Context.Actor Actor, out NexDDD.Context.TenantScope Tenant, out string? TraceId, out System.DateTimeOffset StartedAt, out System.TimeSpan Duration, out NexDDD.Auditing.OperationOutcome Outcome, out string? ErrorCode)
+NexDDD.Core | public void NexDDD.Diagnostics.NexDiagnostics.Measurement.Dispose()
+NexDDD.Core | public void NexDDD.Diagnostics.NexDiagnostics.Measurement.Succeed()
+NexDDD.Core | public void NexDDD.Diagnostics.NexDiagnostics.Measurement.Unknown()
+NexDDD.Core | public void NexDDD.DomainEvents.DomainEventQueue.Clear()
+NexDDD.Core | public void NexDDD.DomainEvents.DomainEventQueue.Enqueue(NexDDD.Domain.IDomainEvent item)
+NexDDD.Core | public void NexDDD.DomainEvents.DomainEventQueue.Track(NexDDD.Domain.IDomainEventSource source)
+NexDDD.Core | public void NexDDD.Idempotency.ExecutionRecord.Deconstruct(out string Key, out string Owner, out string? Fingerprint, out System.DateTimeOffset Until, out bool Completed)
+NexDDD.Core | public void NexDDD.Idempotency.IdempotencyRule.Deconstruct(out string Operation, out string BusinessKey, out string? Fingerprint, out string? Provider, out bool AllowTakeover)
+NexDDD.Core | public void NexDDD.Integration.ConsumerIdentity.Deconstruct(out NexDDD.Context.Actor Actor, out NexDDD.Context.TenantScope Tenant)
+NexDDD.Core | public void NexDDD.Integration.ConsumerRoute.Deconstruct(out string Group, out string Topic, out System.Type EventType)
+NexDDD.Core | public void NexDDD.Integration.DeliveryFailure.Deconstruct(out string ProviderId, out string Topic, out string? Group, out string Direction)
+NexDDD.Core | public void NexDDD.Integration.IntegrationEnvelope.Deconstruct(out System.Guid MessageId, out string EventName, out int Version, out System.DateTimeOffset OccurredAt, out System.Text.Json.JsonElement Data, out long? TenantId, out string Source, out string CorrelationId, out string? TraceParent)
+NexDDD.Core | public void NexDDD.Locking.LockRule.Deconstruct(out string Operation, out string Resource, out System.TimeSpan Lease, out string? Provider)
+NexDDD.Core | public void NexDDD.Repositories.Page<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T> Items, out long Total)
+NexDDD.Core | public void NexDDD.Repositories.Slice<T>.Deconstruct(out System.Collections.Generic.IReadOnlyList<T> Items, out bool HasMore)
+NexDDD.Core | public void NexDDD.Validation.InputError.Deconstruct(out string Path, out string Code, out object?[] Arguments)
+NexDDD.Core | string NexDDD.Context.IConnectionStringResolver.Resolve(string source)
+NexDDD.Core | string NexDDD.Idempotency.IOperationScope.Key { get; }
+NexDDD.Core | string? NexDDD.Context.ICurrentTrace.TraceId { get; }
+NexDDD.Core | string? NexDDD.Context.ICurrentUser.UserId { get; }
+NexDDD.Core | string? NexDDD.Domain.ICreationAudited.CreatedBy { get; }
+NexDDD.Core | string? NexDDD.Domain.IModificationAudited.ModifiedBy { get; }
+NexDDD.Core | void NexDDD.DependencyInjection.INexDddConfigurationCheck.Validate()
+NexDDD.Core | void NexDDD.Integration.IDeliveryFailureSink.Notify(NexDDD.Integration.DeliveryFailure failure)
+NexDDD.Core | void NexDDD.Repositories.IRepository<T, TId>.Remove(T entity, long? expectedVersion = null)
+NexDDD.Core | void NexDDD.Repositories.IRepository<T, TId>.Update(T entity, long? expectedVersion = null)
+NexDDD.Core | void NexDDD.UnitOfWork.IUnitOfWorkContext.MarkRollbackOnly(System.Exception? cause = null)
+NexDDD.Core | void NexDDD.UnitOfWork.IUnitOfWorkContext.OnFinished(System.Func<NexDDD.UnitOfWork.TransactionOutcome, System.Threading.Tasks.ValueTask> callback)
+NexDDD.Observability | Public Class False False NexDDD.Observability.TelemetryExtensions : object
+NexDDD.Observability | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Observability.TelemetryExtensions.AddNexDddTelemetry(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Observability | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Observability.TelemetryExtensions.AddTelemetry(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Provider.Cap | Public Class False False NexDDD.Provider.Cap.CapConsumer : object
+NexDDD.Provider.Cap | Public Class False False NexDDD.Provider.Cap.CapExtensions : object
+NexDDD.Provider.Cap | Public Class False False NexDDD.Provider.Cap.CapRoutes : object
+NexDDD.Provider.Cap | Public Class False True NexDDD.Provider.Cap.ConsumptionException : System.Exception
+NexDDD.Provider.Cap | public NexDDD.Integration.ConsumptionResult NexDDD.Provider.Cap.ConsumptionException.Result { get; }
+NexDDD.Provider.Cap | public NexDDD.Provider.Cap.ConsumptionException.ConsumptionException(NexDDD.Integration.ConsumptionResult result)
+NexDDD.Provider.Cap | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Cap.CapExtensions.AddCapTransport(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Provider.Cap | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Cap.CapRoutes.AddCapRoutes<TRoutes>(this NexDDD.DependencyInjection.INexDddBuilder builder) where TRoutes : class, DotNetCore.CAP.ICapSubscribe
+NexDDD.Provider.Cap | public static System.Threading.Tasks.Task NexDDD.Provider.Cap.CapConsumer.ConsumeOrThrowAsync(this NexDDD.Integration.IIntegrationConsumer consumer, string group, NexDDD.Integration.IntegrationEnvelope message, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Provider.Cap | public static void NexDDD.Provider.Cap.CapConsumer.NotifyFailure(DotNetCore.CAP.Messages.FailedInfo failure)
+NexDDD.Provider.Cap.PostgreSql | Public Class False False NexDDD.Provider.Cap.PostgreSql.CapPostgresExtensions : object
+NexDDD.Provider.Cap.PostgreSql | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Cap.PostgreSql.CapPostgresExtensions.AddCapPostgresTransaction(this NexDDD.DependencyInjection.INexDddBuilder builder)
+NexDDD.Provider.EntityFrameworkCore | Public Class False False NexDDD.Provider.EntityFrameworkCore.AuditMapping : object
+NexDDD.Provider.EntityFrameworkCore | Public Class False False NexDDD.Provider.EntityFrameworkCore.DatabaseIdempotencyExtensions : object
+NexDDD.Provider.EntityFrameworkCore | Public Class False False NexDDD.Provider.EntityFrameworkCore.EfPaging : object
+NexDDD.Provider.EntityFrameworkCore | Public Class False False NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions : object
+NexDDD.Provider.EntityFrameworkCore | Public Class False True NexDDD.Provider.EntityFrameworkCore.AuditEntry : object System.IEquatable<NexDDD.Provider.EntityFrameworkCore.AuditEntry>
+NexDDD.Provider.EntityFrameworkCore | Public Class True False NexDDD.Provider.EntityFrameworkCore.TenantDbContext : Microsoft.EntityFrameworkCore.DbContext
+NexDDD.Provider.EntityFrameworkCore | Public Interface True False NexDDD.Provider.EntityFrameworkCore.IDatabaseIdempotencyCleanup :
+NexDDD.Provider.EntityFrameworkCore | System.Threading.Tasks.Task<int> NexDDD.Provider.EntityFrameworkCore.IDatabaseIdempotencyCleanup.DeleteExpiredAsync(int batchSize = 200, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken))
+NexDDD.Provider.EntityFrameworkCore | protected NexDDD.Provider.EntityFrameworkCore.TenantDbContext.TenantDbContext(Microsoft.EntityFrameworkCore.DbContextOptions options, NexDDD.Context.ICurrentContext current)
+NexDDD.Provider.EntityFrameworkCore | public NexDDD.Provider.EntityFrameworkCore.AuditEntry NexDDD.Provider.EntityFrameworkCore.AuditEntry.<Clone>$()
+NexDDD.Provider.EntityFrameworkCore | public NexDDD.Provider.EntityFrameworkCore.AuditEntry.AuditEntry(System.Guid Id, string Entity, string Action, string? ResourceId, long? TenantId, string Actor, string? TraceId, System.DateTimeOffset OccurredAt, string Changes, int Affected)
+NexDDD.Provider.EntityFrameworkCore | public System.DateTimeOffset NexDDD.Provider.EntityFrameworkCore.AuditEntry.OccurredAt { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public System.Guid NexDDD.Provider.EntityFrameworkCore.AuditEntry.Id { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public bool NexDDD.Provider.EntityFrameworkCore.AuditEntry.Equals(NexDDD.Provider.EntityFrameworkCore.AuditEntry? other)
+NexDDD.Provider.EntityFrameworkCore | public int NexDDD.Provider.EntityFrameworkCore.AuditEntry.Affected { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public long? NexDDD.Provider.EntityFrameworkCore.AuditEntry.TenantId { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public override bool NexDDD.Provider.EntityFrameworkCore.AuditEntry.Equals(object? obj)
+NexDDD.Provider.EntityFrameworkCore | public override int NexDDD.Provider.EntityFrameworkCore.AuditEntry.GetHashCode()
+NexDDD.Provider.EntityFrameworkCore | public override string NexDDD.Provider.EntityFrameworkCore.AuditEntry.ToString()
+NexDDD.Provider.EntityFrameworkCore | public static Microsoft.EntityFrameworkCore.DbContext NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions.GetNexDddWriteContext(this System.IServiceProvider services)
+NexDDD.Provider.EntityFrameworkCore | public static Microsoft.EntityFrameworkCore.DbContext NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions.GetWriteDbContext(this System.IServiceProvider services)
+NexDDD.Provider.EntityFrameworkCore | public static Microsoft.EntityFrameworkCore.ModelBuilder NexDDD.Provider.EntityFrameworkCore.AuditMapping.AuditChanges<T>(this Microsoft.EntityFrameworkCore.ModelBuilder model, params string[] fields) where T : class
+NexDDD.Provider.EntityFrameworkCore | public static Microsoft.EntityFrameworkCore.ModelBuilder NexDDD.Provider.EntityFrameworkCore.DatabaseIdempotencyExtensions.ConfigureDatabaseIdempotency(this Microsoft.EntityFrameworkCore.ModelBuilder model)
+NexDDD.Provider.EntityFrameworkCore | public static Microsoft.EntityFrameworkCore.ModelBuilder NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions.ConfigureNexDDD(this Microsoft.EntityFrameworkCore.ModelBuilder model, NexDDD.Provider.EntityFrameworkCore.TenantDbContext? db = null)
+NexDDD.Provider.EntityFrameworkCore | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.EntityFrameworkCore.DatabaseIdempotencyExtensions.AddDatabaseIdempotency(this NexDDD.DependencyInjection.INexDddBuilder builder, string? name = null)
+NexDDD.Provider.EntityFrameworkCore | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions.AddEntityFrameworkCore<TContext>(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder> configure) where TContext : Microsoft.EntityFrameworkCore.DbContext
+NexDDD.Provider.EntityFrameworkCore | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.EntityFrameworkCore.EntityFrameworkExtensions.AddEntityFrameworkCore<TContext>(this NexDDD.DependencyInjection.INexDddBuilder builder, System.Action<System.IServiceProvider, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder> configure) where TContext : Microsoft.EntityFrameworkCore.DbContext
+NexDDD.Provider.EntityFrameworkCore | public static System.Threading.Tasks.Task<NexDDD.Repositories.Page<T>> NexDDD.Provider.EntityFrameworkCore.EfPaging.ToPageAsync<T>(this System.Linq.IQueryable<T> rows, int pageNumber = 1, int pageSize = 20, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken), int maxPageSize = 500)
+NexDDD.Provider.EntityFrameworkCore | public static System.Threading.Tasks.Task<NexDDD.Repositories.Slice<T>> NexDDD.Provider.EntityFrameworkCore.EfPaging.ToSliceAsync<T>(this System.Linq.IQueryable<T> rows, int pageNumber = 1, int pageSize = 20, System.Threading.CancellationToken ct = default(System.Threading.CancellationToken), int maxPageSize = 500)
+NexDDD.Provider.EntityFrameworkCore | public static bool NexDDD.Provider.EntityFrameworkCore.AuditEntry.operator !=(NexDDD.Provider.EntityFrameworkCore.AuditEntry? left, NexDDD.Provider.EntityFrameworkCore.AuditEntry? right)
+NexDDD.Provider.EntityFrameworkCore | public static bool NexDDD.Provider.EntityFrameworkCore.AuditEntry.operator ==(NexDDD.Provider.EntityFrameworkCore.AuditEntry? left, NexDDD.Provider.EntityFrameworkCore.AuditEntry? right)
+NexDDD.Provider.EntityFrameworkCore | public string NexDDD.Provider.EntityFrameworkCore.AuditEntry.Action { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public string NexDDD.Provider.EntityFrameworkCore.AuditEntry.Actor { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public string NexDDD.Provider.EntityFrameworkCore.AuditEntry.Changes { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public string NexDDD.Provider.EntityFrameworkCore.AuditEntry.Entity { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public string? NexDDD.Provider.EntityFrameworkCore.AuditEntry.ResourceId { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public string? NexDDD.Provider.EntityFrameworkCore.AuditEntry.TraceId { get; init; }
+NexDDD.Provider.EntityFrameworkCore | public void NexDDD.Provider.EntityFrameworkCore.AuditEntry.Deconstruct(out System.Guid Id, out string Entity, out string Action, out string? ResourceId, out long? TenantId, out string Actor, out string? TraceId, out System.DateTimeOffset OccurredAt, out string Changes, out int Affected)
+NexDDD.Provider.Redis | Public Class False False NexDDD.Provider.Redis.RedisExtensions : object
+NexDDD.Provider.Redis | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Redis.RedisExtensions.AddRedisIdempotency(this NexDDD.DependencyInjection.INexDddBuilder builder, string? name = null)
+NexDDD.Provider.Redis | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Redis.RedisExtensions.AddRedisLock(this NexDDD.DependencyInjection.INexDddBuilder builder, string? name = null)
+NexDDD.Provider.Snowflake | Public Class False False NexDDD.Provider.Snowflake.SnowflakeExtensions : object
+NexDDD.Provider.Snowflake | Public Class False True NexDDD.Provider.Snowflake.SnowflakeOptions : object
+NexDDD.Provider.Snowflake | public NexDDD.Provider.Snowflake.SnowflakeOptions.SnowflakeOptions()
+NexDDD.Provider.Snowflake | public required int NexDDD.Provider.Snowflake.SnowflakeOptions.NodeId { get; init; }
+NexDDD.Provider.Snowflake | public required string NexDDD.Provider.Snowflake.SnowflakeOptions.StateDirectory { get; init; }
+NexDDD.Provider.Snowflake | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Provider.Snowflake.SnowflakeExtensions.AddSnowflake(this NexDDD.DependencyInjection.INexDddBuilder builder, NexDDD.Provider.Snowflake.SnowflakeOptions options, string? name = null)
+NexDDD.Provider.Snowflake | public static void NexDDD.Provider.Snowflake.SnowflakeExtensions.ProvisionNewNode(this NexDDD.Provider.Snowflake.SnowflakeOptions options)
+NexDDD.Web | Microsoft.AspNetCore.Http.IResult NexDDD.Web.IResponseStrategy.Failure(Microsoft.AspNetCore.Mvc.ProblemDetails problem)
+NexDDD.Web | Microsoft.AspNetCore.Http.IResult NexDDD.Web.IResponseStrategy.Success<T>(T value)
+NexDDD.Web | NexDDD.Context.Actor NexDDD.Web.IActorMapper.Map(System.Security.Claims.ClaimsPrincipal principal)
+NexDDD.Web | Public Class False False NexDDD.Web.EndpointExtensions : object
+NexDDD.Web | Public Class False False NexDDD.Web.WebExtensions : object
+NexDDD.Web | Public Class False True NexDDD.Web.LegacyResponse : object NexDDD.Web.IResponseStrategy
+NexDDD.Web | Public Class False True NexDDD.Web.ProblemResponse : object NexDDD.Web.IResponseStrategy
+NexDDD.Web | Public Interface True False NexDDD.Web.IActorMapper :
+NexDDD.Web | Public Interface True False NexDDD.Web.IResponseStrategy :
+NexDDD.Web | public Microsoft.AspNetCore.Http.IResult NexDDD.Web.LegacyResponse.Failure(Microsoft.AspNetCore.Mvc.ProblemDetails problem)
+NexDDD.Web | public Microsoft.AspNetCore.Http.IResult NexDDD.Web.LegacyResponse.Success<T>(T value)
+NexDDD.Web | public Microsoft.AspNetCore.Http.IResult NexDDD.Web.ProblemResponse.Failure(Microsoft.AspNetCore.Mvc.ProblemDetails problem)
+NexDDD.Web | public Microsoft.AspNetCore.Http.IResult NexDDD.Web.ProblemResponse.Success<T>(T value)
+NexDDD.Web | public NexDDD.Web.LegacyResponse.LegacyResponse()
+NexDDD.Web | public NexDDD.Web.ProblemResponse.ProblemResponse()
+NexDDD.Web | public static Microsoft.AspNetCore.Builder.IApplicationBuilder NexDDD.Web.WebExtensions.UseNexDDD(this Microsoft.AspNetCore.Builder.IApplicationBuilder app, bool resolveTenant = false)
+NexDDD.Web | public static Microsoft.AspNetCore.Builder.RouteHandlerBuilder NexDDD.Web.EndpointExtensions.MapCommand<TCommand, TResult>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string pattern) where TCommand : NexDDD.Dispatching.ICommand<TResult>
+NexDDD.Web | public static Microsoft.AspNetCore.Builder.RouteHandlerBuilder NexDDD.Web.EndpointExtensions.MapQuery<TQuery, TResult>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder endpoints, string pattern) where TQuery : NexDDD.Dispatching.IQuery<TResult>
+NexDDD.Web | public static Microsoft.AspNetCore.Builder.RouteHandlerBuilder NexDDD.Web.WebExtensions.RequirePermission(this Microsoft.AspNetCore.Builder.RouteHandlerBuilder endpoint, string permission)
+NexDDD.Web | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Web.WebExtensions.AddNexDDDWeb<TMarker>(this Microsoft.Extensions.DependencyInjection.IServiceCollection services)
+NexDDD.Web | public static NexDDD.DependencyInjection.INexDddBuilder NexDDD.Web.WebExtensions.AddWeb(this NexDDD.DependencyInjection.INexDddBuilder builder)

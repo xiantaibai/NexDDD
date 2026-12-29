@@ -64,6 +64,8 @@ class HandoffTests(unittest.TestCase):
             target["loaded"][name] = cls.version
             target["direct"][name] = f"[{cls.version}]"
         source["onboarding"] = dict(history=history, target=target)
+        # 合成交接测试的完整样本，不修改历史记录。下方逐项删除新阶段以核对拒绝条件。
+        source["stages"].update({f"template-{engine}": 0 for engine in ("postgres", "sqlserver", "mysql")})
         source["stages"].update(water=0, limits=0, comparison=0, registry=0, unique=0)
         original = json.loads((fixtures / "M9-results.json").read_bytes())
         source["limits"] = original["limits"]
@@ -116,7 +118,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_absent_stage(self):
         for key in ("onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison",
-                    "registry", "unique"):
+                    "registry", "unique", "template-postgres", "template-sqlserver", "template-mysql"):
             with self.subTest(key=key):
                 data = deepcopy(self.good)
                 data["stages"].pop(key, None)

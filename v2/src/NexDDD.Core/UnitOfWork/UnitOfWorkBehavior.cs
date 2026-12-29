@@ -42,7 +42,7 @@ public sealed class UnitOfWorkBehavior<T, R>(IUnitOfWorkManager manager) : IComm
             catch (Exception ex)
             {
                 // 即使外层业务捕获了内层异常，共享事务也必须保持不可提交状态。
-                current.MarkRollbackOnly(ex);
+                current.Veto(ex);
                 throw;
             }
         }

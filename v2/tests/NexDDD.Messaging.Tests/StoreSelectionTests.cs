@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using NexDDD.Idempotency;
 using NexDDD.DependencyInjection;
 using NexDDD.Integration;
 using NexDDD.Provider.EntityFrameworkCore;
@@ -12,6 +14,25 @@ namespace NexDDD.Messaging.Tests;
 /// <summary>用拒绝实例化的依赖验证配置检查只读取实际默认存储的能力。</summary>
 public sealed class StoreSelectionTests
 {
+    /// <summary>从同一服务集合构建两个宿主，后续更换默认存储不能改变已构建容器的事务检查。</summary>
+    [Fact]
+    public void StoreMetadataBelongsToItsHost()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IMessageAuthorizer>(_ => throw new InvalidOperationException("禁止创建鉴权服务。"));
+        services.AddScoped<IUnitOfWorkManager>(_ => throw new InvalidOperationException("禁止开启工作单元。"));
+        services.AddSingleton<IConnectionMultiplexer>(_ => throw new InvalidOperationException("禁止连接 Redis。"));
+        var builder = services.AddNexDDD().AddConsumer<PaymentNotice, DeviceHandler>("meter", true, true)
+            .AddRedisIdempotency();
+        using var first = services.BuildServiceProvider(true);
+        services.RemoveAll<IIdempotencyStore>();
+        builder.AddDatabaseIdempotency();
+        using var second = services.BuildServiceProvider(true);
+        second.ValidateNexDDD();
+        var error = Assert.Throws<InvalidOperationException>(first.ValidateNexDDD);
+        Assert.Contains("AddDatabaseIdempotency", error.Message);
+    }
+
     /// <summary>选项和旧布尔参数共享能力检查，防止在非事务消费中误启用命令保护。</summary>
     [Fact]
     public void OptionsPreserveDefaultsAndRequireMatchingCapabilities()

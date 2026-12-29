@@ -13,6 +13,7 @@ public interface IDataRule<T> where T : class
 }
 
 /// <summary>由宿主核实回收站权限及同一物理库内获准读取的目标租户。</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public interface IExtendedReadAccess
 {
     /// <summary>判断当前主体能否读取指定实体的已删除记录，其他数据范围约束仍须生效。</summary>
@@ -28,6 +29,7 @@ public interface IExtendedReadAccess
 
 /// <summary>只返回受限的无跟踪结果，特殊读取不切换上下文或关闭其他过滤器。</summary>
 /// <typeparam name="T">需要执行特殊受限读取的实体类型。</typeparam>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public interface IRestrictedReader<T> where T : class
 {
     /// <summary>投影读取获准访问的已删除记录，保留租户及数据权限过滤。</summary>

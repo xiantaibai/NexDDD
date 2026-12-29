@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 using NexDDD.Authorization;
 using NexDDD.Context;
 using NexDDD.DependencyInjection;
@@ -99,7 +100,10 @@ public static class WebExtensions
         /// <returns>在启动时调用一次的组合步骤。</returns>
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
-            app.ApplicationServices.ValidateNexDDD();
+            var services = app.ApplicationServices;
+            var development = services.GetService<IHostEnvironment>()?.IsDevelopment() == true;
+            services.ValidateNexDDD(development ? message =>
+                services.GetService<ILogger<StartupValidation>>()?.LogWarning("{NexDDDWarning}", message) : null);
             next(app);
         };
     }
@@ -112,9 +116,11 @@ public static class WebExtensions
     {
         var catalog = app.ApplicationServices.GetRequiredService<IServiceProviderIsService>();
         if (!catalog.IsService(typeof(IActorMapper)) || !catalog.IsService(typeof(IResponseStrategy)))
-            throw new InvalidOperationException("NEX1201 缺少 Web 服务，请在构建应用前调用 AddNexDDD().AddWeb()。");
+            throw new InvalidOperationException("NEX1201 缺少 Web 服务，请在构建应用前调用 AddNexDDD().AddWeb()。") { Data = { ["NexDDD.Code"] = "NEX1201" } };
         if (resolveTenant && !catalog.IsService(typeof(ITenantScope)))
-            throw new InvalidOperationException("NEX1202 已启用租户解析，请先调用 AddMultiTenancy。");
+            throw new InvalidOperationException("NEX1202 已启用租户解析，请先调用 AddMultiTenancy。") { Data = { ["NexDDD.Code"] = "NEX1202" } };
+        if (resolveTenant && !catalog.IsService(typeof(ITenantResolver)))
+            throw new InvalidOperationException("NEX1203 自动租户解析需要 ITenantResolver，请登记解析器或关闭 resolveTenant 并显式切换范围。") { Data = { ["NexDDD.Code"] = "NEX1203" } };
         return app.Use(async (http, next) =>
         {
             var services = http.RequestServices;
@@ -142,11 +148,20 @@ public static class WebExtensions
                 var problem = Describe(ex, trace);
                 if (problem.Status == 500)
                     services.GetService<ILogger<ProblemResponse>>()?.LogError(
-                        "未处理的请求异常 {ErrorType}，追踪 {TraceId}", ex.GetType().FullName, trace);
+                        "未处理的请求异常 {ErrorType}，框架错误 {FrameworkCode}，追踪 {TraceId}",
+                        ex.GetType().FullName, InternalCode(ex), trace);
                 await strategy.Failure(problem).ExecuteAsync(http);
             }
         });
     }
+
+    /// <summary>仅记录已知框架诊断编号，业务异常文本与请求数据不会写入日志。</summary>
+    /// <param name="error">待分类的异常。</param>
+    /// <returns>已登记的内部编号或通用服务错误码。</returns>
+    private static string InternalCode(Exception error) =>
+        error.Data["NexDDD.Code"] is string code &&
+        code is "NEX1001" or "NEX1002" or "NEX1003" or "NEX1004" or "NEX1005" or "NEX1006"
+            or "NEX1101" or "NEX1102" or "NEX1201" or "NEX1202" or "NEX1203" ? code : "Server.Error";
 
     /// <summary>在调用业务端点前核对指定权限，未登记检查器时拒绝访问。</summary>
     /// <param name="endpoint">需要保护的端点。</param>

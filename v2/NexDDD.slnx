@@ -3,6 +3,7 @@
     <Project Path="templates/NexDDD.Templates/NexDDD.Templates.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/NexDDD.DispatchBenchmarks/NexDDD.DispatchBenchmarks.csproj" />
     <Project Path="benchmarks/NexDDD.Benchmarks/NexDDD.Benchmarks.csproj" />
   </Folder>
   <Folder Name="/src/">
@@ -16,17 +17,21 @@
     <Project Path="src/Providers/NexDDD.Provider.EntityFrameworkCore/NexDDD.Provider.EntityFrameworkCore.csproj" />
     <Project Path="src/NexDDD.Core/NexDDD.Core.csproj" />
   </Folder>
-  <Folder Name="/samples/">
-    <Project Path="samples/NexDDD.Samples.Blog.Api/NexDDD.Samples.Blog.Api.csproj" />
-    <Project Path="samples/NexDDD.Samples.Inventory/NexDDD.Samples.Inventory.csproj" />
-    <Project Path="samples/NexDDD.Samples.MeterIds/NexDDD.Samples.MeterIds.csproj" />
-    <Project Path="samples/NexDDD.Samples.Trading.Messaging/NexDDD.Samples.Trading.Messaging.csproj" />
-    <Project Path="samples/NexDDD.Samples.Trading.Api/NexDDD.Samples.Trading.Api.csproj" />
+  <Folder Name="/samples/GettingStarted/">
     <Project Path="samples/NexDDD.Samples.Basic.Api/NexDDD.Samples.Basic.Api.csproj" />
-    <Project Path="samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic.Database/NexDDD.Samples.Basic.Database.csproj" />
-    <Project Path="samples/Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
     <Project Path="samples/NexDDD.Samples.Basic/NexDDD.Samples.Basic.csproj" />
+    <Project Path="samples/NexDDD.Samples.Blog.Api/NexDDD.Samples.Blog.Api.csproj" />
+  </Folder>
+  <Folder Name="/samples/Business/">
+    <Project Path="samples/NexDDD.Samples.Inventory/NexDDD.Samples.Inventory.csproj" />
+    <Project Path="samples/NexDDD.Samples.Trading.Api/NexDDD.Samples.Trading.Api.csproj" />
+    <Project Path="samples/NexDDD.Samples.Trading.Messaging/NexDDD.Samples.Trading.Messaging.csproj" />
+    <Project Path="samples/NexDDD.Samples.Trading/NexDDD.Samples.Trading.csproj" />
+  </Folder>
+  <Folder Name="/samples/Extensions/">
+    <Project Path="samples/Company.NexDDD.Ids/Company.NexDDD.Ids.csproj" />
+    <Project Path="samples/NexDDD.Samples.MeterIds/NexDDD.Samples.MeterIds.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/NexDDD.Snowflake.Tests/NexDDD.Snowflake.Tests.csproj" />

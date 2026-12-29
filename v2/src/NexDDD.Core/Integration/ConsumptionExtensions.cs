@@ -73,7 +73,9 @@ public static class ConsumptionExtensions
         if (deduplicate)
         {
             builder.RequireProvider<IIdempotencyStore>();
-            services.AddSingleton<INexDddConfigurationCheck>(new StoreCheck(services, group, topic, transactional));
+            services.AddSingleton<INexDddConfigurationCheck>(sp => new StoreCheck(
+                sp.GetServices<ProviderRegistration<IIdempotencyStore>>().LastOrDefault(e => e.Name is null)?.Implementation,
+                group, topic, transactional));
         }
         return builder;
 
@@ -101,18 +103,16 @@ public static class ConsumptionExtensions
     }
 
     /// <summary>与默认单服务解析顺序一致，只检查最终选中的类型，工厂和动态能力仍由消费入口核实。</summary>
-    /// <param name="services">当前宿主的服务注册集合，用于登记实现及其生命周期。</param>
+    /// <param name="type">当前容器的默认存储实现，工厂或手动注册的能力在实际消费时检查。</param>
     /// <param name="group">独立完成本类消息处理的消费组名称。</param>
     /// <param name="topic">由集成事件契约名称及版本组成的主题。</param>
     /// <param name="transaction">此订阅要求的存储事务能力。</param>
-    private sealed class StoreCheck(IServiceCollection services, string group, string topic, bool transaction)
+    private sealed class StoreCheck(Type? type, string group, string topic, bool transaction)
         : INexDddConfigurationCheck
     {
         /// <summary>检查最终默认幂等存储声明的事务能力是否匹配订阅，动态实现仍由消费入口再次核实。</summary>
         public void Validate()
         {
-            var descriptor = services.LastOrDefault(s => !s.IsKeyedService && s.ServiceType == typeof(IIdempotencyStore));
-            var type = descriptor?.ImplementationType ?? descriptor?.ImplementationInstance?.GetType();
             var capability = type?.GetCustomAttribute<StoreTransactionAttribute>();
             if (capability == null || capability.Transactional == transaction) return;
             var registration = transaction ? "AddDatabaseIdempotency" : "AddRedisIdempotency";

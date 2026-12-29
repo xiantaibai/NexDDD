@@ -34,55 +34,59 @@ internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures fea
         return Complete(DispatchCommand(command, ct));
     }
 
-    /// <summary>普通命令只进入一次异步边界。启用审计时，外层保留独占权，审计回调只执行业务部分。</summary>
+    /// <summary>持有独占权直至业务和审计都结束，确保审计回调不能绕过作用域冲突检测。</summary>
     /// <typeparam name="T">业务命令结果类型。</typeparam>
-    /// <param name="command">已检查非空的命令。</param>
-    /// <param name="ct">向管线和事件传递的取消信号，清理及审计不依赖它。</param>
-    /// <param name="insideAudit">仅由当前操作的审计回调传入，嵌套命令始终重新取得独占权。</param>
-    /// <returns>完成业务、事件和可选审计后的原始任务。验证、取消和业务失败仍会否决所在事务。</returns>
-    private async ValueTask<Task<T>> DispatchCommand<T>(ICommand<T> command, CancellationToken ct, bool insideAudit = false)
+    /// <param name="command">已检查非空的业务命令。</param>
+    /// <param name="ct">向管线传递的取消信号，清理及审计不依赖它。</param>
+    /// <returns>业务、事件和可选审计全部完成后的原始任务。</returns>
+    private async ValueTask<Task<T>> DispatchCommand<T>(ICommand<T> command, CancellationToken ct)
     {
-        var frame = insideAudit ? default : Enter();
+        var frame = Enter();
         try
         {
-            if (!insideAudit && NeedsAudit(out var stores))
-                return await Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
-                    static (dispatcher, input, token) => dispatcher.DispatchCommand(input, token, insideAudit: true), stores);
+            if (!NeedsAudit(out var stores)) return await ExecuteCommand(command, ct);
+            return await Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
+                static (dispatcher, input, token) => dispatcher.ExecuteCommand(input, token), stores);
+        }
+        finally { Leave(frame); }
+    }
 
-            var events = _events ??= services.GetRequiredService<DomainEventQueue>();
-            IUnitOfWorkManager? manager = null;
-            var type = command.GetType();
-            var outer = BeginCommand(type);
-            try
+    /// <summary>执行写入管线并处理无工作单元时的事件收尾，嵌套命令只能否决共享事务。</summary>
+    /// <typeparam name="T">命令处理器返回的结果。</typeparam>
+    /// <param name="command">已取得作用域执行权的命令。</param>
+    /// <param name="ct">授权、业务调用和事件排空使用的取消信号。</param>
+    /// <returns>保留原始任务身份，失败时清理当前命令状态并向上抛出异常。</returns>
+    private async ValueTask<Task<T>> ExecuteCommand<T>(ICommand<T> command, CancellationToken ct)
+    {
+        var events = _events ??= services.GetRequiredService<DomainEventQueue>();
+        IUnitOfWorkManager? manager = null;
+        var type = command.GetType();
+        var outer = BeginCommand(type);
+        try
+        {
+            manager = Features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
+            ct.ThrowIfCancellationRequested();
+            if (!outer || InEvent) CheckCommand(type, services);
+            var result = await Run<ICommand<T>, T>(command, ct);
+            if (!result.IsCompletedSuccessfully) await result;
+            if (outer && manager is null)
             {
-                manager = Features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
+                // 处理器返回前可能触发取消，即便没有事件也要观察取消信号。
                 ct.ThrowIfCancellationRequested();
-                if (!outer || InEvent) CheckCommand(type, services);
-                var result = await Run<ICommand<T>, T>(command, ct);
-                if (!result.IsCompletedSuccessfully) await result;
-                if (outer && manager is null)
-                {
-                    // 处理器返回前可能触发取消，即便没有事件也要观察取消信号。
-                    ct.ThrowIfCancellationRequested();
-                    if (events.RequiresDrain) await events.DrainAsync(this, ct);
-                }
-                return result;
+                if (events.RequiresDrain) await events.DrainAsync(this, ct);
             }
-            catch (Exception ex)
-            {
-                // 验证或授权行为也可能在进入内层工作单元行为前失败。
-                manager?.Current?.MarkRollbackOnly(ex);
-                throw;
-            }
-            finally
-            {
-                EndCommand();
-                if (outer && manager?.Current is null && events.RequiresDrain) events.Clear();
-            }
+            return result;
+        }
+        catch (Exception ex)
+        {
+            // 验证或授权行为也可能在进入内层工作单元行为前失败。
+            manager?.Current.Veto(ex);
+            throw;
         }
         finally
         {
-            if (!insideAudit) Leave(frame);
+            EndCommand();
+            if (outer && manager?.Current is null && events.RequiresDrain) events.Clear();
         }
     }
 
@@ -145,7 +149,7 @@ internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures fea
         var type = request!.GetType();
         if (_lastPlan is not RequestPlan<TContract, T> plan || plan.RequestType != type)
             _lastPlan = plan = Features.Find<TContract, T>(type)
-                ?? throw new InvalidOperationException($"NEX1001 未注册{(request is IQuery<T> && typeof(TContract) == typeof(IQuery<T>) ? "查询" : "命令")}处理器，" +
+                ?? throw NexDiagnostics.Failure("NEX1001", $"未注册{(request is IQuery<T> && typeof(TContract) == typeof(IQuery<T>) ? "查询" : "命令")}处理器，" +
                     $"请求类型 {type.FullName}，返回类型 {typeof(T).FullName}。请使用 AddHandler 显式注册，或通过 AddHandlersFrom 扫描处理器所在程序集。");
         return plan.Invoke(services, request, ct);
     }
@@ -167,6 +171,13 @@ internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures fea
             var previous = BeginEvent(type);
             try
             {
+                if (subscriptions.Length == 0 && Features.Policy.TraceHandlers)
+                {
+                    using var missing = NexDiagnostics.Begin("domain.event.unhandled");
+                    missing.DescribeEvent(type);
+                    missing.Succeed();
+                    return;
+                }
                 if (!Features.Policy.TraceHandlers)
                 {
                     foreach (var subscription in subscriptions)
@@ -193,7 +204,7 @@ internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures fea
         catch (Exception ex)
         {
             if (Features.HasUnitOfWork)
-                services.GetService<IUnitOfWorkManager>()?.Current?.MarkRollbackOnly(ex);
+                services.GetService<IUnitOfWorkManager>()?.Current.Veto(ex);
             throw;
         }
         finally

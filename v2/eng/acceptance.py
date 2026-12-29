@@ -13,7 +13,7 @@ from water_facts import verify_facts
 root = Path(__file__).resolve().parents[1]
 required = {"matrix", "base", "postgres", "sqlserver", "mysql", "redis", "cap", "packages",
             "handoffGuard", "pilot", "migration", "onboarding", "concurrency", "recovery", "metrics", "water", "limits", "comparison",
-            "registry", "unique"}
+            "registry", "unique", "template-postgres", "template-mysql", "template-sqlserver"}
 
 
 def source():

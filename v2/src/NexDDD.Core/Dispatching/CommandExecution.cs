@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using NexDDD.DomainEvents;
@@ -44,7 +45,7 @@ internal class CommandExecution(DispatchFeatures features)
         object token = publish ? new object() : this;
         if (parent != null && Flow.Value != parent ||
             Interlocked.CompareExchange(ref _owner, token, parent) != parent)
-            throw new InvalidOperationException("NEX1004 同一作用域已有写入或事件分发。请逐条 await，独立并行操作请各自创建作用域。");
+            throw NexDiagnostics.Failure("NEX1004", "同一作用域已有写入或事件分发。请逐条 await，独立并行操作请各自创建作用域。");
         if (publish) Flow.Value = token;
         return (token, parent);
     }
@@ -54,7 +55,7 @@ internal class CommandExecution(DispatchFeatures features)
     internal void Leave((object Token, object? Parent) frame)
     {
         if (Interlocked.CompareExchange(ref _owner, frame.Parent, frame.Token) != frame.Token)
-            throw new InvalidOperationException("NEX1004 子命令尚未结束。请等待每个子命令完成后再退出当前处理器。");
+            throw NexDiagnostics.Failure("NEX1004", "子命令尚未结束。请等待每个子命令完成后再退出当前处理器。");
     }
 
     /// <summary>登记根命令类型并记录当前实际执行层次。</summary>

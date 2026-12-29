@@ -37,6 +37,26 @@ public sealed class WebStartupTests
     /// <param name="Name">输入名称，空字符串应被管线拒绝。</param>
     private sealed record NameQuery([property: System.ComponentModel.DataAnnotations.Required] string Name) : IQuery<string>;
 
+    /// <summary>显式注册 Web 时只提示遗漏，不私自启用验证，快捷注册则无需重复启用。</summary>
+    [Fact]
+    public void ManualValidationHasActionableWarning()
+    {
+        var services = new ServiceCollection();
+        var registration = services.AddNexDDD().AddWeb().AddHandler<Names>();
+        var messages = new List<string>();
+        using var manual = services.BuildServiceProvider();
+        manual.ValidateNexDDD(messages.Add);
+        var warning = Assert.Single(messages);
+        Assert.Contains("NEX1007", warning);
+        Assert.Contains(nameof(NameQuery), warning);
+        Assert.Contains("AddValidation", warning);
+        registration.AddValidation();
+        Assert.Throws<InvalidOperationException>(() => registration.AddValidation());
+        using var validated = services.BuildServiceProvider();
+        validated.ValidateNexDDD(messages.Add);
+        Assert.Single(messages);
+    }
+
     /// <summary>回传输入，用于验证扫描可发现非公开的业务处理器。</summary>
     private sealed class Names : IQueryHandler<NameQuery, string>
     {

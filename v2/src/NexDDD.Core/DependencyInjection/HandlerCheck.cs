@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,6 +28,6 @@ internal sealed class HandlerCheck(Type handler, IServiceProviderIsKeyedService 
             if (valid) return;
         }
         var reason = missing.Count == 0 ? "缺少公开构造函数" : $"缺少依赖 {string.Join("、", missing)}";
-        throw new InvalidOperationException($"NEX1003 处理器 {handler.FullName} {reason}。请检查构造函数、AddScoped 或 AddKeyedScoped 注册及对应模块配置。");
+        throw NexDiagnostics.Failure("NEX1003", $"处理器 {handler.FullName} {reason}。请检查构造函数、AddScoped 或 AddKeyedScoped 注册及对应模块配置。");
     }
 }

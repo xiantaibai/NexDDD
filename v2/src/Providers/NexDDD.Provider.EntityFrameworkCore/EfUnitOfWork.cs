@@ -84,8 +84,9 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
     /// <param name="cause">触发否决的异常。</param>
     public void MarkRollbackOnly(Exception? cause = null)
     {
+        // 失锁回调可能和业务失败同时到达，提交方看到否决时应能读取第一次写入的原因。
+        if (cause != null) Interlocked.CompareExchange(ref _cause, cause, null);
         _rollbackOnly = true;
-        _cause ??= cause;
     }
 
     /// <summary>显式提前写入当前事务并处理事件，禁止回调直接重入保存。</summary>

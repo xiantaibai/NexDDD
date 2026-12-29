@@ -33,6 +33,19 @@ public sealed class DomainEventQueue
     private bool _draining;
     private int _dispatched;
 
+    /// <summary>调试手动登记时按引用检查事件来源，不读取或移除待处理事件。EF 保存前可能尚未发现来源。</summary>
+    /// <param name="source">要核对的聚合实例，不能为空。</param>
+    /// <returns>事件队列仍持有该来源时返回真，排空后返回假。</returns>
+    public bool IsTracked(IDomainEventSource source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        if (_sourceIndex != null) return _sourceIndex.Contains(source);
+        if (_sources != null)
+            foreach (var tracked in _sources)
+                if (ReferenceEquals(tracked, source)) return true;
+        return false;
+    }
+
     /// <summary>队列已有事件或来源时需要排空；排空期间仍须进入原有重入检查。</summary>
     internal bool RequiresDrain => _draining || _events is { Count: > 0 } || _sources is { Count: > 0 };
 
@@ -57,9 +70,7 @@ public sealed class DomainEventQueue
             if (_sourceIndex.Add(source)) _sources.Add(source);
             return;
         }
-        foreach (var tracked in _sources)
-            if (ReferenceEquals(tracked, source)) return;
-        _sources.Add(source);
+        if (!IsTracked(source)) _sources.Add(source);
     }
 
     /// <summary>循环发现来源并逐条分发，连同处理器产生的新事件一并排空；拒绝重入并用数量上限阻断事件循环。</summary>

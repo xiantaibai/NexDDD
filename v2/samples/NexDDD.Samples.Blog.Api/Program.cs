@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using NexDDD.Dispatching;
 using NexDDD.Web;
 
 var app = BlogApi.Create(args);
@@ -21,13 +20,8 @@ public static class BlogApi
         app.UseNexDDD();
 
         // 两个端点只转发请求，处理器共享本次 HTTP 请求的作用域和取消信号。
-        app.MapPost("/blogs", async (CreateBlogCommand command, ICommandDispatcher dispatcher,
-            IResponseStrategy response, CancellationToken ct) =>
-            response.Success(await dispatcher.SendAsync(command, ct)));
-
-        app.MapGet("/blogs/{id:guid}", async (Guid id, IQueryDispatcher dispatcher,
-            IResponseStrategy response, CancellationToken ct) =>
-            response.Success(await dispatcher.QueryAsync(new GetBlogQuery(id), ct)));
+        app.MapCommand<CreateBlogCommand, Guid>("/blogs");
+        app.MapQuery<GetBlogQuery, BlogDto>("/blogs/{id:guid}");
 
         return app;
     }

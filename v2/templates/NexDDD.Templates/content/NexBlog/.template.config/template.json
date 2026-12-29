@@ -1,11 +1,87 @@
 {
   "$schema": "http://json.schemastore.org/template",
   "author": "NexDDD",
-  "classifications": ["Web", "Web API", "DDD"],
+  "classifications": [
+    "Web",
+    "Web API",
+    "DDD"
+  ],
   "identity": "NexDDD.BlogApi.CSharp",
   "name": "NexDDD 博客 Web API",
   "shortName": "nexddd-api",
   "sourceName": "NexBlog",
   "preferNameDirectory": true,
-  "tags": { "language": "C#", "type": "project" }
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "database": {
+      "type": "parameter",
+      "datatype": "choice",
+      "defaultValue": "memory",
+      "description": "选择内存读模型或关系数据库",
+      "choices": [
+        {
+          "choice": "memory"
+        },
+        {
+          "choice": "postgres"
+        },
+        {
+          "choice": "sqlserver"
+        },
+        {
+          "choice": "mysql"
+        }
+      ]
+    },
+    "idempotency": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "为数据库模板启用同事务去重，要求传入 requestId",
+      "isEnabled": "(database != \"memory\")"
+    },
+    "postgres": {
+      "type": "computed",
+      "value": "(database == \"postgres\")"
+    },
+    "mysql": {
+      "type": "computed",
+      "value": "(database == \"mysql\")"
+    },
+    "sqlserver": {
+      "type": "computed",
+      "value": "(database == \"sqlserver\")"
+    }
+  },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(database == \"memory\")",
+          "exclude": [
+            "Database/**"
+          ]
+        },
+        {
+          "condition": "(database != \"memory\")",
+          "exclude": [
+            "Program.cs",
+            "IndexBlog.cs",
+            "CreateBlog.cs",
+            "GetBlog.cs"
+          ],
+          "rename": {
+            "Database/Program.cs": "Program.cs",
+            "Database/CreateBlog.cs": "CreateBlog.cs",
+            "Database/GetBlog.cs": "GetBlog.cs",
+            "Database/BlogDb.cs": "BlogDb.cs",
+            "Database/InitialSchema.cs": "InitialSchema.cs"
+          }
+        }
+      ]
+    }
+  ]
 }

@@ -29,6 +29,7 @@ public interface IUnitOfWorkContext
 }
 
 /// <summary>由支持命令级保存的工作单元参与视图实现，允许管线在内层命令返回前写入并处理本次事件。</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public interface INestedCommandSave
 {
     /// <summary>只完成本次命令的写入和事件分发。失败时共享事务必须回滚，成功也不授予提交权。</summary>
@@ -58,6 +59,7 @@ public interface IUnitOfWorkManager
 }
 
 /// <summary>在外层最终保存时登记同事务的关键变更，失败将终止提交。</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public interface IUnitOfWorkParticipant
 {
     /// <summary>在最终提交前登记同事务关键变更，任一参与者失败均应阻止业务提交，提前保存不调用。</summary>
@@ -67,6 +69,7 @@ public interface IUnitOfWorkParticipant
 }
 
 /// <summary>在普通参与者完成后登记最终消息，防止后续参与者新加入的消息被遗漏。</summary>
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Advanced)]
 public interface IFinalRegistration : IUnitOfWorkParticipant;
 
 /// <summary>事务已被否决，保留首次失败原因以便追踪。</summary>

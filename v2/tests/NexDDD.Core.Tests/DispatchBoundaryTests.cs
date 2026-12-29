@@ -51,6 +51,31 @@ public sealed class DispatchBoundaryTests
         Assert.Null(unit.Current);
     }
 
+    /// <summary>内层行为和分发器捕获同一异常时，只向工作单元报告一次并保留首次原因。</summary>
+    /// <returns>等待业务异常传播和外层工作单元释放。</returns>
+    [Fact]
+    public async Task OneVetoPreservesTheFirstFailure()
+    {
+        var services = new ServiceCollection();
+        var unit = new UnitRecorder();
+        services.AddSingleton<IUnitOfWorkManager>(unit);
+        services.AddNexDDD().AddHandler<Handler>().AddCommandBehavior(typeof(UnitOfWorkBehavior<,>))
+            .AddCommandBehavior(typeof(FailChild));
+        using var host = services.BuildServiceProvider();
+        var error = await Assert.ThrowsAsync<RollbackOnlyException>(() =>
+            host.GetRequiredService<IDispatcher>().SendAsync(new Parent(true)));
+        Assert.Equal("内层拒绝", error.InnerException?.Message);
+        Assert.Equal(["开始", "否决", "拒绝提交", "释放"], unit.Calls);
+    }
+
+    /// <summary>仅在内层命令进入工作单元之后拒绝写入。</summary>
+    private sealed class FailChild : ICommandBehavior<Child, int>
+    {
+        /// <summary>模拟在业务行为处失败，确保外层捕获后仍不能提交。</summary>
+        public Task<int> InvokeAsync(Child request, Func<CancellationToken, Task<int>> next, CancellationToken ct) =>
+            throw new UnauthorizedAccessException("内层拒绝");
+    }
+
     /// <summary>调度一次内层命令并捕获拒绝，用于检查外层完成时的否决状态。</summary>
     /// <param name="Allowed">本次内层操作的测试权限。</param>
     private sealed record Parent(bool Allowed) : ICommand<int>;

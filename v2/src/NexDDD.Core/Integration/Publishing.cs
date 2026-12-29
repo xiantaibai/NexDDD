@@ -187,7 +187,7 @@ internal sealed class IntegrationPublisher(IServiceProvider services, ICurrentCo
         }
         catch (Exception ex)
         {
-            unit?.MarkRollbackOnly(ex);
+            unit.Veto(ex);
             throw;
         }
     }

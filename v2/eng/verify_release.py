@@ -47,9 +47,12 @@ def pack(target):
     require(len(list(target.glob("*.nupkg"))) == len(manifest), "候选包数不一致")
 
 
-def include_dependencies(feed):
+def include_dependencies(feed, *, database_drivers=False):
     # 复制已经通过还原的外部依赖，消费过程只从全新的本地源读取。
-    for project in [*projects.values(), *(root / "samples").glob("*/*.csproj")]:
+    sources = [*projects.values(), *(root / "samples").glob("*/*.csproj")]
+    if database_drivers:
+        sources.append(root / "tests/NexDDD.Database.Tests/NexDDD.Database.Tests.csproj")
+    for project in sources:
         assets = json.loads((project.parent / "obj/project.assets.json").read_text())
         for entry in assets["libraries"].values():
             if entry["type"] != "package":

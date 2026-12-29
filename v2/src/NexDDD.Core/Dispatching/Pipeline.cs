@@ -1,3 +1,4 @@
+using NexDDD.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Authorization;
 using NexDDD.Domain;
@@ -28,15 +29,17 @@ internal sealed record EventSubscription(Type Event, Type Handler, EventInvoker 
 /// <summary>为容器的只读计划表提供索引，允许同一请求按不同入口及返回类型独立登记。</summary>
 /// <param name="RequestType">业务请求的运行时类型。</param>
 /// <param name="Contract">包含结果类型的封闭命令或查询契约。</param>
-internal abstract record RequestPlan(Type RequestType, Type Contract);
+/// <param name="Behaviors">首次启动校验或授权后才展开行为，空值代表无行为。</param>
+internal abstract record RequestPlan(Type RequestType, Type Contract, Lazy<Type[]>? Behaviors);
 
 /// <summary>把请求的实际类型与无状态调用委托共同保存，读写类别和返回类型由泛型契约区分。</summary>
 /// <typeparam name="TContract">命令或查询的入口接口。</typeparam>
 /// <typeparam name="T">业务结果类型。</typeparam>
 /// <param name="RequestType">本计划对应的具体请求类型。</param>
 /// <param name="Invoke">按当前作用域执行授权和业务逻辑的委托。</param>
-internal sealed record RequestPlan<TContract, T>(Type RequestType, RequestInvoker<TContract, T> Invoke)
-    : RequestPlan(RequestType, typeof(TContract));
+/// <param name="Behaviors">与调用委托共享同一份只读行为类型列表。</param>
+internal sealed record RequestPlan<TContract, T>(Type RequestType, Lazy<Type[]>? Behaviors, RequestInvoker<TContract, T> Invoke)
+    : RequestPlan(RequestType, typeof(TContract), Behaviors);
 
 /// <summary>将运行时请求绑定到登记的命令或查询处理器。</summary>
 /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
@@ -79,13 +82,28 @@ internal static class Pipeline
             .Reverse().ToArray();
         // 开放泛型可能有约束。未经授权的调用不能先暴露某个行为的配置错误。
         var types = steps.Length == 0 ? null : new Lazy<Type[]>(() => steps
-            .Select(static type => type.IsGenericTypeDefinition
-                ? type.MakeGenericType(typeof(TRequest), typeof(TResult)) : type)
+            .Select(Close)
             .Where(static type => typeof(IBehavior<TRequest, TResult>).IsAssignableFrom(type))
             .ToArray());
 
+        // 封闭行为仅适用于匹配的请求；全局开放行为不满足约束时必须阻止启动，避免绕过保护。
+        static Type Close(Type type)
+        {
+            if (!type.IsGenericTypeDefinition) return type;
+            try
+            {
+                var closed = type.MakeGenericType(typeof(TRequest), typeof(TResult));
+                if (typeof(IBehavior<TRequest, TResult>).IsAssignableFrom(closed)) return closed;
+                throw new ArgumentException("行为的请求或结果类型不匹配。");
+            }
+            catch (ArgumentException cause)
+            {
+                throw NexDiagnostics.Failure("NEX1006", $"请求 {typeof(TRequest)} 的结果 {typeof(TResult)} 无法绑定行为 {type}。请检查泛型约束，或只为匹配的请求注册封闭行为类型。", cause);
+            }
+        }
+
         // 保留异步边界，使处理器内部的上下文变更不会影响外层事件、事务或审计。
-        return new(typeof(TRequest), async (services, request, ct) =>
+        return new(typeof(TRequest), types, async (services, request, ct) =>
         {
             var authorization = PermissionGate<TRequest>.AuthorizeAsync(services, (TRequest)request!, ct);
             if (!authorization.IsCompletedSuccessfully) await authorization;
