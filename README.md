@@ -13,7 +13,7 @@ flowchart TB
     App["业务入口 · ASP.NET Core / 控制台 / 消息消费者"]
     subgraph Core["NexDDD.Core"]
         Dispatch["命令与查询分发"]
-        Pipeline["命令管线 · 授权、验证、幂等、锁、工作单元"]
+        Pipeline["命令管线 · 授权、验证、幂等、按需排队、锁、工作单元"]
         Events["本地领域事件"]
         Dispatch -->|SendAsync| Pipeline
     end

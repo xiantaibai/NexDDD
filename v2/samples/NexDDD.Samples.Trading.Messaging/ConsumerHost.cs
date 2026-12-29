@@ -26,6 +26,9 @@ public static class ConsumerHost
         { Database = "nexddd_consumers" }.ConnectionString;
 
     /// <summary>组装独立的消费宿主，允许测试附加服务或故障拦截器。调用方负责启动和释放宿主。</summary>
+    /// <param name="configure">可选的附加服务配置。</param>
+    /// <param name="fault">用于模拟消费事务失败的数据库拦截器。</param>
+    /// <returns>启用数据库幂等的消费宿主，缺少隔离资源配置时抛出异常。</returns>
     public static IHost Create(Action<IServiceCollection>? configure = null, IInterceptor? fault = null)
     {
         var builder = Host.CreateApplicationBuilder();
@@ -64,7 +67,8 @@ public static class ConsumerHost
                 o.UseNpgsql(sp.GetRequiredService<IConnectionStringResolver>().Resolve("delivery"));
                 if (fault != null) o.AddInterceptors(fault);
             })
-            .AddDatabaseIdempotency().AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
+            .AddDatabaseIdempotency().UsePostgreSqlClaimInsert()
+            .AddIdempotencyPolicy<CreateInstruction, InstructionPolicy>()
             .AddCommandLock<CreateInstruction, InstructionPolicy>().AddRedisLock()
             .AddCapTransport().AddCapRoutes<Routes>()
             .AddConsumer<PaymentNotice, DeviceHandler>(PaymentRoutes.Device,

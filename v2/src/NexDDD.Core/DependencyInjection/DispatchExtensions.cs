@@ -210,9 +210,9 @@ public static class DispatchExtensions
 
     // 后注册的标准行为只插到次序更靠后的标准行为前，不调整业务行为彼此的相对位置。
     private static readonly Type[] Standard = [typeof(ValidationBehavior<,>), typeof(IdempotencyBehavior<,>),
-        typeof(CommandLockBehavior<,>), typeof(UnitOfWorkBehavior<,>)];
+        typeof(CommandQueueBehavior<,>), typeof(CommandLockBehavior<,>), typeof(UnitOfWorkBehavior<,>)];
 
-    /// <summary>核对验证、幂等、锁和工作单元的标准相对顺序，拒绝重复或逆序的标准行为。</summary>
+    /// <summary>核对验证、幂等、排队、锁和工作单元的标准相对顺序，拒绝重复或逆序的标准行为。</summary>
     /// <param name="provider">用于检查管线或执行能力的服务容器。</param>
     /// <param name="warning">可选的开发环境提醒接收器，省略时不扫描验证特性。</param>
     internal static void ValidatePipeline(IServiceProvider provider, Action<string>? warning)
@@ -236,7 +236,7 @@ public static class DispatchExtensions
             if (index < 0) continue;
             if (index <= last)
                 throw new InvalidOperationException($"命令管线 {step.Implementation.Name} 顺序错误或重复。请检查 " +
-                    "AddValidation、幂等、AddCommandLock、AddEntityFrameworkCore，避免重复添加标准行为。");
+                    "AddValidation、幂等、AddCommandQueue、AddCommandLock、AddEntityFrameworkCore，避免重复添加标准行为。");
             last = index;
         }
     }

@@ -184,7 +184,7 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         _dispatching = true;
     }
 
-    /// <summary>只写入实际变更，在每个保存点统一映射乐观并发异常。</summary>
+    /// <summary>只写入实际变更，在每个批次统一映射乐观并发异常。</summary>
     /// <param name="ct">数据库调用的取消信号。</param>
     /// <returns>本批写入完成或无变更时完成的任务。</returns>
     private async Task FlushAsync(CancellationToken ct)
@@ -192,7 +192,18 @@ internal sealed class EfUnitOfWork(DbContext db, IDbContextTransaction transacti
         try
         {
             if (db.ChangeTracker.HasChanges())
-                await db.SaveChangesAsync(ct);
+            {
+                // 本工作单元的任一批次失败都会否决整笔事务，不会回退到单个保存点继续提交。
+                // 只在框架持有的本次写入期间关闭自动保存点，保留外部事务与直接保存的原始配置。
+                var database = db.Database;
+                var previous = database.AutoSavepointsEnabled;
+                try
+                {
+                    database.AutoSavepointsEnabled = false;
+                    await db.SaveChangesAsync(ct);
+                }
+                finally { database.AutoSavepointsEnabled = previous; }
+            }
         }
         catch (DbUpdateConcurrencyException ex)
         {

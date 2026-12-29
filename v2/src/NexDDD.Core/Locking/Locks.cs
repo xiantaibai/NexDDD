@@ -141,6 +141,28 @@ internal sealed class CommandLockBehavior<T, R>(IServiceProvider services, Comma
 /// <summary>在验证、幂等之后和事务之前登记一次命令锁管线。</summary>
 public static class LockExtensions
 {
+    /// <summary>选择高竞争命令，在本机按操作范围和资源排队。数据库并发校验和跨节点保护仍由应用独立配置。</summary>
+    /// <typeparam name="T">执行写入的具体命令类型，重复配置同一命令会被拒绝。</typeparam>
+    /// <param name="builder">当前宿主的框架注册入口。</param>
+    /// <param name="resourceKey">并发安全的资源键选择器，不可捕获请求作用域对象，返回值不能是空白字符串。</param>
+    /// <param name="maxWaiting">每个资源允许的额外等待数，默认六十四，零表示忙时立即拒绝，不含正在执行的请求。</param>
+    /// <returns>可继续登记锁、事务和其他模块的构建器。</returns>
+    public static INexDddBuilder AddCommandQueue<T>(this INexDddBuilder builder,
+        Func<T, string> resourceKey, int maxWaiting = 64)
+    {
+        ArgumentNullException.ThrowIfNull(resourceKey);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxWaiting);
+        if (typeof(T).IsAbstract || !typeof(T).GetInterfaces().Any(i =>
+                i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommand<>)))
+            throw new ArgumentException($"请为实现 ICommand<TResult> 的具体命令配置排队，当前类型为 {typeof(T)}。");
+        if (builder.Services.Any(d => d.ServiceType == typeof(CommandQueue<T>)))
+            throw new InvalidOperationException($"命令 {typeof(T)} 已配置本机队列，请只调用一次 AddCommandQueue。");
+        if (!builder.Services.Any(d => d.ServiceType == typeof(CommandQueueBehavior<,>)))
+            builder.AddCommandBehavior(typeof(CommandQueueBehavior<,>));
+        builder.Services.AddSingleton(new CommandQueue<T>(resourceKey, maxWaiting));
+        return builder;
+    }
+
     /// <summary>为命令登记锁策略并启用一次锁管线，要求至少存在一个锁提供程序，保持锁在工作单元外。</summary>
     /// <param name="builder">当前宿主的链式注册入口。</param>
     /// <typeparam name="T">需要执行或提供保护策略的命令类型。</typeparam>

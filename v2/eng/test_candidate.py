@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import json
 from test_handoff import HandoffTests
-from verify_metrics import percentiles, summarize
+from verify_metrics import check_contention, percentiles, summarize
 from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
 
@@ -14,6 +14,17 @@ from unittest.mock import patch
 
 # <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
+    # <summary>校验交易计量的上界，不能用空计数掩盖回滚或数据库访问回归。</summary>
+    def test_contention_guard(self):
+        profile = dict(hot=True, concurrency=32, count=1002, rollbackConflicts=0,
+                       sql=dict(transaction=7014, framework=9018))
+        check_contention(dict(profiles=[profile]))
+        for change in (dict(rollbackConflicts=1), dict(sql={}),
+                       dict(sql=dict(transaction=7015, framework=9018)),
+                       dict(sql=dict(transaction=6012, framework=9019))):
+            with self.assertRaises(ValueError):
+                check_contention(dict(profiles=[profile, {**profile, **change}]))
+
     # <summary>缺轮、重复轮次、分配超标和同机吞吐下降时不得将分发基准标记为通过。</summary>
     def test_dispatch_regression_guards(self):
         metrics = {"core/Nex-shared-command": {"ops_s": 1_000_000, "cpu_us": 1, "bytes_op": 184}}

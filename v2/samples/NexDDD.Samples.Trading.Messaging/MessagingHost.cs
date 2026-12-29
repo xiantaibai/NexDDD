@@ -10,6 +10,9 @@ using Microsoft.Extensions.Logging;
 using NexDDD.DependencyInjection;
 using NexDDD.DomainEvents;
 using NexDDD.Integration;
+using NexDDD.Locking;
+using NexDDD.Provider.EntityFrameworkCore;
+using NexDDD.Samples.Trading.Application;
 using NexDDD.Provider.Cap;
 using NexDDD.Provider.Cap.PostgreSql;
 using NexDDD.Samples.Trading.Domain;
@@ -90,6 +93,13 @@ public static class MessagingHost
         }
     }
 
+    /// <summary>创建按账户排队并在记账事务中写入通知的示例宿主。</summary>
+    /// <param name="extra">在基础注册后追加的测试服务。</param>
+    /// <param name="fault">可选的数据库故障拦截器。</param>
+    /// <param name="interrupt">是否模拟提交确认中断。</param>
+    /// <param name="adapter">是否启用消息与业务同事务适配。</param>
+    /// <param name="exchange">可选的隔离消息交换机名称。</param>
+    /// <returns>由调用者启动和释放的宿主，缺少隔离资源配置时抛出异常。</returns>
     public static IHost Create(Action<INexDddBuilder>? extra = null, IInterceptor? fault = null,
         bool interrupt = false, bool adapter = true, string? exchange = null)
     {
@@ -120,7 +130,9 @@ public static class MessagingHost
             o.UseNpgsql(Connection);
             if (fault != null) o.AddInterceptors(fault);
             if (interrupt) o.AddInterceptors(new StopAfterCommit());
-        }).AddIntegrationEvents("trading", requireTransaction: adapter).AddCapTransport().AddHandler<NotifyPosting>();
+        }).UsePostgreSqlClaimInsert()
+          .AddCommandQueue<PostPayment>(static command => command.AccountId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+          .AddIntegrationEvents("trading", requireTransaction: adapter).AddCapTransport().AddHandler<NotifyPosting>();
         if (adapter) nex.AddCapPostgresTransaction();
         extra?.Invoke(nex);
         var host = builder.Build();

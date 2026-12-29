@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Authorization;
 using NexDDD.Domain;
 using NexDDD.DomainEvents;
+using NexDDD.Locking;
 
 namespace NexDDD.Dispatching;
 
@@ -78,6 +79,9 @@ internal static class Pipeline
     {
         var steps = root.GetServices<BehaviorRegistration>()
             .Where(step => !step.Write.HasValue || step.Write == write)
+            // 只在创建计划时检查一次，未选择排队的命令不会构造对应行为。
+            .Where(step => step.Implementation != typeof(CommandQueueBehavior<,>) ||
+                root.GetService<CommandQueue<TRequest>>() != null)
             .Select(step => step.Implementation)
             .Reverse().ToArray();
         // 开放泛型可能有约束。未经授权的调用不能先暴露某个行为的配置错误。

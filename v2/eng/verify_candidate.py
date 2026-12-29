@@ -5,7 +5,7 @@ from acceptance import save as atomic_save, source, validate
 from candidate_version import version
 from candidate_evidence import archived
 from compare_water import compare
-from verify_metrics import summarize
+from verify_metrics import check_contention, summarize
 from regression import regression, check_docs, baseline
 import json
 import os
@@ -151,6 +151,7 @@ run("migration", "bash", "eng/rehearse-migration.sh")
 run("metrics", "bash", "eng/run-pilot.sh", "metrics", output / "metrics.json")
 try:
     summary["metrics"] = summarize(output / "metrics.json")
+    check_contention(summary["metrics"])
 except (OSError, KeyError, ValueError) as error:
     summary["pending"].append("计量证据异常 " + str(error))
     save()

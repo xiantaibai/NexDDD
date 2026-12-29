@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 using NexDDD.Authorization;
 using NexDDD.Context;
 using NexDDD.Dispatching;
+using NexDDD.Locking;
+using NexDDD.Provider.EntityFrameworkCore;
 using NexDDD.Samples.Trading.Application;
 using NexDDD.Samples.Trading.Domain;
 using NexDDD.Samples.Trading.Infrastructure;
@@ -34,6 +36,10 @@ await app.RunAsync();
 /// <summary>通过官方受保护票据辨认调用主体，交易另行验证账户权限，不提供公开的身份签发接口。</summary>
 public static class TradingApi
 {
+    /// <summary>组装调用者认证、账户授权和按账户排队的入账端点。</summary>
+    /// <param name="args">传给宿主的启动参数。</param>
+    /// <param name="configure">配置交易库，使用非 PostgreSQL 提供程序时保留标准幂等路径。</param>
+    /// <returns>由调用者负责运行和释放的应用，配置校验失败时抛出异常。</returns>
     public static WebApplication Create(string[] args, Action<DbContextOptionsBuilder> configure)
     {
         var builder = WebApplication.CreateBuilder(args);
@@ -42,7 +48,9 @@ public static class TradingApi
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<IActorMapper, TradingActors>();
         builder.Services.AddScoped<IPermissionPolicy<PostPayment>, PostingAccess>();
-        builder.Services.AddTrading(configure).AddWeb();
+        builder.Services.AddTrading(configure).UsePostgreSqlClaimInsert()
+            .AddCommandQueue<PostPayment>(static command => command.AccountId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .AddWeb();
         var app = builder.Build();
         app.UseAuthentication();
         app.UseNexDDD();

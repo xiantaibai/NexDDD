@@ -63,5 +63,23 @@ def summarize(path, *, verify=False):
     return dict(profiles=results, raw=archive.name, sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
 
 
+def check_contention(summary):
+    """校验单写入宿主的并发回滚与每笔交易的 SQL 预算，历史归档仍能独立读取。"""
+    for profile in summary["profiles"]:
+        count = profile["count"]
+        sql = profile["sql"]
+        label = f"热点={profile['hot']} 并发={profile['concurrency']}"
+        if profile["rollbackConflicts"] != 0:
+            raise ValueError(f"{label} 同一宿主出现竞争回滚，请检查账户分区和排队顺序")
+        # 每笔入账及两组消费各有一对事务边界，另留每笔一条给后台事务控制语句。
+        if not 0 < sql.get("transaction", 0) <= 7 * count:
+            raise ValueError(f"{label} 事务 SQL 缺失或超过每笔 7 条，请检查保存点及重试")
+        # 每笔四次幂等申请与完成，另有一条审计写入。此处计数为数据库语句，不能推算网络包数。
+        if not 0 < sql.get("framework", 0) <= 9 * count:
+            raise ValueError(f"{label} 框架 SQL 缺失或超过每笔 9 条，请检查幂等占位及审计写入")
+
+
 if __name__ == "__main__":
-    print(json.dumps(summarize(Path(sys.argv[1])), indent=2))
+    summary = summarize(Path(sys.argv[1]))
+    print(json.dumps(summary, indent=2))
+    check_contention(summary)

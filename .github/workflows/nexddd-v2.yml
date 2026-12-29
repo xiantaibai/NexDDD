@@ -83,7 +83,7 @@ jobs:
         run: |
           dotnet build tests/NexDDD.Pilot -c Release -m:1
           bash eng/run-pilot.sh metrics "$PWD/artifacts/metrics.json"
-          python3 -c "import json,sys,pathlib; sys.path.insert(0,'eng'); from verify_metrics import summarize; print(json.dumps(summarize(pathlib.Path('artifacts/metrics.json'))))" > artifacts/metrics-summary.json
+          python3 eng/verify_metrics.py artifacts/metrics.json > artifacts/metrics-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
