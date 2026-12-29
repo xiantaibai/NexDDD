@@ -9,22 +9,12 @@ namespace NexDDD.Dispatching;
 
 /// <summary>通过构建期登记的强类型委托分发请求，容器间不共享注册状态。</summary>
 /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
-/// <param name="events">当前作用域的领域事件收集队列。</param>
 /// <param name="features">当前容器的可选服务注册信息。</param>
-internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue events, DispatchFeatures features) : IDispatcher
+internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures features) : CommandExecution(features), IDispatcher
 {
-    /// <summary>由作用域内唯一分发器持有，按需创建。纯查询无需分配写入上下文。</summary>
-    internal CommandExecution Execution
-    {
-        get
-        {
-            if (_execution is { } current) return current;
-            var created = new CommandExecution(features);
-            return Interlocked.CompareExchange(ref _execution, created, null) ?? created;
-        }
-    }
-    private CommandExecution? _execution;
-    // 同一作用域连续分发同一契约时，只复用不可变计划；不同请求或入口类型仍由容器查找。
+    // 只有取得独占权的命令才需要队列，纯查询和直接分发无需为它建立作用域缓存项。
+    private DomainEventQueue? _events;
+    // 同一作用域连续分发同一契约时，只复用不可变计划；切换类型后回到本容器的计划表。
     private volatile object? _lastPlan;
 
     /// <summary>将命令交给统一执行入口并包裹操作诊断与审计，无返回命令复用相同的结果管线。</summary>
@@ -44,75 +34,73 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         return Complete(DispatchCommand(command, ct));
     }
 
-    /// <summary>从解析审计接收方到审计写入完成都独占作用域，拒绝的并发命令不会接触正在使用的服务。</summary>
+    /// <summary>普通命令只进入一次异步边界。启用审计时，外层保留独占权，审计回调只执行业务部分。</summary>
     /// <typeparam name="T">业务命令结果类型。</typeparam>
     /// <param name="command">已检查非空的命令。</param>
-    /// <param name="ct">传给业务和管线的取消信号，清理及审计不依赖它。</param>
-    /// <returns>完成业务、事件和可选审计后的结果任务。</returns>
-    private async ValueTask<Task<T>> DispatchCommand<T>(ICommand<T> command, CancellationToken ct)
+    /// <param name="ct">向管线和事件传递的取消信号，清理及审计不依赖它。</param>
+    /// <param name="insideAudit">仅由当前操作的审计回调传入，嵌套命令始终重新取得独占权。</param>
+    /// <returns>完成业务、事件和可选审计后的原始任务。验证、取消和业务失败仍会否决所在事务。</returns>
+    private async ValueTask<Task<T>> DispatchCommand<T>(ICommand<T> command, CancellationToken ct, bool insideAudit = false)
     {
-        var execution = Execution;
-        var frame = execution.Enter();
+        var frame = insideAudit ? default : Enter();
         try
         {
-            IEnumerable<IOperationAuditStore>? stores = null;
-            if (!features.HasAudit && !features.HasSelection && !NexDiagnostics.IsEnabled)
-            {
-                // 宿主也可以显式注册整个集合。仅在确认没有接收方时跳过审计。
-                try
-                {
-                    stores = services.GetServices<IOperationAuditStore>();
-                }
-                catch (Exception)
-                {
-                    // 交给完整审计路径处理解析失败，避免诊断服务阻断业务。
-                }
-                if (stores is IOperationAuditStore[] { Length: 0 })
-                    return await ExecuteCommand(command, ct);
-            }
-            return await Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
-                static (dispatcher, input, token) => dispatcher.ExecuteCommand(input, token), stores);
-        }
-        finally { execution.Leave(frame); }
-    }
+            if (!insideAudit && NeedsAudit(out var stores))
+                return await Operations.RunAsync<ICommand<T>, T>(services, this, command, true, ct,
+                    static (dispatcher, input, token) => dispatcher.DispatchCommand(input, token, insideAudit: true), stores);
 
-    /// <summary>异步入口保留上下文隔离。等待处理器和事件全部成功后交还原任务，避免同步命令重复包装结果。</summary>
-    /// <typeparam name="T">命令返回值类型。</typeparam>
-    /// <param name="command">当前业务命令。</param>
-    /// <param name="ct">处理器和事件分发共享的取消信号。</param>
-    /// <returns>已经成功完成的原始任务，失败或取消由外层等待传递。</returns>
-    private async ValueTask<Task<T>> ExecuteCommand<T>(ICommand<T> command, CancellationToken ct)
-    {
-        var execution = Execution;
-        IUnitOfWorkManager? manager = null;
-        var outer = execution.BeginCommand(command.GetType());
-        try
-        {
-            manager = features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
-            ct.ThrowIfCancellationRequested();
-            execution.CheckCommand(command.GetType(), services);
-            var result = await Run<ICommand<T>, T>(command, ct);
-            await result;
-            if (outer && manager is null)
+            var events = _events ??= services.GetRequiredService<DomainEventQueue>();
+            IUnitOfWorkManager? manager = null;
+            var type = command.GetType();
+            var outer = BeginCommand(type);
+            try
             {
-                // 空队列也必须保留排空入口的取消检查，处理器可能在返回之前取消。
+                manager = Features.HasUnitOfWork ? services.GetService<IUnitOfWorkManager>() : null;
                 ct.ThrowIfCancellationRequested();
-                if (events.RequiresDrain)
-                    await events.DrainAsync(this, ct);
+                if (!outer || InEvent) CheckCommand(type, services);
+                var result = await Run<ICommand<T>, T>(command, ct);
+                if (!result.IsCompletedSuccessfully) await result;
+                if (outer && manager is null)
+                {
+                    // 处理器返回前可能触发取消，即便没有事件也要观察取消信号。
+                    ct.ThrowIfCancellationRequested();
+                    if (events.RequiresDrain) await events.DrainAsync(this, ct);
+                }
+                return result;
             }
-            return result;
-        }
-        catch (Exception ex)
-        {
-            // 验证或授权行为也可能在进入内层工作单元行为前失败。
-            manager?.Current?.MarkRollbackOnly(ex);
-            throw;
+            catch (Exception ex)
+            {
+                // 验证或授权行为也可能在进入内层工作单元行为前失败。
+                manager?.Current?.MarkRollbackOnly(ex);
+                throw;
+            }
+            finally
+            {
+                EndCommand();
+                if (outer && manager?.Current is null && events.RequiresDrain) events.Clear();
+            }
         }
         finally
         {
-            execution.EndCommand();
-            if (outer && manager?.Current is null && events.RequiresDrain)
-                events.Clear();
+            if (!insideAudit) Leave(frame);
+        }
+    }
+
+    /// <summary>逐次判断动态诊断和显式审计集合，解析失败交给完整审计路径处理，避免阻断业务。</summary>
+    /// <param name="stores">本次已解析的审计接收方，不能把它们缓存在作用域之间。</param>
+    /// <returns>需要记录审计、度量或追踪时为真。</returns>
+    private bool NeedsAudit(out IEnumerable<IOperationAuditStore>? stores)
+    {
+        stores = null;
+        if (Features.HasAudit || Features.HasSelection || NexDiagnostics.IsEnabled) return true;
+        try
+        {
+            stores = (IEnumerable<IOperationAuditStore>)services.GetRequiredService(typeof(IEnumerable<IOperationAuditStore>));
+            return stores is not IOperationAuditStore[] { Length: 0 };
+        }
+        catch (Exception)
+        {
+            return true;
         }
     }
 
@@ -124,7 +112,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     public Task<T> QueryAsync<T>(IQuery<T> query, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (!features.HasSelection && !NexDiagnostics.IsEnabled)
+        if (!Features.HasSelection && !NexDiagnostics.IsEnabled)
             return Complete(StartQuery(query, ct));
         return Complete(Operations.RunAsync<IQuery<T>, T>(services, this, query, false, ct,
             static (dispatcher, input, token) => dispatcher.StartQuery(input, token)));
@@ -156,7 +144,7 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
         ct.ThrowIfCancellationRequested();
         var type = request!.GetType();
         if (_lastPlan is not RequestPlan<TContract, T> plan || plan.RequestType != type)
-            _lastPlan = plan = services.GetKeyedService<RequestPlan<TContract, T>>(type)
+            _lastPlan = plan = Features.Find<TContract, T>(type)
                 ?? throw new InvalidOperationException($"NEX1001 未注册{(request is IQuery<T> && typeof(TContract) == typeof(IQuery<T>) ? "查询" : "命令")}处理器，" +
                     $"请求类型 {type.FullName}，返回类型 {typeof(T).FullName}。请使用 AddHandler 显式注册，或通过 AddHandlersFrom 扫描处理器所在程序集。");
         return plan.Invoke(services, request, ct);
@@ -170,37 +158,47 @@ internal sealed class Dispatcher(IServiceProvider services, DomainEventQueue eve
     {
         ArgumentNullException.ThrowIfNull(item);
         ct.ThrowIfCancellationRequested();
-        var execution = Execution;
-        var frame = execution.Enter();
+        var type = item.GetType();
+        var subscriptions = Features.Subscriptions(type);
+        // 即使没有订阅者，也要拒绝并发写入、检查递归深度和处理回滚。
+        var frame = Enter(subscriptions.Length != 0 || Features.HasUnitOfWork);
         try
         {
-            var type = item.GetType();
-            var previous = execution.BeginEvent(type);
+            var previous = BeginEvent(type);
             try
             {
-                // 默认容器直接返回注册数组，按数组遍历避免每条事件都分配接口枚举器。
-                var subscriptions = services.GetKeyedServices<EventSubscription>(type);
-                foreach (var subscription in subscriptions as EventSubscription[] ?? subscriptions.ToArray())
+                if (!Features.Policy.TraceHandlers)
+                {
+                    foreach (var subscription in subscriptions)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        SelectHandler(subscription.Handler);
+                        var task = subscription.Invoke(services, item, ct);
+                        if (!task.IsCompletedSuccessfully) await task;
+                    }
+                    return;
+                }
+                foreach (var subscription in subscriptions)
                 {
                     ct.ThrowIfCancellationRequested();
-                    var root = execution.SelectHandler(subscription.Handler);
-                    using var trace = features.Policy.TraceHandlers ? NexDiagnostics.Begin("domain.event.handler") : null;
-                    trace?.DescribeHandler(root, type, subscription.Handler);
+                    var root = SelectHandler(subscription.Handler);
+                    using var trace = NexDiagnostics.Begin("domain.event.handler");
+                    trace.DescribeHandler(root, type, subscription.Handler);
                     await subscription.Invoke(services, item, ct);
-                    trace?.Succeed();
+                    trace.Succeed();
                 }
             }
-            finally { execution.EndEvent(previous); }
+            finally { EndEvent(previous); }
         }
         catch (Exception ex)
         {
-            if (features.HasUnitOfWork)
+            if (Features.HasUnitOfWork)
                 services.GetService<IUnitOfWorkManager>()?.Current?.MarkRollbackOnly(ex);
             throw;
         }
         finally
         {
-            execution.Leave(frame);
+            Leave(frame);
         }
     }
 }

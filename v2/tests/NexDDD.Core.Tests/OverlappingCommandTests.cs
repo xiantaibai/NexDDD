@@ -32,6 +32,9 @@ public sealed class OverlappingCommandTests
             var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => bus.SendAsync(new Write(2)));
             Assert.Contains("NEX1004", failure.Message);
             await Assert.ThrowsAsync<InvalidOperationException>(() => bus.DispatchAsync(new Written(2)));
+            // 没有订阅者也必须拒绝并发分发，不能绕过作用域保护。
+            var empty = await Assert.ThrowsAsync<InvalidOperationException>(() => bus.DispatchAsync(new Unhandled()));
+            Assert.Contains("NEX1004", empty.Message);
             Assert.Equal([1], log.Started);
             Assert.Empty(log.Delivered);
             if (cancel) stop.Cancel();
@@ -45,6 +48,40 @@ public sealed class OverlappingCommandTests
         Assert.Equal(3, await bus.SendAsync(new Write(3)));
         Assert.Equal(cancel ? new[] { 3 } : [1, 3], log.Delivered);
     }
+
+    /// <summary>前一次成功返回时遗留的逻辑上下文，不能被当成下一次挂起命令的合法子调用。</summary>
+    /// <returns>核对旧上下文被拒绝且新命令仍能交付自己的事件。</returns>
+    [Fact]
+    public async Task CapturedContextCannotReenterTheNextOwner()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<Journal>();
+        services.AddNexDDD().AddHandler<Writer>();
+        using var host = services.BuildServiceProvider(true);
+        using var scope = host.CreateScope();
+        var bus = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        var log = scope.ServiceProvider.GetRequiredService<Journal>();
+        await bus.SendAsync(new Write(5));
+        var pending = bus.SendAsync(new Write(1));
+        try
+        {
+            await log.Ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Task<int>? stale = null;
+            ExecutionContext.Run(log.Previous!, _ => stale = bus.SendAsync(new Write(2)), null);
+            var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => stale!);
+            Assert.Contains("NEX1004", failure.Message);
+        }
+        finally
+        {
+            log.Release.SetResult();
+            await pending;
+        }
+        Assert.Equal([5, 1], log.Started);
+        Assert.Equal([5, 1], log.Delivered);
+    }
+
+    /// <summary>无订阅者时仍需保护分发入口的并发和深度边界。</summary>
+    private sealed record Unhandled : IDomainEvent;
 
     /// <summary>同一父命令等待期间可以顺序嵌套，但两个兄弟调用不能同时写入。</summary>
     /// <returns>检查异步嵌套完成、兄弟调用被拒绝且最终按顺序交付的任务。</returns>
@@ -78,6 +115,8 @@ public sealed class OverlappingCommandTests
         public List<int> Started { get; } = [];
         /// <summary>订阅者实际收到的事件。</summary>
         public List<int> Delivered { get; } = [];
+        /// <summary>上一条同步命令在处理器中捕获的调用链，用于模拟延迟到达的旧任务。</summary>
+        internal ExecutionContext? Previous { get; set; }
         /// <summary>第一条写入已登记事件。</summary>
         public TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         /// <summary>通知挂起命令可以继续执行。</summary>
@@ -99,6 +138,7 @@ public sealed class OverlappingCommandTests
         {
             log.Started.Add(command.Id);
             queue.Enqueue(new Written(command.Id));
+            if (command.Id == 5) log.Previous = ExecutionContext.Capture();
             if (command.Id == 1)
             {
                 log.Ready.SetResult();

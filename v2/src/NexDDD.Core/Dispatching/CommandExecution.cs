@@ -6,8 +6,11 @@ namespace NexDDD.Dispatching;
 
 /// <summary>独占当前作用域的写入和事件分发。每次异步调用只允许当前链顶继续向下嵌套。</summary>
 /// <param name="features">所在容器的深度限制与事件命令检测配置。</param>
-internal sealed class CommandExecution(DispatchFeatures features)
+internal class CommandExecution(DispatchFeatures features)
 {
+    /// <summary>由本作用域的分发器和命令边界共享的容器级元数据，不含请求及作用域服务。</summary>
+    private protected DispatchFeatures Features { get; } = features;
+
     // 令牌只标识调用链，不携带作用域、请求或业务对象。异步方法返回后运行时会恢复调用方的执行上下文。
     private static readonly AsyncLocal<object?> Flow = new();
     private object? _owner;
@@ -27,16 +30,22 @@ internal sealed class CommandExecution(DispatchFeatures features)
     /// <summary>内层命令复用已有保护，不单独启用幂等或加锁。</summary>
     internal bool Nested => _depth > 1;
 
+    /// <summary>独立事件也可能发起当前首条命令，此时必须执行命令检测和数量检查。</summary>
+    internal bool InEvent => _eventDepth > 0;
+
     /// <summary>取得独占执行权。必须由异步分发入口直接调用，冲突时不接触原调用的事务和事件队列。</summary>
+    /// <param name="publish">只在无回调的空事件检查中为假，该路径无需向子调用传递执行权。</param>
     /// <returns>本次独占令牌与退出后需要恢复的父令牌。</returns>
-    internal (object Token, object? Parent) Enter()
+    internal (object Token, object? Parent) Enter(bool publish = true)
     {
         var parent = Volatile.Read(ref _owner);
-        var token = new object();
+        // 有用户回调时必须逐次创建新令牌，旧任务可能仍持有之前捕获的上下文。
+        // 空事件没有用户回调，使用从不写入逻辑上下文的占位对象，仍要竞争同一独占权。
+        object token = publish ? new object() : this;
         if (parent != null && Flow.Value != parent ||
             Interlocked.CompareExchange(ref _owner, token, parent) != parent)
             throw new InvalidOperationException("NEX1004 同一作用域已有写入或事件分发。请逐条 await，独立并行操作请各自创建作用域。");
-        Flow.Value = token;
+        if (publish) Flow.Value = token;
         return (token, parent);
     }
 
@@ -63,10 +72,10 @@ internal sealed class CommandExecution(DispatchFeatures features)
     /// <param name="services">当前作用域，仅在需要告警时解析日志。</param>
     internal void CheckCommand(Type command, IServiceProvider services)
     {
-        if (_depth > features.Policy.MaxDepth)
-            throw new InvalidOperationException($"命令 {command.Name} 超过最大深度 {features.Policy.MaxDepth}。");
+        if (_depth > Features.Policy.MaxDepth)
+            throw new InvalidOperationException($"命令 {command.Name} 超过最大深度 {Features.Policy.MaxDepth}。");
         if (_handler is null) return;
-        var policy = features.Policy;
+        var policy = Features.Policy;
         if (++_eventCommands > policy.MaxCommandsPerRoot)
             throw new InvalidOperationException($"事件命令超过 {policy.MaxCommandsPerRoot} 条，请检查 {_handler!.Name}。");
         if (policy.Detection == EventCommandDetection.Off)
@@ -99,8 +108,8 @@ internal sealed class CommandExecution(DispatchFeatures features)
     /// <returns>父事件与订阅者，用于处理完成后恢复调用路径。</returns>
     internal (Type?, Type?) BeginEvent(Type type)
     {
-        if (_eventDepth >= features.Policy.MaxDepth)
-            throw new InvalidOperationException($"领域事件 {type.Name} 超过最大深度 {features.Policy.MaxDepth}。");
+        if (_eventDepth >= Features.Policy.MaxDepth)
+            throw new InvalidOperationException($"领域事件 {type.Name} 超过最大深度 {Features.Policy.MaxDepth}。");
         var previous = (_event, _handler);
         _eventDepth++;
         _event = type;

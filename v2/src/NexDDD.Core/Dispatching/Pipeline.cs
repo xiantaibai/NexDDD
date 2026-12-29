@@ -20,16 +20,23 @@ internal sealed class EventCommandPolicy(DomainEventCommandOptions options)
 }
 
 /// <summary>把订阅者的实现类型和无状态调用委托一起保存，避免为诊断重复解析处理器。</summary>
+/// <param name="Event">精确匹配的事件类型，不把基类订阅者隐式加入子类分发。</param>
 /// <param name="Handler">订阅者的具体实现类型。</param>
 /// <param name="Invoke">在调用作用域内执行订阅者的委托。</param>
-internal sealed record EventSubscription(Type Handler, EventInvoker Invoke);
+internal sealed record EventSubscription(Type Event, Type Handler, EventInvoker Invoke);
+
+/// <summary>为容器的只读计划表提供索引，允许同一请求按不同入口及返回类型独立登记。</summary>
+/// <param name="RequestType">业务请求的运行时类型。</param>
+/// <param name="Contract">包含结果类型的封闭命令或查询契约。</param>
+internal abstract record RequestPlan(Type RequestType, Type Contract);
 
 /// <summary>把请求的实际类型与无状态调用委托共同保存，读写类别和返回类型由泛型契约区分。</summary>
 /// <typeparam name="TContract">命令或查询的入口接口。</typeparam>
 /// <typeparam name="T">业务结果类型。</typeparam>
 /// <param name="RequestType">本计划对应的具体请求类型。</param>
 /// <param name="Invoke">按当前作用域执行授权和业务逻辑的委托。</param>
-internal sealed record RequestPlan<TContract, T>(Type RequestType, RequestInvoker<TContract, T> Invoke);
+internal sealed record RequestPlan<TContract, T>(Type RequestType, RequestInvoker<TContract, T> Invoke)
+    : RequestPlan(RequestType, typeof(TContract));
 
 /// <summary>将运行时请求绑定到登记的命令或查询处理器。</summary>
 /// <param name="services">当前宿主或操作作用域的服务容器，用于解析协作服务。</param>
@@ -80,7 +87,8 @@ internal static class Pipeline
         // 保留异步边界，使处理器内部的上下文变更不会影响外层事件、事务或审计。
         return new(typeof(TRequest), async (services, request, ct) =>
         {
-            await PermissionGate<TRequest>.AuthorizeAsync(services, (TRequest)request!, ct);
+            var authorization = PermissionGate<TRequest>.AuthorizeAsync(services, (TRequest)request!, ct);
+            if (!authorization.IsCompletedSuccessfully) await authorization;
             return types is null || types.Value.Length == 0
                 ? handler(services, request, ct) : Invoke(services, request, ct, types.Value);
         });

@@ -52,9 +52,9 @@ internal static class PermissionGate<T>
             return CheckAsync(services, request, ct, null);
 
         // 从本次作用域取得实际策略，只有确定为空的数组才能走同步路径，不能按容器推断授权结果。
-        var policies = services.GetServices<IPermissionPolicy<T>>();
+        var policies = services.GetRequiredService(typeof(IEnumerable<IPermissionPolicy<T>>));
         if (policies is not IPermissionPolicy<T>[] { Length: 0 })
-            return CheckAsync(services, request, ct, policies);
+            return CheckAsync(services, request, ct, (IEnumerable<IPermissionPolicy<T>>)policies);
         ct.ThrowIfCancellationRequested();
         return ValueTask.CompletedTask;
     }

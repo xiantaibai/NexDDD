@@ -17,6 +17,85 @@ namespace NexDDD.Core.Tests;
 /// <summary>从公开分发入口检验管线元数据复用时的容器隔离、服务释放和可观测性。</summary>
 public sealed class DispatchIsolationTests
 {
+    /// <summary>只读请求不需要构造事件队列；命令必须使用当前作用域显式提供的实例，不能漏掉预先加入的事件。</summary>
+    /// <returns>验证延迟解析和多次命令期间的队列身份。</returns>
+    [Fact]
+    public async Task QueriesDoNotResolveTheWriteQueueAndCommandsUseTheRegisteredQueue()
+    {
+        var services = new ServiceCollection();
+        services.AddNexDDD().AddHandler<Handler>();
+        var created = 0;
+        var observed = new List<int>();
+        var value = new AsyncLocal<int> { Value = 8 };
+        services.AddScoped(_ =>
+        {
+            created++;
+            var queue = new DomainEventQueue();
+            queue.Enqueue(new Snapshot(value, observed));
+            return queue;
+        });
+        using var host = services.BuildServiceProvider(true);
+        using var scope = host.CreateScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        Assert.Equal(2, await dispatcher.QueryAsync(new Request(2)));
+        Assert.Equal(0, created);
+        await dispatcher.SendAsync(new Request(3));
+        await dispatcher.SendAsync(new Request(4));
+        Assert.Equal(1, created);
+        Assert.Equal([8], observed);
+    }
+
+    /// <summary>明确注册的策略集合可能逐次变化。第一次为空时，后续写入仍须重新解析并等待授权。</summary>
+    /// <returns>检查后续拒绝不能进入处理器，并验证下一次正常调用没有沿用拒绝结果。</returns>
+    [Fact]
+    public async Task EmptyPolicyCollectionDoesNotBypassLaterChecks()
+    {
+        var services = new ServiceCollection();
+        services.AddNexDDD().AddHandler<Handler>();
+        var reads = 0;
+        services.AddTransient<IEnumerable<IPermissionPolicy<Request>>>(_ =>
+            ++reads == 1 ? Array.Empty<IPermissionPolicy<Request>>() : [new Positive()]);
+        using var host = services.BuildServiceProvider(true);
+        using var scope = host.CreateScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        Assert.Equal(1, await dispatcher.SendAsync(new Request(1)));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => dispatcher.SendAsync(new Request(-1)));
+        Assert.Equal(2, await dispatcher.SendAsync(new Request(2)));
+        Assert.Equal(3, reads);
+        Assert.Equal(2, ((Handler)scope.ServiceProvider.GetRequiredService<ICommandHandler<Request, int>>()).Calls);
+    }
+
+    /// <summary>在同一注册集合上建立两个容器，后加入的订阅者只在新容器中生效，且随自身作用域释放。</summary>
+    /// <returns>核对订阅元数据和处理器实例都不会跨容器或作用域串用。</returns>
+    [Fact]
+    public async Task SubscriptionPlansResolveOnlyTheCurrentScopesHandlers()
+    {
+        var services = new ServiceCollection();
+        var builder = services.AddNexDDD();
+        using var empty = services.BuildServiceProvider(true);
+        builder.AddHandler<Handler>();
+        using var populated = services.BuildServiceProvider(true);
+        var results = new List<int>();
+        var snapshot = new Snapshot(new AsyncLocal<int> { Value = 9 }, results);
+        using var emptyScope = empty.CreateScope();
+        var noSubscribers = emptyScope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>();
+        await noSubscribers.DispatchAsync(snapshot);
+        for (var index = 0; index < 2; index++)
+        {
+            Handler handler;
+            using (var scope = populated.CreateScope())
+            {
+                var dispatcher = scope.ServiceProvider.GetRequiredService<IDomainEventDispatcher>();
+                await dispatcher.DispatchAsync(snapshot);
+                handler = scope.ServiceProvider.GetRequiredService<Handler>();
+                Assert.False(handler.Disposed);
+            }
+            Assert.True(handler.Disposed);
+        }
+        await noSubscribers.DispatchAsync(snapshot);
+        Assert.Equal([9, 9], results);
+    }
+
     /// <summary>两个容器对同一请求启用不同管线，并行作用域中的处理器必须各自释放。</summary>
     /// <returns>全部作用域结束后完成，错误复用服务或读写管线会触发断言。</returns>
     [Fact]
@@ -261,6 +340,7 @@ public sealed class DispatchIsolationTests
         /// <returns>同步记录完成的任务。</returns>
         public Task HandleAsync(Snapshot item, CancellationToken ct)
         {
+            ObjectDisposedException.ThrowIf(Disposed, this);
             ct.ThrowIfCancellationRequested();
             item.Observed.Add(item.Current.Value);
             return Task.CompletedTask;

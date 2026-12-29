@@ -20,8 +20,8 @@ public static class DispatchExtensions
     {
         services.TryAddScoped<DomainEventQueue>();
         // 只有依赖事务状态的模块才需要单独解析上下文，普通命令不占用第二个作用域缓存槽。
-        services.TryAddScoped(sp => sp.GetRequiredService<IDispatcher>() is Dispatcher dispatcher
-            ? dispatcher.Execution : new CommandExecution(sp.GetRequiredService<DispatchFeatures>()));
+        services.TryAddScoped(sp => sp.GetRequiredService<IDispatcher>() as CommandExecution
+            ?? new CommandExecution(sp.GetRequiredService<DispatchFeatures>()));
         services.TryAddSingleton<DispatchFeatures>();
         services.TryAddScoped<IConcurrencyRetry, ConcurrencyRetry>();
         services.TryAddScoped<IDispatcher, Dispatcher>();
@@ -119,7 +119,7 @@ public static class DispatchExtensions
     /// <typeparam name="R">业务处理返回的结果类型。</typeparam>
     private static void Command<T, R>(IServiceCollection services, Type _) where T : ICommand<R>
     {
-        services.AddKeyedSingleton<RequestPlan<ICommand<R>, R>>(typeof(T), static (root, _) =>
+        services.AddSingleton<RequestPlan>(static root =>
             Pipeline.Create<T, ICommand<R>, R>(root, true, static (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
@@ -134,7 +134,7 @@ public static class DispatchExtensions
     /// <typeparam name="R">业务处理返回的结果类型。</typeparam>
     private static void Query<T, R>(IServiceCollection services, Type _) where T : IQuery<R>
     {
-        services.AddKeyedSingleton<RequestPlan<IQuery<R>, R>>(typeof(T), static (root, _) =>
+        services.AddSingleton<RequestPlan>(static root =>
             Pipeline.Create<T, IQuery<R>, R>(root, false, static (sp, item, token) =>
             {
                 token.ThrowIfCancellationRequested();
@@ -149,7 +149,7 @@ public static class DispatchExtensions
     private static void Event<T>(IServiceCollection services, Type implementation) where T : IDomainEvent
     {
         services.TryAddScoped(implementation);
-        services.AddKeyedSingleton<EventSubscription>(typeof(T), new EventSubscription(implementation, (sp, item, ct) =>
+        services.AddSingleton(new EventSubscription(typeof(T), implementation, (sp, item, ct) =>
             ((IDomainEventHandler<T>)sp.GetRequiredService(implementation)).HandleAsync((T)item, ct)));
     }
 

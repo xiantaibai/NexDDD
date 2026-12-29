@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Runtime;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NexDDD.Auditing;
 using NexDDD.Authorization;
 using NexDDD.DependencyInjection;
@@ -19,8 +20,14 @@ if (args.Length > 0 && args[0] is "serve" or "http" or "paired")
     await HttpStudy.RunAsync(args);
     return;
 }
+if (args is ["events"] or ["cost"])
+{
+    EventStudy.Run(args[0] == "cost");
+    return;
+}
 
 var change = new Change(42);
+var matched = args is ["matched"];
 var read = new ReadStock(42);
 var cases = new List<(string Name, Func<Task<int>> Call)>();
 var resources = new Stack<IDisposable>();
@@ -35,7 +42,17 @@ foreach (var nex in new[] { true, false })
     }
     else
     {
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Calculator>());
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssemblyContaining<Calculator>();
+            if (matched) cfg.Lifetime = ServiceLifetime.Scoped;
+        });
+        if (matched)
+        {
+            // 保留原来的默认配置对照，另测两边都使用作用域分发器和处理器的情形。
+            services.RemoveAll<IRequestHandler<Change, int>>().AddScoped<IRequestHandler<Change, int>, Calculator>();
+            services.RemoveAll<IRequestHandler<ReadStock, int>>().AddScoped<IRequestHandler<ReadStock, int>, Calculator>();
+        }
         if (validate)
         {
             // 两边共用同一种注解验证器。此处不调用 NexDDD 的分发器。
@@ -86,7 +103,7 @@ foreach (var nex in new[] { true, false })
 }
 
 // 分别加入一个实际执行的资源策略、审计接收器和领域事件，观察相对空管线的增量。
-foreach (var path in new[] { "policy", "audit", "event" })
+foreach (var path in matched ? Array.Empty<string>() : new[] { "policy", "audit", "event" })
 {
     var services = new ServiceCollection();
     var builder = services.AddNexDDD().AddHandler<Calculator>();
@@ -106,7 +123,7 @@ foreach (var path in new[] { "policy", "audit", "event" })
     }));
 }
 if (args is ["core"]) cases.RemoveAll(item => item.Name.StartsWith("MediatR", StringComparison.Ordinal));
-else if (args.Length != 0) throw new ArgumentException("模式须为 core、http、paired 或留空。");
+else if (!matched && args.Length != 0) throw new ArgumentException("模式须为 core、matched、events、cost、http、paired 或留空。");
 Console.WriteLine("round,case,count,seconds,ops_s,wall_us,cpu_us,bytes_op,gen0,gen1,gen2,ws_mib");
 using var process = Process.GetCurrentProcess();
 foreach (var item in cases) Measure(item.Name, item.Call, 0, 0.45);

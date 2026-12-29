@@ -29,6 +29,7 @@ public sealed class DomainEventQueue
     // 没有产生事件的读写请求无需分配队列和聚合列表。
     private Queue<IDomainEvent>? _events;
     private List<IDomainEventSource>? _sources;
+    private HashSet<IDomainEventSource>? _sourceIndex;
     private bool _draining;
     private int _dispatched;
 
@@ -49,6 +50,13 @@ public sealed class DomainEventQueue
     {
         ArgumentNullException.ThrowIfNull(source);
         _sources ??= [];
+        // 小批量按引用直接查找。大批量重复发现跟踪实体时保留插入顺序，用引用索引去重。
+        if (_sourceIndex != null || _sources.Count >= 16)
+        {
+            _sourceIndex ??= new HashSet<IDomainEventSource>(_sources, ReferenceEqualityComparer.Instance);
+            if (_sourceIndex.Add(source)) _sources.Add(source);
+            return;
+        }
         foreach (var tracked in _sources)
             if (ReferenceEquals(tracked, source)) return;
         _sources.Add(source);
@@ -105,6 +113,16 @@ public sealed class DomainEventQueue
         }
     }
 
+    /// <summary>批次保存后检查来源是否又积累了事件，避免为每轮空检查创建枚举器。</summary>
+    /// <returns>已有任意待移交的来源事件时为真。</returns>
+    private bool HasPendingSources()
+    {
+        if (_sources is null) return false;
+        foreach (var source in _sources)
+            if (source.PendingEvents.Count != 0) return true;
+        return false;
+    }
+
     /// <summary>供事务提供程序先保存再分发。嵌套命令只接手新事件，父批次保留在原调用中等待继续。</summary>
     /// <param name="dispatcher">当前作用域的顺序分发器。</param>
     /// <param name="discoverSources">写入前登记本批来源，包含删除后会脱离跟踪的实体。</param>
@@ -124,7 +142,7 @@ public sealed class DomainEventQueue
                 ct.ThrowIfCancellationRequested();
                 discoverSources();
                 // 首批先写入。若订阅者只追加了无事件的流水，保留给本次命令的收尾保存。
-                if (!first && _events is not { Count: > 0 } && _sources?.Any(source => source.PendingEvents.Count != 0) != true)
+                if (!first && _events is not { Count: > 0 } && !HasPendingSources())
                     return;
                 await save(ct);
                 first = false;
@@ -132,16 +150,20 @@ public sealed class DomainEventQueue
                 if (_events is not { Count: > 0 })
                     return;
 
-                // 先移走整批，事件内的命令可能在当前订阅者返回之前再次保存。
-                var batch = _events.ToArray();
-                _events.Clear();
-                foreach (var item in batch)
+                // 单条直接出队。多条时把剩余队列留在当前调用栈上，子保存只能读到新队列。
+                var item = _events.Dequeue();
+                var batch = _events.Count == 0 ? null : _events;
+                if (batch != null) _events = null;
+                do
                 {
                     ct.ThrowIfCancellationRequested();
                     if (++_dispatched > 1024)
                         throw new InvalidOperationException("领域事件超过 1024 条，请检查事件循环。");
                     await dispatcher.DispatchAsync(item, ct);
                 }
+                while (batch != null && batch.TryDequeue(out item));
+                // 没有追加事件时复用已排空的队列，避免下一批重新分配数组。
+                _events ??= batch;
             }
         }
         finally
@@ -159,6 +181,7 @@ public sealed class DomainEventQueue
     public void Clear()
     {
         _sources?.Clear();
+        _sourceIndex?.Clear();
         _events?.Clear();
     }
 }

@@ -6,6 +6,93 @@ namespace NexDDD.Core.Tests;
 /// <summary>核对同一批次的来源去重、顺序和追加事件，保护收集器的直接遍历路径。</summary>
 public sealed class EventBatchTests
 {
+    /// <summary>来源较多时仍按对象引用和首次登记顺序交付。清空后同一组对象可以按新顺序登记。</summary>
+    /// <returns>验证两次排空都没有按业务相等性合并，也没有重复投递。</returns>
+    [Fact]
+    public async Task ManySourcesRetainReferenceOrderAcrossDrains()
+    {
+        var sources = Enumerable.Range(0, 40).Select(_ => new Source(1)).ToArray();
+        var queue = new DomainEventQueue();
+        foreach (var indices in new[] { Enumerable.Range(0, 40), Enumerable.Range(0, 40).Reverse() })
+        {
+            var sink = new Sink(new Source(2));
+            foreach (var index in indices)
+            {
+                sources[index].Append(index);
+                queue.Track(sources[index]);
+            }
+            foreach (var source in sources) queue.Track(source);
+            await queue.DrainAsync(sink);
+            Assert.Equal(indices, sink.Numbers);
+            Assert.All(sources, source => Assert.Equal(sources[0].Collections, source.Collections));
+        }
+    }
+
+    /// <summary>覆盖单条和多条父批次。内层保存只能看到回调新加入的事件，父批剩余项仍归外层。</summary>
+    /// <param name="multiple">为真时父批有两条事件，否则只有一条。</param>
+    /// <returns>验证保存、派生事件和父批恢复的实际顺序。</returns>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NestedSaveDrainsOnlyTheNewBatch(bool multiple)
+    {
+        var queue = new DomainEventQueue();
+        var sink = new SavingSink(queue);
+        queue.Enqueue(new Change(1));
+        if (multiple) queue.Enqueue(new Change(2));
+        await sink.SaveAsync(default);
+        Assert.Equal(multiple ? new[] { 0, 1, 0, 3, 4, 2 } : [0, 1, 0, 3, 4], sink.Log);
+    }
+
+    /// <summary>单条事件不断派生下一批时，计数跨批累计。失败后同一队列必须可以安全复用。</summary>
+    /// <returns>核对上限没有多发一条，并验证后续新操作不继承失败计数。</returns>
+    [Fact]
+    public async Task SingleItemBatchesShareLimitAndResetAfterFailure()
+    {
+        var queue = new DomainEventQueue();
+        var sink = new SavingSink(queue);
+        queue.Enqueue(new Change(5));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => sink.SaveAsync(default));
+        Assert.Contains("1024", failure.Message);
+        Assert.Equal(1024, sink.Log.Count(n => n == 5));
+        sink.Log.Clear();
+        queue.Enqueue(new Change(6));
+        await sink.SaveAsync(default);
+        Assert.Equal([0, 6], sink.Log);
+    }
+
+    /// <summary>隔离队列算法，记录保存边界并在订阅期间重入保存或追加后续事件。</summary>
+    /// <param name="queue">父子保存共享的事件队列。</param>
+    private sealed class SavingSink(DomainEventQueue queue) : IDomainEventDispatcher
+    {
+        /// <summary>用零表示保存，其余数字表示事件或回调结束。</summary>
+        internal List<int> Log { get; } = [];
+
+        /// <summary>把保存记入日志，取消或超过事件上限时向父调用传播失败。</summary>
+        /// <param name="ct">由父调用传递的取消信号。</param>
+        /// <returns>当前批次和新增批次全部交付后完成的任务。</returns>
+        internal Task SaveAsync(CancellationToken ct) => queue.DrainAfterSaveAsync(this, static () => { },
+            _ => { Log.Add(0); return Task.CompletedTask; }, ct);
+
+        /// <summary>第一条事件等待子保存，第五号事件每次追加一条以验证跨批限制。</summary>
+        /// <param name="item">由当前队列移交的测试事件。</param>
+        /// <param name="ct">子保存共享的取消信号。</param>
+        /// <returns>在异步恢复并完成派生处理后返回，失败传播给外层。</returns>
+        public async Task DispatchAsync(IDomainEvent item, CancellationToken ct)
+        {
+            var number = ((Change)item).Number;
+            Log.Add(number);
+            if (number == 1)
+            {
+                queue.Enqueue(new Change(3));
+                await Task.Yield();
+                await SaveAsync(ct);
+                Log.Add(4);
+            }
+            if (number == 5) queue.Enqueue(item);
+        }
+    }
+
     /// <summary>同一来源只登记一次。业务值相等的不同实例仍须交付各自的事件。</summary>
     /// <returns>确认回调追加的事件在已有批次后交付且第二次排空不重复的任务。</returns>
     [Fact]
