@@ -1,5 +1,7 @@
 using System.Linq.Expressions;
 using NexDDD.Provider.EntityFrameworkCore;
+using NexDDD.Locking;
+using Microsoft.Extensions.Logging;
 
 /// <summary>按已授权的租户和商户数据范围使用交易命令、持久回执、CAP 登记和对账投影。</summary>
 internal sealed class Payments(IHost host)
@@ -11,13 +13,35 @@ internal sealed class Payments(IHost host)
         nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
     }, exchange: "nexddd.consumers");
 
+    /// <summary>只登记交易写入管线，不启动发件箱，供对照计算数据库事务阶段的成本。</summary>
+    /// <returns>与消息宿主使用相同授权、队列与数据库的隔离写入宿主，由调用者释放。</returns>
+    internal static IHost DatabaseOnly()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Logging.ClearProviders();
+        var nex = builder.Services.AddTrading(o => o.UseNpgsql(MessagingHost.Connection))
+            .UsePostgreSqlClaimInsert()
+            .AddCommandQueue<PostPayment>(static x => x.AccountId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        ConfigureBatch(nex);
+        var host = builder.Build();
+        host.Services.ValidateNexDDD();
+        return host;
+    }
+
+    /// <summary>为所有批量场景复用相同的授权租户和数据访问规则。</summary>
+    /// <param name="nex">当前写入宿主的构建器。</param>
+    private static void ConfigureBatch(INexDddBuilder nex)
+    {
+        nex.AddMultiTenancy<Access>((_, _) => MessagingHost.Connection);
+        nex.Services.AddScoped<IDataRule<Account>, BatchAccounts>();
+        nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
+    }
+
+    /// <summary>启动前组装可分配批量账户的交易消息写入端。</summary>
+    /// <param name="timing">可选的数据库计量拦截器。</param>
+    /// <returns>由调用方启动和销毁的交易宿主。</returns>
     internal static IHost CreateBatch(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? timing = null) =>
-        MessagingHost.Create(nex =>
-        {
-            nex.AddMultiTenancy<Access>((_, _) => MessagingHost.Connection);
-            nex.Services.AddScoped<IDataRule<Account>, BatchAccounts>();
-            nex.Services.AddScoped<IDataRule<Ledger>, Entries>();
-        }, timing, exchange: "nexddd.consumers");
+        MessagingHost.Create(ConfigureBatch, timing, exchange: "nexddd.consumers");
 
     /// <summary>试点预置账户清单。租户号与账户主键相互独立。</summary>
     private sealed class BatchAccounts(ICurrentContext current) : IDataRule<Account>

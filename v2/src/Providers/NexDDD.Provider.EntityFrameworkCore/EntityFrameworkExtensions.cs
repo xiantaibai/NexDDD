@@ -13,11 +13,19 @@ namespace NexDDD.Provider.EntityFrameworkCore;
 public static class EntityFrameworkExtensions
 {
     /// <summary>用宿主提供的选项配置写库、默认仓储及工作单元，重复登记时拒绝覆盖。</summary>
+    /// <typeparam name="TContext">当前业务写上下文。</typeparam>
+    /// <param name="builder">框架服务注册入口。</param>
+    /// <param name="configure">具体数据库的配置。</param>
+    /// <returns>可继续登记服务的构建器。</returns>
     public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
         Action<DbContextOptionsBuilder> configure) where TContext : DbContext =>
         builder.AddEntityFrameworkCore<TContext>((_, options) => configure(options));
 
     /// <summary>用当前作用域解析配置所需服务，绑定唯一写库和受限查询，拒绝重复工作单元或无效生命周期。</summary>
+    /// <typeparam name="TContext">每个作用域独立创建的写上下文。</typeparam>
+    /// <param name="builder">框架服务注册入口。</param>
+    /// <param name="configure">使用当前业务范围配置数据库和业务拦截器。</param>
+    /// <returns>已登记保存检查的构建器，生命周期或工作单元冲突时拒绝注册。</returns>
     public static INexDddBuilder AddEntityFrameworkCore<TContext>(this INexDddBuilder builder,
         Action<IServiceProvider, DbContextOptionsBuilder> configure) where TContext : DbContext
     {
@@ -29,8 +37,8 @@ public static class EntityFrameworkExtensions
         services.AddDbContext<TContext>((sp, options) =>
         {
             configure(sp, options);
-            options.AddInterceptors(new AccessInterceptor(sp), new VersionInterceptor(),
-                new AuditInterceptor(sp.GetRequiredService<ICurrentContext>(), sp.GetRequiredService<TimeProvider>()));
+            options.AddInterceptors(new AccessInterceptor(sp, new AuditInterceptor(
+                sp.GetRequiredService<ICurrentContext>(), sp.GetRequiredService<TimeProvider>())));
         });
         services.AddScoped(sp => new EfSession(sp.GetRequiredService<TContext>(), sp));
         services.AddScoped<IUnitOfWorkManager, EfUnitOfWorkManager>();

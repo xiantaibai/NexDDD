@@ -5,6 +5,7 @@ import unittest
 import json
 from test_handoff import HandoffTests
 from verify_metrics import check_contention, percentiles, summarize
+from verify_cluster import check_cost, cluster, expected, profile, soak
 from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
 
@@ -14,6 +15,35 @@ from unittest.mock import patch
 
 # <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
+    # <summary>核对正式矩阵档数，防止冒烟样本或单个进程冒充跨实例竞争。</summary>
+    def test_cluster_guards(self):
+        self.assertEqual(146, len(set(expected(False))))
+        self.assertEqual(9, len(set(expected(True))))
+        with self.assertRaises(ValueError):
+            cluster([{}, {}, dict(completed=True, smoke=True)])
+        with self.assertRaises(ValueError):
+            profile(dict(nodes=2, mode="full", shape="compete", width=8, pids=[1, 1]), set())
+        check_cost(dict(Rollbacks=0, Opens=2, Commands=6))
+        check_cost(dict(Rollbacks=2, Opens=8, Commands=16))
+        for opens, commands in ((3, 6), (2, 7), (0, 0)):
+            with self.assertRaises(ValueError):
+                check_cost(dict(Rollbacks=0, Opens=opens, Commands=commands))
+
+    # <summary>长测必须有连续三十个完整窗口，核对每个窗口的笔数并保留未决结果。</summary>
+    def test_soak_guards(self):
+        rows = [dict(minute=i, seconds=60*i, batches=60, count=600*i, batchP95=10, maxMs=20,
+                     errors=0, unknown=0, rss=100, managed=20, retries=0, gc=[1, 0, 0]) for i in range(1, 31)]
+        end = dict(completed=True, minutes=30, count=18000)
+        self.assertEqual(18000, soak([*rows, end])["count"])
+        with self.assertRaises(ValueError):
+            soak([*rows[:-5], *(dict(r, rss=201) for r in rows[-5:]), end])
+        for broken in (rows, [*rows[:-1], end], [*rows, dict(end, count=1)]):
+            with self.assertRaises(ValueError):
+                soak(broken)
+        for change in (dict(unknown=1), dict(errors=1), dict(seconds=5), dict(count=10), dict(minute=2)):
+            with self.assertRaises(ValueError):
+                soak([{**rows[0], **change}, *rows[1:], end])
+
     # <summary>校验交易计量的上界，不能用空计数掩盖回滚或数据库访问回归。</summary>
     def test_contention_guard(self):
         profile = dict(hot=True, concurrency=32, count=1002, rollbackConflicts=0,

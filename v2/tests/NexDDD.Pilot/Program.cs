@@ -22,6 +22,21 @@ if (args is ["child", var point, var marker])
     await Faults.Child(point, marker);
     return;
 }
+if (args is ["writer"])
+{
+    await Writer.Run();
+    return;
+}
+if (args is ["cluster" or "cluster-smoke", var clusterPath])
+{
+    await Cluster.Run(clusterPath, args[0] == "cluster-smoke");
+    return;
+}
+if (args is ["soak", var minutes, var soakPath])
+{
+    await Soak.Run(int.Parse(minutes), soakPath);
+    return;
+}
 if (args is ["concurrency", var path])
 {
     await Concurrency.Run(path);

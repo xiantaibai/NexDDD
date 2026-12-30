@@ -71,7 +71,10 @@ internal sealed class Profiles : DbTransactionInterceptor
         };
     }
 
-    private static async Task<Dictionary<string, long>> Calls(NpgsqlConnection db)
+    /// <summary>按数据库实际执行语句分类，包含两个数据库的后台活动，不把语句条数解释为网络往返。</summary>
+    /// <param name="db">当前隔离交易库的统计连接。</param>
+    /// <returns>从上次清零到当前的各类语句数，缺少统计扩展时失败。</returns>
+    internal static async Task<Dictionary<string, long>> Calls(NpgsqlConnection db)
     {
         await using var sql = new NpgsqlCommand("""
             SELECT query, calls FROM pg_stat_statements s JOIN pg_database d ON d.oid=s.dbid

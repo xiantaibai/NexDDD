@@ -100,14 +100,19 @@ internal sealed class RestrictedReader<T>(EfSession session, ICurrentTenant curr
 }
 
 /// <summary>在保存前验证归属和业务范围，使用并发条件核对数据库原值并将软删除转换为更新。</summary>
-internal sealed class AccessInterceptor(IServiceProvider services) : SaveChangesInterceptor
+/// <param name="services">本次业务作用域的服务，权限表达式只在本批次内使用。</param>
+/// <param name="audit">在授权和版本推进之后登记同事务审计的组件。</param>
+internal sealed class AccessInterceptor(IServiceProvider services, AuditInterceptor audit) : SaveChangesInterceptor
 {
+    /// <summary>一次收集跟踪快照，依次检查权限、推进并发版本并追加审计。任一步失败都中止保存。</summary>
+    /// <param name="context">正在保存的上下文，缺失时不处理。</param>
     private void Check(DbContext? context)
     {
         if (context is null) return;
         if (context is TenantDbContext bound) bound.CheckScope();
         var changes = context.ChangeTracker.Entries().Where(e =>
             e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
+        if (changes.Length == 0) return;
         foreach (var entry in changes)
         {
             if (entry.Entity is IHasTenant)
@@ -146,14 +151,21 @@ internal sealed class AccessInterceptor(IServiceProvider services) : SaveChanges
                 .MakeGenericMethod(type).CreateDelegate<Action<IGrouping<IEntityType, EntityEntry>>>(this);
             check(group);
         }
+        // 复用相同的条目引用，软删除转换和版本推进对审计可见。EF 写入前仍执行最终变更检测。
+        VersionInterceptor.Advance(changes);
+        audit.Capture(context, changes);
     }
 
+    /// <summary>逐条核对本次写入的原值及新值，拒绝跨权限范围的修改。</summary>
+    /// <typeparam name="T">当前映射对应的实体类型。</typeparam>
+    /// <param name="group">当前批次中映射相同的所有变更。</param>
     private void CheckRules<T>(IGrouping<IEntityType, EntityEntry> group) where T : class
     {
         foreach (var rule in services.GetServices<IDataRule<T>>())
         {
             var predicate = rule.Write;
             CheckFields(group.Key, predicate);
+            // 数组成员检查可能含有 ReadOnlySpan 转换，使用完整编译路径，不能跨请求复用主体状态。
             var allowed = predicate.Compile();
             foreach (var entry in group)
             {
@@ -164,12 +176,21 @@ internal sealed class AccessInterceptor(IServiceProvider services) : SaveChanges
         }
     }
 
+    /// <summary>在执行写入规则前拒绝依赖非主键且未配置并发保护的实体字段。</summary>
+    /// <typeparam name="T">规则适用的实体类型。</typeparam>
+    /// <param name="entity">当前模型中的映射。</param>
+    /// <param name="filter">本次写入使用的权限表达式。</param>
     internal static void CheckFields<T>(IEntityType entity, Expression<Func<T, bool>> filter) =>
         new GuardFields(entity, filter.Parameters[0]).Visit(filter.Body);
 
     /// <summary>要求影响写授权的实体字段参与数据库并发校验，拒绝无法核对的实体方法。</summary>
+    /// <param name="entity">实体映射及其并发字段。</param>
+    /// <param name="row">表达式的实体形参。</param>
     private sealed class GuardFields(IEntityType entity, ParameterExpression row) : ExpressionVisitor
     {
+        /// <summary>区分实体字段访问与表达式中其他上下文成员。</summary>
+        /// <param name="node">待检查的成员。</param>
+        /// <returns>通过并发保护检查的表达式，未保护的实体字段会触发异常。</returns>
         protected override Expression VisitMember(MemberExpression node)
         {
             if (node.Expression != row) return base.VisitMember(node);
@@ -179,16 +200,28 @@ internal sealed class AccessInterceptor(IServiceProvider services) : SaveChanges
             return node;
         }
 
+        /// <summary>拒绝将整行传递给无法核对字段依赖的方法。</summary>
+        /// <param name="node">出现的形参。</param>
+        /// <returns>非实体形参直接保留，实体形参直接使用时抛出异常。</returns>
         protected override Expression VisitParameter(ParameterExpression node) =>
             node == row ? throw new InvalidOperationException("写入权限必须显式使用可核对的字段。") : node;
     }
 
+    /// <summary>在同步写入前执行整批授权、版本和审计步骤。</summary>
+    /// <param name="data">待保存的业务上下文。</param>
+    /// <param name="result">上游拦截结果。</param>
+    /// <returns>成功保留已有结果，配置和权限错误会阻断保存。</returns>
     public override InterceptionResult<int> SavingChanges(DbContextEventData data, InterceptionResult<int> result)
     {
         Check(data.Context);
         return result;
     }
 
+    /// <summary>异步保存共用同步的内存检查，数据库写入和取消仍由 EF 执行。</summary>
+    /// <param name="data">待保存的业务上下文。</param>
+    /// <param name="result">上游拦截结果。</param>
+    /// <param name="ct">数据库保存操作的取消信号。</param>
+    /// <returns>内存检查完成后返回已有结果，异常向外传播。</returns>
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data,
         InterceptionResult<int> result, CancellationToken ct = default) => ValueTask.FromResult(SavingChanges(data, result));
 }

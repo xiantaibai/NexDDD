@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.Context;
 using NexDDD.Domain;
@@ -30,18 +30,25 @@ public static class AuditMapping
 }
 
 /// <summary>维护审计能力字段，并在每次保存时加入关键凭证，任一写入失败由事务整体回滚。</summary>
-internal sealed class AuditInterceptor(ICurrentContext current, TimeProvider clock) : SaveChangesInterceptor
+/// <param name="current">当前已验证的主体、租户和调用链。</param>
+/// <param name="clock">供非业务发生时间的审计字段使用的时钟。</param>
+internal sealed class AuditInterceptor(ICurrentContext current, TimeProvider clock)
 {
+    /// <summary>生成供批量和逐条审计共用的主体标识。</summary>
+    /// <param name="actor">本次调用的可信主体。</param>
+    /// <returns>主体类型和可用的主体编号。</returns>
     internal static string ActorName(Actor actor) => actor.Id is null ? actor.Kind.ToString() : $"{actor.Kind}/{actor.Id}";
 
-    private void Capture(DbContext? context)
+    /// <summary>在版本推进后补充审计字段并将凭证登记到同一上下文，标识无效时拒绝保存。</summary>
+    /// <param name="context">持有当前写入事务的业务上下文。</param>
+    /// <param name="entries">本批次跟踪快照，新增的审计凭证不参与递归审计。</param>
+    internal void Capture(DbContext context, EntityEntry[] entries)
     {
-        if (context is null) return;
         var now = clock.GetUtcNow().ToUniversalTime();
         var actor = ActorName(current.Actor);
-        foreach (var entry in context.ChangeTracker.Entries().Where(e => e.State is
-                     EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray())
+        foreach (var entry in entries)
         {
+            if (entry.State is EntityState.Unchanged or EntityState.Detached) continue;
             if (entry.Entity is ICreationAudited)
             {
                 if (entry.State == EntityState.Added)
@@ -83,6 +90,9 @@ internal sealed class AuditInterceptor(ICurrentContext current, TimeProvider clo
         }
     }
 
+    /// <summary>控制审计载荷大小并隐藏未允许的值类型。</summary>
+    /// <param name="value">字段原值或新值。</param>
+    /// <returns>允许持久化的值或省略标记。</returns>
     private static object? Limit(object? value) => value switch
     {
         string text when text.Length > 256 => "[超长已省略]",
@@ -90,6 +100,11 @@ internal sealed class AuditInterceptor(ICurrentContext current, TimeProvider clo
         _ => "[已隐藏]"
     };
 
+    /// <summary>为启用审计且实际命中记录的批量操作追加汇总凭证。</summary>
+    /// <typeparam name="T">业务实体映射类型。</typeparam>
+    /// <param name="session">当前事务所属的会话。</param>
+    /// <param name="action">批量操作名称。</param>
+    /// <param name="affected">数据库返回的命中数量。</param>
     internal static void Bulk<T>(EfSession session, string action, int affected)
     {
         if (affected == 0 || session.Context.Model.FindEntityType(typeof(T))?[AuditMapping.Fields] is null) return;
@@ -98,13 +113,4 @@ internal sealed class AuditInterceptor(ICurrentContext current, TimeProvider clo
         session.Context.Add(new AuditEntry(Guid.NewGuid(), typeof(T).Name, action, null, context.Tenant.Id,
             ActorName(context.Actor), context.TraceId, utc, "{}", affected));
     }
-
-    public override InterceptionResult<int> SavingChanges(DbContextEventData data, InterceptionResult<int> result)
-    {
-        Capture(data.Context);
-        return result;
-    }
-
-    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data,
-        InterceptionResult<int> result, CancellationToken ct = default) => ValueTask.FromResult(SavingChanges(data, result));
 }

@@ -6,7 +6,7 @@ namespace NexDDD.Dispatching;
 /// <summary>由业务显式选择可重算的外层命令，在冲突事务确认回滚后重新进入完整管线。</summary>
 public interface IConcurrencyRetry
 {
-    /// <summary>仅重试已确认回滚的外层并发冲突，每次新建作用域并重新执行完整管线；重试次数不含首次调用。</summary>
+    /// <summary>仅重试已确认回滚的外层并发冲突。首次立即重算，后续随机等待最多三十二毫秒，再新建作用域执行完整管线。</summary>
     /// <param name="command">表达业务变更意图的命令。</param>
     /// <param name="maxRetries">首次执行之外允许的最大重试次数，必须大于或等于零。</param>
     /// <param name="ct">调用方的取消信号，向后续异步步骤传递。</param>
@@ -36,6 +36,13 @@ internal sealed class ConcurrencyRetry(IServiceProvider services) : IConcurrency
         for (var attempt = 0; ; attempt++)
         {
             ct.ThrowIfCancellationRequested();
+            // 前次迭代的作用域、事务和锁已经释放。连续冲突时错开竞争者，避免同步重试。
+            if (attempt >= 2)
+            {
+                var ceiling = 1 << Math.Min(attempt, 5);
+                var delay = TimeSpan.FromMilliseconds(Random.Shared.Next(1, ceiling + 1));
+                await Task.Delay(delay, services.GetRequiredService<TimeProvider>(), ct);
+            }
             await using var scope = services.CreateAsyncScope();
             var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
             var manager = scope.ServiceProvider.GetRequiredService<IUnitOfWorkManager>();

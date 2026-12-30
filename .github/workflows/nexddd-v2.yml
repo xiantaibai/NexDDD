@@ -13,7 +13,7 @@ on:
       suite:
         description: '选择本地验证层级，均不上传 NuGet 包'
         type: choice
-        options: [base, integration, release, performance]
+        options: [base, integration, release, performance, soak]
         default: base
         required: true
 
@@ -28,7 +28,7 @@ env:
 
 jobs:
   verify:
-    if: inputs.suite != 'performance'
+    if: inputs.suite != 'performance' && inputs.suite != 'soak'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -84,6 +84,10 @@ jobs:
           dotnet build tests/NexDDD.Pilot -c Release -m:1
           bash eng/run-pilot.sh metrics "$PWD/artifacts/metrics.json"
           python3 eng/verify_metrics.py artifacts/metrics.json > artifacts/metrics-summary.json
+      - name: 验证多进程路由、过载及故障恢复
+        run: |
+          bash eng/run-pilot.sh cluster "$PWD/artifacts/cluster.jsonl"
+          python3 eng/verify_cluster.py cluster artifacts/cluster.jsonl > artifacts/cluster-summary.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,4 +95,33 @@ jobs:
           path: |
             v2/artifacts/dispatch/
             v2/artifacts/metrics*.json*
+            v2/artifacts/cluster*.json*
+          retention-days: 14
+
+  soak:
+    if: github.event_name == 'schedule' || inputs.suite == 'soak'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop-2.0' || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: v2/global.json
+      - name: 持续核对三十分钟混合热点交易
+        run: |
+          mkdir -p artifacts
+          dotnet build tests/NexDDD.Pilot -c Release -m:1
+          bash eng/run-pilot.sh soak 30 "$PWD/artifacts/soak.jsonl"
+          python3 eng/verify_cluster.py soak artifacts/soak.jsonl > artifacts/soak-summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexddd-soak
+          path: v2/artifacts/soak*.json*
           retention-days: 14

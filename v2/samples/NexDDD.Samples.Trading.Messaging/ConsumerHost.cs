@@ -1,4 +1,6 @@
 using DotNetCore.CAP;
+using System.Text.Json;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,8 +42,15 @@ public static class ConsumerHost
             EndPoints = { { "127.0.0.1", int.Parse(Environment.GetEnvironmentVariable("NEXDDD_REDIS_PORT")!) } },
             Password = Environment.GetEnvironmentVariable("NEXDDD_REDIS_PASSWORD")
         }));
+        // 固定数量的分区限制键空间。同一账户在进入消费事务前排队，碰撞只会使两个账户串行。
+        services.AddSingleton(_ => PartitionedRateLimiter.Create<int, int>(lane =>
+            RateLimitPartition.GetConcurrencyLimiter(lane, static _ => new ConcurrencyLimiterOptions
+            {
+                PermitLimit = 1, QueueLimit = 16, QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            })));
         services.AddCap(options =>
         {
+            options.ConsumerThreadCount = 4;
             options.UsePostgreSql(Connection);
             options.UseRabbitMQ(rabbit =>
             {
@@ -110,14 +119,30 @@ public static class ConsumerHost
     }
 
     /// <summary>CAP 只解析无业务依赖的路由，处理器由消费管线在可信范围内创建。</summary>
-    public sealed class Routes(IIntegrationConsumer consumer) : ICapSubscribe
+    /// <param name="consumer">在授权和幂等保护下分发消息的框架入口。</param>
+    /// <param name="lanes">由消费宿主管理的有界设备通道，等待时不占用业务连接。</param>
+    public sealed class Routes(IIntegrationConsumer consumer, PartitionedRateLimiter<int> lanes) : ICapSubscribe
     {
         /// <summary>向设备消费组交付消息，取消及失败交由 CAP 处理。</summary>
+        /// <param name="message">仅使用租户号和账户号选择通道，实际授权仍由消费管线负责。</param>
+        /// <param name="ct">在等待和执行期间生效的取消信号。</param>
+        /// <returns>业务事务和租约清理完成后返回，通道满时抛出忙异常供消息重试。</returns>
         [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Device)]
-        public Task Device(IntegrationEnvelope message, CancellationToken ct) =>
-            consumer.ConsumeOrThrowAsync(PaymentRoutes.Device, message, ct);
+        public async Task Device(IntegrationEnvelope message, CancellationToken ct)
+        {
+            var account = message.Data.ValueKind == JsonValueKind.Object &&
+                message.Data.TryGetProperty(nameof(PaymentNotice.AccountId), out var field) &&
+                field.ValueKind == JsonValueKind.Number && field.TryGetInt64(out var id) ? id : 0;
+            var lane = HashCode.Combine(message.TenantId, account) & 255;
+            using var permit = await lanes.AcquireAsync(lane, 1, ct);
+            if (!permit.IsAcquired) throw new LockUnavailableException();
+            await consumer.ConsumeOrThrowAsync(PaymentRoutes.Device, message, ct);
+        }
 
         /// <summary>向报表消费组交付消息，失败时保留重试信号。</summary>
+        /// <param name="message">由报表组独立核对的消息。</param>
+        /// <param name="ct">当前投递的取消信号。</param>
+        /// <returns>报表处理完成后返回，失败交给 CAP。</returns>
         [CapSubscribe(PaymentRoutes.Topic, Group = PaymentRoutes.Report)]
         public Task Report(IntegrationEnvelope message, CancellationToken ct) =>
             consumer.ConsumeOrThrowAsync(PaymentRoutes.Report, message, ct);

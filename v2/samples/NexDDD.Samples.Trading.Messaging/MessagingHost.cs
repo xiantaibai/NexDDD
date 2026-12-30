@@ -153,13 +153,34 @@ public static class MessagingHost
     }
 }
 
-/// <summary>通过本地等待句柄观察实际收到的信封，超时视为投递未完成。</summary>
+/// <summary>通过本地等待句柄观察真实投递，仅保留最近一千零二十四个已完成信封。持久核实使用业务表。</summary>
 public sealed class Deliveries
 {
     private readonly ConcurrentDictionary<string, TaskCompletionSource<IntegrationEnvelope>> _received = new();
+    private readonly Queue<string> _completed = new();
+
+    /// <summary>使同一付款号的投递和等待方共享一个完成信号。</summary>
+    /// <param name="key">要观察的付款号。</param>
+    /// <returns>等待方的续体异步执行，避免阻塞消费线程。</returns>
     private TaskCompletionSource<IntegrationEnvelope> Get(string key) =>
         _received.GetOrAdd(key, _ => new(TaskCreationOptions.RunContinuationsAsynchronously));
-    internal void Accept(IntegrationEnvelope item) => Get(item.Data.Deserialize<PaymentNotice>()!.PaymentNo).TrySetResult(item);
+
+    /// <summary>仅在首次投递时记录完成顺序，淘汰历史信封时不干扰仍在等待的付款号。</summary>
+    /// <param name="item">可反序列化为交易通知的实际信封，格式错误交给 CAP 处理。</param>
+    internal void Accept(IntegrationEnvelope item)
+    {
+        var number = item.Data.Deserialize<PaymentNotice>()!.PaymentNo;
+        if (!Get(number).TrySetResult(item)) return;
+        lock (_completed)
+        {
+            _completed.Enqueue(number);
+            if (_completed.Count > 1024) _received.TryRemove(_completed.Dequeue(), out _);
+        }
+    }
+
+    /// <summary>仅供演示使用，等待当前窗口内的一笔投递。</summary>
+    /// <param name="paymentNo">本次观察的付款号。</param>
+    /// <returns>收到的信封，四十秒内没有观察到投递则抛出超时异常。</returns>
     public Task<IntegrationEnvelope> NextAsync(string paymentNo) => Get(paymentNo).Task.WaitAsync(TimeSpan.FromSeconds(40));
 }
 

@@ -18,7 +18,7 @@ namespace NexDDD.Database.Tests;
 /// <summary>在隔离实例中一次性建立交易表，各场景使用独立的账户和支付号。</summary>
 public sealed class TradingSchema : IAsyncLifetime
 {
-    /// <summary>建立共享交易表，分配各测试独占的账户，其中十九和二十专用于高并发测试。</summary>
+    /// <summary>建立共享交易表，分配各测试独占的账户，其中十九至二十一专用于高并发测试。</summary>
     /// <returns>隔离数据库初始化并保存后完成，未指定数据库时由测试特性跳过用例。</returns>
     public async Task InitializeAsync()
     {
@@ -30,7 +30,7 @@ public sealed class TradingSchema : IAsyncLifetime
         await using var scope = host.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
         await TestDatabase.CreateSchemaAsync(db);
-        for (var i = 1; i <= 20; i++)
+        for (var i = 1; i <= 21; i++)
             db.Add(new Account(i, 200));
         await db.SaveChangesAsync();
     }

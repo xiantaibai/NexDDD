@@ -46,6 +46,7 @@ public static class TradingApi
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton(_ => new PaymentAdmission());
         builder.Services.AddScoped<IActorMapper, TradingActors>();
         builder.Services.AddScoped<IPermissionPolicy<PostPayment>, PostingAccess>();
         builder.Services.AddTrading(configure).UsePostgreSqlClaimInsert()
@@ -55,8 +56,19 @@ public static class TradingApi
         app.UseAuthentication();
         app.UseNexDDD();
         app.MapGet("/actor", (ICurrentContext current) => current.Actor.Kind.ToString());
-        app.MapPost("/payments", async (PostPayment payment, ICommandDispatcher commands, CancellationToken ct) =>
-            await commands.SendAsync(payment, ct));
+        app.MapPost("/payments", async (PostPayment payment, ICommandDispatcher commands, PaymentAdmission admission,
+            HttpContext http, CancellationToken ct) =>
+        {
+            // 入口拒绝发生在创建业务事务和登记幂等键之前，不把已有交易的结果未知误报为过载。
+            using var slot = await admission.EnterAsync(ct);
+            if (slot == null)
+                return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "入账繁忙，请稍后重试。",
+                    extensions: new Dictionary<string, object?>
+                    {
+                        ["code"] = "Trading.Busy", ["traceId"] = http.TraceIdentifier
+                    });
+            return Results.Ok(await commands.SendAsync(payment, ct));
+        });
         return app;
     }
 
