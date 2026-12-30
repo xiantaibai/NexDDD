@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Diagnostics;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
 using NexDDD.UnitOfWork;
@@ -40,6 +41,7 @@ internal sealed class IdempotencyBehavior<T, R>(IServiceProvider services, TimeP
             clock.GetUtcNow() + rule.ProcessingTimeout, false);
         // 在业务执行前先申请资格，重复请求不能进入处理器；读取旧回执也须先通过完整授权。
         var result = await store.ClaimAsync(claim, rule.AllowTakeover, ct);
+        NexDiagnostics.Claim("command.claim", result);
         if (result == ClaimStatus.Completed && services.GetService<ICompletedResult<T, R>>() is { } replay)
             return await replay.ReadAsync(request, ct);
         if (result != ClaimStatus.Acquired)

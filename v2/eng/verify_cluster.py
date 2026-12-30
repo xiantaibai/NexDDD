@@ -1,6 +1,7 @@
 """独立核对多进程原始样本与长测窗口，输出可比较的阶段耗时、资源和竞争证据。"""
 import argparse
 import json
+import math
 from pathlib import Path
 from statistics import median
 from verify_metrics import percentiles
@@ -42,7 +43,7 @@ def resources(processes, operations):
 def check_cost(sample):
     """核对单笔预算。首次占位和业务事务各取一次连接，确认冲突后还须独立释放原占位。"""
     retries = sample["Rollbacks"]
-    require(0 < sample["Commands"] <= 6 + 5 * retries, "EF 命令超出入账预算")
+    require(0 < sample["Commands"] <= 5 + 4 * retries, "EF 命令超出入账预算")
     require(0 < sample["Opens"] <= 2 + 3 * retries, "连接打开次数超出入账预算")
 
 
@@ -126,6 +127,26 @@ def cluster(rows, smoke=False):
     return dict(profiles=profiles, failover=fault, total=finish)
 
 
+def check_timeline(row):
+    """校验最慢批最后完成的一笔交易。驱动端连续阶段可以相加，排队、事务和命令等嵌套阶段不能重复累计。"""
+    trace = row.get("slowest")
+    stages = ("batchOffsetMs", "paymentMs", "deviceWaitMs", "deviceCheckMs", "reportWaitMs", "reportCheckMs")
+    nested = ("queueMs", "transactionMs", "commandMs", "openMs")
+    counts = ("queueSamples", "commands", "rollbacks", "threads", "pending")
+    require(isinstance(trace, dict) and set(trace) == set(stages + nested + counts + ("batchSeconds", "gcPauseMs")),
+            "最慢交易分段缺失或出现额外字段")
+    require(all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in trace.values())
+            and all(type(trace[key]) is int for key in counts), "最慢交易包含无效耗时或计数")
+    require(60 * (row["minute"] - 1) <= trace["batchSeconds"] < 60 * row["minute"]
+            and trace["threads"] > 0 and trace["queueSamples"] > 0 and trace["commands"] > 0,
+            "最慢批未落入目标窗口或缺少排队和数据库观测")
+    # 预留一毫秒给时钟换算，窗口结束前还需完成本批核账，不能把差额归到消费端。
+    require(sum(trace[key] for key in stages) <= row["maxMs"] + 1
+            and trace["batchSeconds"] * 1000 + row["maxMs"] <= row["seconds"] * 1000 + 1
+            and all(trace[key] <= trace["paymentMs"] + 1 for key in nested),
+            "最慢交易分段超过入账、整批或窗口的耗时")
+
+
 def soak(rows):
     """核对连续分钟记录、累计笔数和资源趋势。短跑、缺窗、异常停机及未决交易均拒绝通过。"""
     require(rows and rows[-1].get("completed") is True, "长测未正常结束")
@@ -138,13 +159,16 @@ def soak(rows):
                 and row["errors"] == row["unknown"] == 0 and row["batches"] > 0
                 and row["count"] == previous + 10 * row["batches"] and 0 < row["batchP95"] <= row["maxMs"]
                 and row["rss"] > 0 and row["managed"] > 0, "窗口计数、耗时或资源异常")
+        check_timeline(row)
         previous = row["count"]
     require(rows[-1]["count"] == previous, "停机后计数不符")
     first = median(x["rss"] for x in windows[:5])
     last = median(x["rss"] for x in windows[-5:])
     require(last <= 2 * first, "末五分钟工作集中位数超过最初五分钟的两倍，请复查保留对象")
+    worst = max(windows, key=lambda x: x["maxMs"])
     return dict(minutes=minutes, count=previous, seconds=windows[-1]["seconds"],
-                firstFiveRss=first, lastFiveRss=last, worstBatch=max(x["maxMs"] for x in windows),
+                firstFiveRss=first, lastFiveRss=last, worstBatch=worst["maxMs"],
+                worstMinute=worst["minute"], slowest=worst["slowest"],
                 peakRss=max(x["rss"] for x in windows), worstBatchP95=max(x["batchP95"] for x in windows),
                 retries=windows[-1]["retries"], gc=windows[-1]["gc"], errors=0, unknown=0)
 

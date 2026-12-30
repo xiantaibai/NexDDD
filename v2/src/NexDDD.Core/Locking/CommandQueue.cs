@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Diagnostics;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
 using NexDDD.Idempotency;
@@ -10,7 +12,8 @@ namespace NexDDD.Locking;
 /// <typeparam name="T">已显式配置排队的命令。</typeparam>
 /// <param name="resourceKey">业务提供的无状态资源标识选择器。</param>
 /// <param name="maxWaiting">每个资源除执行者外允许等待的请求数。</param>
-internal sealed class CommandQueue<T>(Func<T, string> resourceKey, int maxWaiting)
+/// <param name="maxWait">自进入本机队列起的等待时限，空值表示仅响应调用方取消。</param>
+internal sealed class CommandQueue<T>(Func<T, string> resourceKey, int maxWaiting, TimeSpan? maxWait)
 {
     private readonly Dictionary<(string Scope, string Resource), Entry> _entries = [];
 
@@ -30,7 +33,7 @@ internal sealed class CommandQueue<T>(Func<T, string> resourceKey, int maxWaitin
     /// <param name="command">已经通过授权和前置校验的命令。</param>
     /// <param name="next">取得执行许可后才开始的锁及工作单元管线。</param>
     /// <param name="ct">等待和业务操作共享的取消信号。</param>
-    /// <returns>后续管线的结果，超过容量时抛出资源忙异常。</returns>
+    /// <returns>后续管线的结果，超过容量或排队时限时抛出资源忙异常，调用方取消则保留取消异常。</returns>
     internal async Task<R> RunAsync<R>(string scope, T command, Func<CancellationToken, Task<R>> next, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -38,28 +41,57 @@ internal sealed class CommandQueue<T>(Func<T, string> resourceKey, int maxWaitin
         ArgumentException.ThrowIfNullOrWhiteSpace(resource);
         ArgumentException.ThrowIfNullOrWhiteSpace(scope);
         var key = (scope, resource);
+        var started = maxWait.HasValue ? Stopwatch.GetTimestamp() : NexDiagnostics.QueueStart;
         Entry entry;
+        bool busy;
         lock (_entries)
         {
             if (!_entries.TryGetValue(key, out entry!))
                 _entries.Add(key, entry = new Entry());
-            if (entry.Users > maxWaiting) throw new LockUnavailableException();
-            entry.Users++;
+            busy = entry.Users > maxWaiting;
+            if (!busy) entry.Users++;
+        }
+        // 监听器由宿主提供，不能在保护全部资源的临界区内调用。
+        if (busy)
+        {
+            NexDiagnostics.QueueFinished(started, "busy");
+            throw new LockUnavailableException();
         }
 
+        var acquired = false;
+        long held = 0;
         try
         {
-            await entry.Permit.WaitAsync(ct);
             try
             {
+                // 只给等待许可设置时限，不创建可能在业务已开始后取消写入的定时令牌。
+                var waitMs = maxWait is { } limit
+                    ? (int)Math.Ceiling(Math.Max(0, (limit - Stopwatch.GetElapsedTime(started)).TotalMilliseconds))
+                    : Timeout.Infinite;
+                acquired = await entry.Permit.WaitAsync(waitMs, ct);
                 ct.ThrowIfCancellationRequested();
-                return await next(ct);
             }
-            finally { entry.Permit.Release(); }
+            catch (OperationCanceledException)
+            {
+                NexDiagnostics.QueueFinished(started, "cancelled");
+                throw;
+            }
+            // 定时器和许可唤醒可能同时到达，已超时的请求即使抢到许可也不能进入后续事务。
+            if (!acquired || maxWait is { } budget && Stopwatch.GetElapsedTime(started) >= budget)
+            {
+                NexDiagnostics.QueueFinished(started, "timeout");
+                throw new LockUnavailableException();
+            }
+            held = NexDiagnostics.HoldStart;
+            NexDiagnostics.QueueFinished(started, "acquired");
+            ct.ThrowIfCancellationRequested();
+            return await next(ct);
         }
         finally
         {
             // 先归还许可，再注销引用。排队期间取消的请求只注销引用，不能替当前执行者释放许可。
+            var released = held == 0 ? 0 : Stopwatch.GetTimestamp();
+            if (acquired) entry.Permit.Release();
             lock (_entries)
             {
                 if (--entry.Users == 0)
@@ -68,6 +100,7 @@ internal sealed class CommandQueue<T>(Func<T, string> resourceKey, int maxWaitin
                     entry.Permit.Dispose();
                 }
             }
+            NexDiagnostics.HoldFinished(held, released);
         }
     }
 }

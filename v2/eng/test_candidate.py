@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import json
 from test_handoff import HandoffTests
-from verify_metrics import check_contention, percentiles, summarize
+from verify_metrics import check_contention, percentiles, queue_profile, summarize
 from verify_cluster import check_cost, cluster, expected, profile, soak
 from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
@@ -23,15 +23,21 @@ class CandidateTests(unittest.TestCase):
             cluster([{}, {}, dict(completed=True, smoke=True)])
         with self.assertRaises(ValueError):
             profile(dict(nodes=2, mode="full", shape="compete", width=8, pids=[1, 1]), set())
-        check_cost(dict(Rollbacks=0, Opens=2, Commands=6))
-        check_cost(dict(Rollbacks=2, Opens=8, Commands=16))
-        for opens, commands in ((3, 6), (2, 7), (0, 0)):
+        check_cost(dict(Rollbacks=0, Opens=2, Commands=5))
+        check_cost(dict(Rollbacks=2, Opens=8, Commands=13))
+        with self.assertRaises(ValueError):
+            check_cost(dict(Rollbacks=2, Opens=8, Commands=14))
+        for opens, commands in ((3, 5), (3, 6), (2, 6), (2, 7), (0, 0)):
             with self.assertRaises(ValueError):
                 check_cost(dict(Rollbacks=0, Opens=opens, Commands=commands))
 
-    # <summary>长测必须有连续三十个完整窗口，核对每个窗口的笔数并保留未决结果。</summary>
+    # <summary>长测必须有连续三十个完整窗口，核对笔数、分段顺序和未决结果。</summary>
     def test_soak_guards(self):
+        trace = dict(batchOffsetMs=1, paymentMs=10, deviceWaitMs=3, deviceCheckMs=2, reportWaitMs=0, reportCheckMs=3,
+                     queueSamples=1, commands=6, rollbacks=0, threads=8, pending=0, gcPauseMs=0,
+                     queueMs=5, transactionMs=4, commandMs=3, openMs=1)
         rows = [dict(minute=i, seconds=60*i, batches=60, count=600*i, batchP95=10, maxMs=20,
+                     slowest=dict(trace, batchSeconds=60*i-5),
                      errors=0, unknown=0, rss=100, managed=20, retries=0, gc=[1, 0, 0]) for i in range(1, 31)]
         end = dict(completed=True, minutes=30, count=18000)
         self.assertEqual(18000, soak([*rows, end])["count"])
@@ -43,6 +49,17 @@ class CandidateTests(unittest.TestCase):
         for change in (dict(unknown=1), dict(errors=1), dict(seconds=5), dict(count=10), dict(minute=2)):
             with self.assertRaises(ValueError):
                 soak([{**rows[0], **change}, *rows[1:], end])
+        rows[14]["maxMs"] = 500
+        summary = soak([*rows, end])
+        self.assertEqual(15, summary["worstMinute"])
+        self.assertEqual(rows[14]["slowest"], summary["slowest"])
+        for change in (dict(queueSamples=0), dict(commands=0), dict(queueMs=13), dict(batchSeconds=60),
+                       dict(gcPauseMs=-1), dict(threads=0), dict(paymentMs=float("nan")), dict(deviceWaitMs=10),
+                       dict(account=1), dict(pending=1.5)):
+            with self.assertRaises(ValueError):
+                soak([dict(rows[0], slowest={**rows[0]["slowest"], **change}), *rows[1:], end])
+        with self.assertRaises(ValueError):
+            soak([dict(rows[0], slowest=None), *rows[1:], end])
 
     # <summary>校验交易计量的上界，不能用空计数掩盖回滚或数据库访问回归。</summary>
     def test_contention_guard(self):
@@ -154,6 +171,18 @@ class CandidateTests(unittest.TestCase):
                                        for hot in (False, True) for w in (1, 8, 32) for n in (1, 2, 3)]))
             with self.assertRaisesRegex(ValueError, "样本不足"):
                 summarize(path)
+
+    # <summary>各阶段按单笔计算后再取分位数，不能直接用两列的分位数相减。</summary>
+    def test_queue_profile_uses_matching_samples(self):
+        first = dict(permit=9, queue=8, commit=13, returned=14, queueSamples=1, transaction=3, commands=2)
+        second = dict(first, permit=4, queue=1, returned=17)
+        result = queue_profile([first, second])
+        self.assertEqual(3, result["beforeQueue"]["p99"])
+        self.assertEqual(13, result["afterQueue"]["p99"])
+        for change in (dict(permit=14), dict(queue=11), dict(queueSamples=0), dict(queueSamples=2),
+                       dict(queue=-1), dict(transaction=8), dict(commands=float("nan")), dict(permit=None)):
+            with self.assertRaises(ValueError):
+                queue_profile([first, {**first, **change}])
 
     def test_nearest_rank(self):
         self.assertEqual(percentiles(range(100, 0, -1)), {"p50": 50, "p95": 95, "p99": 99})

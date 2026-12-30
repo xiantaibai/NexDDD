@@ -1,19 +1,73 @@
 using System.Net;
+using System.Linq.Expressions;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Context;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
 using NexDDD.Samples.Trading.Application;
 using NexDDD.Samples.Trading.Domain;
 using NexDDD.Samples.Trading.Infrastructure;
+using NexDDD.Tests.Contracts;
 
 namespace NexDDD.Database.Tests;
 
 /// <summary>验证写入入口在达到容量、取消排队、连续版本冲突和路由变化时的行为。</summary>
 public sealed partial class TradingTests
 {
+    /// <summary>用作用域内可变的权限规则检查单行和批量路径，每次保存都必须重新验证当前主体。</summary>
+    private sealed class AccountAccess : IDataRule<Account>
+    {
+        internal bool Enabled { get; set; }
+        internal bool InvalidField { get; set; }
+        internal long[] Allowed { get; set; } = [];
+
+        /// <summary>测试允许读取全部账户，确保写入仍受独立规则约束。</summary>
+        public Expression<Func<Account, bool>> Read => _ => true;
+
+        /// <summary>覆盖标量、数组成员和未受并发保护字段的检查。非法字段即使在授权时也应拒绝。</summary>
+        public Expression<Func<Account, bool>> Write => InvalidField ? row => row.Balance > 0 :
+            Allowed.Length == 0 ? row => Enabled && row.Id == 912 : row => Enabled && Allowed.Contains(row.Id);
+    }
+
+    /// <summary>核对单行解释执行和批量编译均不保留上一次的授权结果，非法字段仍阻断保存。</summary>
+    /// <returns>完成每次授权判断并回滚临时账户，释放当前交易作用域。</returns>
+    [DatabaseFact]
+    public async Task SingleAndBatchSavesCheckCurrentRuleAndRejectUnprotectedFields()
+    {
+        var services = new ServiceCollection();
+        services.AddTrading(TestDatabase.Configure);
+        services.AddScoped<IDataRule<Account>, AccountAccess>();
+        await using var host = services.BuildServiceProvider(true);
+        await using var scope = host.CreateAsyncScope();
+        var access = Assert.IsType<AccountAccess>(scope.ServiceProvider.GetRequiredService<IDataRule<Account>>());
+        var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var account = new Account(912, 100);
+        db.Add(account);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => db.SaveChangesAsync());
+        access.Enabled = true;
+        await db.SaveChangesAsync();
+        db.Entry(account).Property(x => x.Balance).IsModified = true;
+        access.Enabled = false;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => db.SaveChangesAsync());
+        access.Enabled = true;
+        access.InvalidField = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+        access.InvalidField = false;
+        access.Allowed = [912];
+        await db.SaveChangesAsync();
+        db.AddRange(new Account(913, 100), new Account(914, 100));
+        access.Allowed = [913];
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => db.SaveChangesAsync());
+        access.Allowed = [913, 914];
+        await db.SaveChangesAsync();
+        Assert.Equal(3, await db.Set<Account>().CountAsync(x => x.Id >= 912 && x.Id <= 914));
+        await transaction.RollbackAsync();
+    }
+
     /// <summary>使用真实 EF 事件验证归属、版本和审计共享一次扫描，同时保留 EF 最后一次变更检测。</summary>
     /// <returns>核对数据库中实际落地的版本和创建主体后回滚隔离事务。</returns>
     [DatabaseFact]
@@ -101,6 +155,7 @@ public sealed partial class TradingTests
     [DatabaseFact]
     public async Task ConsecutiveConflictsReleaseWorkBeforeCancelableDelay()
     {
+        using var probe = new DecisionProbe();
         await using var competitor = QueuedHost();
         var clock = new HoldDelay();
         var services = new ServiceCollection();
@@ -119,6 +174,7 @@ public sealed partial class TradingTests
         Assert.Same(clock.Scheduled.Task, finished);
         Assert.InRange((await clock.Scheduled.Task).TotalMilliseconds, 1, 4);
         Assert.Equal(2, race.Calls);
+        Assert.Equal(new[] { "scheduled", "scheduled" }, probe.Results("command.retry"));
         await stop.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
         await AssertState(competitor, 21, 202, 2);

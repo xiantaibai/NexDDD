@@ -1,17 +1,27 @@
 /// <summary>以固定到达节奏持续提交混合热点交易，逐笔核实设备、报表和账务，按分钟记录进程资源。</summary>
 internal static class Soak
 {
+    /// <summary>保存同一笔交易在驱动端观察到的连续时间点，不存储付款号或业务内容。</summary>
+    internal sealed class Timeline
+    {
+        internal long Device, CheckedDevice, Report;
+    }
+
     /// <summary>验证两个独立消费组收到同一通知，并核实唯一设备指令、回执和报表。</summary>
     /// <param name="log">当前宿主的真实投递观察器。</param>
     /// <param name="number">只使用一次的交易编号。</param>
     /// <param name="account">预期入账账户。</param>
+    /// <param name="timeline">长测时记录各次等待和核对结束的时刻。两组消费可并行，后一次等待只代表剩余时间。</param>
     /// <returns>完成所有核对后的时间戳。投递超时、消息不符或重复写入均导致测试失败。</returns>
-    internal static async Task<long> Verify(DeliveryLog log, string number, long account)
+    internal static async Task<long> Verify(DeliveryLog log, string number, long account, Timeline? timeline = null)
     {
         var message = await log.Wait(1, number, PaymentRoutes.Device);
+        if (timeline != null) timeline.Device = Stopwatch.GetTimestamp();
         Check(message.Data.Deserialize<PaymentNotice>() == new PaymentNotice(number, account, 1, false), "通知内容 " + number);
         await Meter.Receive(message);
+        if (timeline != null) timeline.CheckedDevice = Stopwatch.GetTimestamp();
         var report = await log.Wait(1, number, PaymentRoutes.Report);
+        if (timeline != null) timeline.Report = Stopwatch.GetTimestamp();
         Check(report.MessageId == message.MessageId, "两组通知号 " + number);
         await Concurrency.AssertReport(message);
         log.Forget(message);
@@ -54,6 +64,7 @@ internal static class Soak
         await Meter.Initialize();
         var pay = new Payments(writer);
         var counts = new Dictionary<long, int>();
+        using var timing = new WriteTiming(includeQueue: true);
         using var process = Process.GetCurrentProcess();
         var start = Stopwatch.StartNew();
         var cpu = process.TotalProcessorTime;
@@ -62,18 +73,27 @@ internal static class Soak
         for (int minute = 1; minute <= minutes; minute++)
         {
             var durations = new List<double>();
+            double longest = 0;
+            object? slowest = null;
             while (start.Elapsed < TimeSpan.FromMinutes(minute))
             {
+                var batchSeconds = start.Elapsed.TotalSeconds;
+                var pause = GC.GetTotalPauseDuration();
                 var since = Stopwatch.GetTimestamp();
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
                 var jobs = Enumerable.Range(0, 10).Select(async i =>
                 {
                     var id = i < 8 ? 101 : 102 + (batch * 2 + i) % 32;
                     var number = $"soak-{batch}-{i}";
+                    var timeline = new Timeline();
+                    var attempt = timing.Start();
+                    var sent = Stopwatch.GetTimestamp();
                     var receipt = await pay.Post(1, new PostPayment(id, "P", "M", number, 1), timeout.Token);
+                    var returned = Stopwatch.GetTimestamp();
+                    timing.Finish();
                     Check(receipt.PaymentNo == number, "付款号");
-                    await Verify(log, number, id);
-                    return (id, receipt.Balance);
+                    var finish = await Verify(log, number, id, timeline);
+                    return (id, receipt.Balance, attempt, sent, returned, timeline, finish);
                 }).ToArray();
                 var results = await Task.WhenAll(jobs);
                 foreach (var row in results.OrderBy(x => x.Balance))
@@ -85,6 +105,26 @@ internal static class Soak
                 batch++;
                 var ms = Stopwatch.GetElapsedTime(since).TotalMilliseconds;
                 durations.Add(ms);
+                if (ms > longest)
+                {
+                    longest = ms;
+                    // 取同一批最后完成的那笔。分段相加才有意义，不能相加各请求的最大值。
+                    var last = results.MaxBy(x => x.finish);
+                    var db = last.attempt;
+                    slowest = new
+                    {
+                        batchSeconds, batchOffsetMs = Stopwatch.GetElapsedTime(since, last.sent).TotalMilliseconds,
+                        paymentMs = Stopwatch.GetElapsedTime(last.sent, last.returned).TotalMilliseconds,
+                        queueSamples = db.QueueSamples, queueMs = db.QueueMs, transactionMs = db.TransactionMs,
+                        commandMs = db.CommandMs, openMs = db.OpenMs, commands = db.Commands, rollbacks = db.Rollbacks,
+                        deviceWaitMs = Stopwatch.GetElapsedTime(last.returned, last.timeline.Device).TotalMilliseconds,
+                        deviceCheckMs = Stopwatch.GetElapsedTime(last.timeline.Device, last.timeline.CheckedDevice).TotalMilliseconds,
+                        reportWaitMs = Stopwatch.GetElapsedTime(last.timeline.CheckedDevice, last.timeline.Report).TotalMilliseconds,
+                        reportCheckMs = Stopwatch.GetElapsedTime(last.timeline.Report, last.finish).TotalMilliseconds,
+                        gcPauseMs = (GC.GetTotalPauseDuration() - pause).TotalMilliseconds,
+                        threads = ThreadPool.ThreadCount, pending = ThreadPool.PendingWorkItemCount
+                    };
+                }
                 if (ms < 1000) await Task.Delay(TimeSpan.FromMilliseconds(1000 - ms));
             }
             await Reconcile(pay, counts);
@@ -93,7 +133,7 @@ internal static class Soak
             process.Refresh();
             await file.WriteLineAsync(JsonSerializer.Serialize(new
             {
-                minute, seconds = start.Elapsed.TotalSeconds, batches = durations.Count, count = batch * 10,
+                minute, seconds = start.Elapsed.TotalSeconds, batches = durations.Count, count = batch * 10, slowest,
                 batchP95 = durations[(int)Math.Ceiling(0.95 * durations.Count) - 1], maxMs = durations[^1],
                 cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds,
                 allocated = GC.GetTotalAllocatedBytes(true) - allocated, rss = process.WorkingSet64,

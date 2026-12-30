@@ -1,4 +1,6 @@
+using System.Diagnostics.Metrics;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using NexDDD.Diagnostics;
 
 /// <summary>在专用写入进程中按异步调用链记录 EF 实际命令及事务边界，不读取命令内容和连接信息。</summary>
 internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>, IDisposable
@@ -7,19 +9,45 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
     internal sealed class Attempt
     {
         internal int Commands, Opens, Rollbacks;
-        internal double CommandMs, OpenMs, TransactionMs;
-        internal long Began, Commit;
+        internal double CommandMs, OpenMs, TransactionMs, QueueMs;
+        internal int QueueSamples;
+        internal long Began, Commit, FirstPermit;
     }
 
     private readonly AsyncLocal<Attempt?> _current = new();
     private readonly List<IDisposable> _subscriptions = [];
 
-    /// <summary>注册对本进程已有及后续创建的 EF 诊断源的观察。</summary>
-    internal WriteTiming() => _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+    /// <summary>观察本进程的 EF 调用，长测和并发计量时一并收集同一入账调用链上的本机排队时间。</summary>
+    /// <param name="includeQueue">只在需要分段定位时启用，独立写入基准保持原有采集范围。</param>
+    internal WriteTiming(bool includeQueue = false)
+    {
+        _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
+        if (!includeQueue) return;
+        var listener = new MeterListener
+        {
+            InstrumentPublished = static (instrument, target) =>
+            {
+                if (instrument.Meter.Name == NexDiagnostics.Name && instrument.Name == "nexddd.queue.wait")
+                    target.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<double>((_, ms, _, _) =>
+        {
+            if (_current.Value is not { } attempt) return;
+            if (attempt.QueueSamples == 0) attempt.FirstPermit = Stopwatch.GetTimestamp();
+            attempt.QueueSamples++;
+            attempt.QueueMs += ms;
+        });
+        _subscriptions.Add(listener);
+        listener.Start();
+    }
 
     /// <summary>在调用方独立的执行上下文内开始计量，不能用于同一调用链中的并行子操作。</summary>
     /// <returns>本次逻辑请求的计数器，异步方法返回后由调用者读取。</returns>
     internal Attempt Start() => _current.Value = new Attempt();
+
+    /// <summary>停止归集当前写入的数据库事件，防止将随后核对设备和报表的查询计入交易。</summary>
+    internal void Finish() => _current.Value = null;
 
     /// <summary>仅订阅 EF 的连接、驱动命令和事务事件。</summary>
     /// <param name="source">运行时发现的诊断源。</param>

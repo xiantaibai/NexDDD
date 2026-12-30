@@ -148,7 +148,33 @@ public static class LockExtensions
     /// <param name="maxWaiting">每个资源允许的额外等待数，默认六十四，零表示忙时立即拒绝，不含正在执行的请求。</param>
     /// <returns>可继续登记锁、事务和其他模块的构建器。</returns>
     public static INexDddBuilder AddCommandQueue<T>(this INexDddBuilder builder,
-        Func<T, string> resourceKey, int maxWaiting = 64)
+        Func<T, string> resourceKey, int maxWaiting = 64) =>
+        RegisterQueue(builder, resourceKey, maxWaiting, null);
+
+    /// <summary>为热点资源同时限制等待人数和单次排队时长。超时返回资源忙，已取得许可的业务仍使用原取消信号。</summary>
+    /// <typeparam name="T">当前宿主中仅注册一次队列的具体命令。</typeparam>
+    /// <param name="builder">当前宿主的框架注册入口。</param>
+    /// <param name="resourceKey">按业务资源分组的线程安全选择器，不能捕获请求服务或返回空白键。</param>
+    /// <param name="maxWaiting">执行者之外允许等待的人数，非负，零表示忙时立即拒绝。</param>
+    /// <param name="maxWait">只对本机排队生效，取值为一至 2147483647 毫秒，越界时在注册阶段报错。</param>
+    /// <returns>已登记队列的构建器，重复配置或命令无效时拒绝注册。</returns>
+    public static INexDddBuilder AddCommandQueue<T>(this INexDddBuilder builder,
+        Func<T, string> resourceKey, int maxWaiting, TimeSpan maxWait)
+    {
+        if (maxWait < TimeSpan.FromMilliseconds(1) || maxWait > TimeSpan.FromMilliseconds(int.MaxValue))
+            throw new ArgumentOutOfRangeException(nameof(maxWait));
+        return RegisterQueue(builder, resourceKey, maxWaiting, maxWait);
+    }
+
+    /// <summary>共用命令类型检查和管线注册，确保每类命令在同一宿主只使用一份资源队列。</summary>
+    /// <typeparam name="T">需要排队的具体命令。</typeparam>
+    /// <param name="builder">用于登记队列及其行为的构建器。</param>
+    /// <param name="resourceKey">生成资源键的共享委托。</param>
+    /// <param name="maxWaiting">非负等待人数上限。</param>
+    /// <param name="maxWait">可选本机等待时限，空值表示由调用者控制取消。</param>
+    /// <returns>原构建器，重复注册或参数无效时抛出异常。</returns>
+    private static INexDddBuilder RegisterQueue<T>(INexDddBuilder builder, Func<T, string> resourceKey,
+        int maxWaiting, TimeSpan? maxWait)
     {
         ArgumentNullException.ThrowIfNull(resourceKey);
         ArgumentOutOfRangeException.ThrowIfNegative(maxWaiting);
@@ -159,7 +185,7 @@ public static class LockExtensions
             throw new InvalidOperationException($"命令 {typeof(T)} 已配置本机队列，请只调用一次 AddCommandQueue。");
         if (!builder.Services.Any(d => d.ServiceType == typeof(CommandQueueBehavior<,>)))
             builder.AddCommandBehavior(typeof(CommandQueueBehavior<,>));
-        builder.Services.AddSingleton(new CommandQueue<T>(resourceKey, maxWaiting));
+        builder.Services.AddSingleton(new CommandQueue<T>(resourceKey, maxWaiting, maxWait));
         return builder;
     }
 

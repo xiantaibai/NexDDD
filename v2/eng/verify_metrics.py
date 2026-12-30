@@ -15,12 +15,33 @@ def percentiles(values):
     return {f"p{n}": round(ordered[math.ceil(len(ordered) * n / 100) - 1], 4) for n in (50, 95, 99)}
 
 
+def queue_profile(samples):
+    """从同一笔交易的时间点计算各段分位数，拒绝丢失排队观测、越界耗时和混入多次执行的样本。"""
+    for sample in samples:
+        values = [sample.get(key) for key in ("permit", "queue", "transaction", "commands")]
+        if not all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values):
+            raise ValueError("入账阶段耗时无效")
+        permit, wait, transaction, commands = values
+        if (type(sample.get("queueSamples")) is not int or sample["queueSamples"] != 1
+                or not wait <= permit <= sample["commit"] <= sample["returned"]
+                or not 0 < transaction <= sample["returned"] - permit + 1
+                or not 0 < commands <= sample["returned"] + 1):
+            raise ValueError("单实例入账必须取得一次许可，事务和命令耗时应在入账窗口内")
+    return dict(beforeQueue=percentiles(s["permit"] - s["queue"] for s in samples),
+                queue=percentiles(s["queue"] for s in samples),
+                afterQueue=percentiles(s["returned"] - s["permit"] for s in samples),
+                transaction=percentiles(s["transaction"] for s in samples),
+                commands=percentiles(s["commands"] for s in samples))
+
+
 def summarize(path, *, verify=False):
     rounds = json.loads(path.read_text())
     if not isinstance(rounds, list) or len(rounds) != 18:
         raise ValueError("需要六档各三轮原始计量")
     results = []
     ids = set()
+    # 历史归档没有排队和 CPU 字段。一旦采集新指标，六档和全部轮次必须完整。
+    measured = any("cpuMs" in r or any("queue" in s or "permit" in s for s in r["samples"]) for r in rounds)
     for hot in (False, True):
         for width in (1, 8, 32):
             group = [r for r in rounds if r["hot"] == hot and r["width"] == width]
@@ -46,6 +67,13 @@ def summarize(path, *, verify=False):
                        ("commit", "returned", "device", "report", "receipt", "meterWrite", "verify", "end")}
             def total(key):
                 return sum(r[key] for r in group)
+            extra = {}
+            if measured:
+                metrics.update(queue_profile(samples))
+                if not all(type(r.get("cpuMs")) in (int, float) and math.isfinite(r["cpuMs"])
+                           and r["cpuMs"] > 0 for r in group):
+                    raise ValueError("缺少有效的进程 CPU 时间")
+                extra["cpuMsPerPayment"] = round(total("cpuMs") / len(samples), 4)
             if total("unknown") or total("errors"):
                 raise ValueError("存在未决或错误")
             results.append(dict(hot=hot, concurrency=width, warmup=group[0]["warmup"], count=len(samples),
@@ -53,7 +81,7 @@ def summarize(path, *, verify=False):
                                 perSecond=round(1000*len(samples)/total("elapsedMs"), 3), sql=sql,
                                 allocatedBytes=total("allocated"), rollbackConflicts=sum(s["retries"] for s in samples),
                                 deliveryRetries=total("deliveryRetries"), errors=total("errors"), unknown=total("unknown"),
-                                noticeProbesMs=[r["noticeMs"] for r in group]))
+                                noticeProbesMs=[r["noticeMs"] for r in group], **extra))
     archive = path.with_suffix(".json.gz")
     if verify:
         if gzip.decompress(archive.read_bytes()) != path.read_bytes():

@@ -161,12 +161,13 @@ internal sealed class AccessInterceptor(IServiceProvider services, AuditIntercep
     /// <param name="group">当前批次中映射相同的所有变更。</param>
     private void CheckRules<T>(IGrouping<IEntityType, EntityEntry> group) where T : class
     {
+        // 单行保存只需一至两次判断。减少临时动态方法的编译开销，批量写入仍摊销完整编译成本。
+        var single = group.TryGetNonEnumeratedCount(out var count) && count == 1;
         foreach (var rule in services.GetServices<IDataRule<T>>())
         {
             var predicate = rule.Write;
-            CheckFields(group.Key, predicate);
-            // 数组成员检查可能含有 ReadOnlySpan 转换，使用完整编译路径，不能跨请求复用主体状态。
-            var allowed = predicate.Compile();
+            var compatible = CheckFields(group.Key, predicate);
+            var allowed = predicate.Compile(preferInterpretation: single && compatible);
             foreach (var entry in group)
             {
                 if (entry.State != EntityState.Added && !allowed((T)entry.OriginalValues.ToObject()) ||
@@ -180,14 +181,33 @@ internal sealed class AccessInterceptor(IServiceProvider services, AuditIntercep
     /// <typeparam name="T">规则适用的实体类型。</typeparam>
     /// <param name="entity">当前模型中的映射。</param>
     /// <param name="filter">本次写入使用的权限表达式。</param>
-    internal static void CheckFields<T>(IEntityType entity, Expression<Func<T, bool>> filter) =>
-        new GuardFields(entity, filter.Parameters[0]).Visit(filter.Body);
+    /// <returns>字段全部合法后，返回该表达式是否可走单行写入的解释执行路径。任何非法字段直接抛错。</returns>
+    internal static bool CheckFields<T>(IEntityType entity, Expression<Func<T, bool>> filter)
+    {
+        var guard = new GuardFields(entity, filter.Parameters[0]);
+        guard.Visit(filter.Body);
+        return guard.CanInterpret;
+    }
 
     /// <summary>要求影响写授权的实体字段参与数据库并发校验，拒绝无法核对的实体方法。</summary>
     /// <param name="entity">实体映射及其并发字段。</param>
     /// <param name="row">表达式的实体形参。</param>
     private sealed class GuardFields(IEntityType entity, ParameterExpression row) : ExpressionVisitor
     {
+        /// <summary>表达式涉及不能装箱的中间值时，须使用完整编译路径。</summary>
+        internal bool CanInterpret { get; private set; } = true;
+
+        /// <summary>在已有字段检查期间识别数组成员检查中的 ReadOnlySpan 等栈上类型，始终继续检查全部节点。</summary>
+        /// <param name="node">当前表达式节点，可为空。</param>
+        /// <returns>保留原表达式和当前请求闭包，不缓存主体、权限值或规则实例。</returns>
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(node))]
+        public override Expression? Visit(Expression? node)
+        {
+            if (node != null && (node.Type.IsByRefLike || node.Type.IsByRef || node.Type.IsPointer))
+                CanInterpret = false;
+            return base.Visit(node);
+        }
+
         /// <summary>区分实体字段访问与表达式中其他上下文成员。</summary>
         /// <param name="node">待检查的成员。</param>
         /// <returns>通过并发保护检查的表达式，未保护的实体字段会触发异常。</returns>

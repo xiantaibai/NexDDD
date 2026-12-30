@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NexDDD.Diagnostics;
 using NexDDD.UnitOfWork;
 
 namespace NexDDD.Dispatching;
@@ -50,10 +51,20 @@ internal sealed class ConcurrencyRetry(IServiceProvider services) : IConcurrency
             {
                 return await dispatcher.SendAsync(command, ct);
             }
-            catch (ConcurrencyConflictException ex) when (attempt < maxRetries &&
-                ex.RolledBackBy?.TryGetTarget(out var owner) == true && ReferenceEquals(manager, owner))
+            catch (ConcurrencyConflictException ex)
             {
+                if (ex.RolledBackBy?.TryGetTarget(out var owner) != true || !ReferenceEquals(manager, owner))
+                {
+                    NexDiagnostics.Decision("command.retry", "unverified");
+                    throw;
+                }
+                if (attempt >= maxRetries)
+                {
+                    NexDiagnostics.Decision("command.retry", "exhausted");
+                    throw;
+                }
                 // 释放本次作用域后重新授权、占位、加锁、加载并计算。
+                NexDiagnostics.Decision("command.retry", "scheduled");
             }
         }
     }

@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
+using NexDDD.Diagnostics;
 using NexDDD.Dispatching;
 using NexDDD.Idempotency;
 using NexDDD.Locking;
@@ -7,6 +10,7 @@ using NexDDD.Locking;
 namespace NexDDD.Core.Tests;
 
 /// <summary>通过公共命令入口校验进程内排队的隔离、容量、取消和重入边界。</summary>
+[Collection(nameof(DiagnosticsCollection))]
 public sealed class CommandQueueTests
 {
     /// <summary>让每次请求独立选择资源及进入临界区后执行的操作。</summary>
@@ -33,12 +37,15 @@ public sealed class CommandQueueTests
 
     /// <summary>创建独立服务容器，校验队列只注册一次且不依赖持久化服务。</summary>
     /// <param name="waiting">每个资源可以等待的请求数。</param>
+    /// <param name="maxWait">可选的本机排队时限，不限制业务处理时间。</param>
     /// <returns>由调用者释放的宿主，配置错误时直接失败。</returns>
-    private static ServiceProvider Create(int waiting)
+    private static ServiceProvider Create(int waiting, TimeSpan? maxWait = null)
     {
         var services = new ServiceCollection();
         services.AddScoped<Partition>().AddScoped<IOperationScope>(sp => sp.GetRequiredService<Partition>());
-        services.AddNexDDD().AddHandler<Handler>().AddCommandQueue<Write>(x => x.Key, waiting);
+        var builder = services.AddNexDDD().AddHandler<Handler>();
+        if (maxWait.HasValue) builder.AddCommandQueue<Write>(x => x.Key, waiting, maxWait.Value);
+        else builder.AddCommandQueue<Write>(x => x.Key, waiting);
         var host = services.BuildServiceProvider(true);
         host.ValidateNexDDD();
         return host;
@@ -62,6 +69,29 @@ public sealed class CommandQueueTests
     [Fact]
     public async Task CapacityAndCancellationAreIsolatedByScopeAndResource()
     {
+        // 两个通道同时出错也不能吞掉队满、取消或业务结果，所有断言放到回调之外。
+        var decisions = new ConcurrentQueue<KeyValuePair<string, object?>[]>();
+        var waits = new ConcurrentQueue<(double Ms, KeyValuePair<string, object?>[] Tags)>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = static (instrument, owner) =>
+            {
+                if (instrument.Meter.Name == NexDiagnostics.Name &&
+                    instrument.Name is "nexddd.decisions" or "nexddd.queue.wait")
+                    owner.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            decisions.Enqueue(tags.ToArray());
+            throw new InvalidOperationException("决策监听失败");
+        });
+        listener.SetMeasurementEventCallback<double>((_, ms, tags, _) =>
+        {
+            waits.Enqueue((ms, tags.ToArray()));
+            throw new InvalidOperationException("排队计时失败");
+        });
+        listener.Start();
         await using var host = Create(1);
         await using var other = Create(0);
         using var stop = new CancellationTokenSource();
@@ -94,6 +124,80 @@ public sealed class CommandQueueTests
         finally { release.TrySetResult(0); }
         Assert.Equal(0, await first);
         Assert.Equal(4, await replacement.WaitAsync(limit));
+        string[] expected = ["acquired", "acquired", "acquired", "acquired", "acquired", "busy", "cancelled"];
+        Assert.Equal(expected, decisions.Select(tags =>
+        {
+            Assert.Equal(2, tags.Length);
+            Assert.Contains(new KeyValuePair<string, object?>("stage", "command.queue"), tags);
+            return Assert.IsType<string>(tags.Single(x => x.Key == "result").Value);
+        }).Order(StringComparer.Ordinal));
+        Assert.Equal(expected, waits.Select(sample =>
+        {
+            Assert.True(sample.Ms >= 0);
+            var tag = Assert.Single(sample.Tags);
+            Assert.Equal("result", tag.Key);
+            return Assert.IsType<string>(tag.Value);
+        }).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>持有者可以执行超过等待时限，超时与外部取消各自归还名额，不得释放他人的许可。</summary>
+    /// <returns>核对处理次数、原取消信号、等待分类和仅执行者产生的持有时长后结束。</returns>
+    [Fact]
+    public async Task TimeoutAppliesOnlyWhileWaitingAndPreservesOwners()
+    {
+        var waits = new ConcurrentQueue<string>();
+        var holds = new ConcurrentQueue<double>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = static (instrument, owner) =>
+            {
+                if (instrument.Meter.Name == NexDiagnostics.Name &&
+                    instrument.Name is "nexddd.queue.wait" or "nexddd.queue.hold")
+                    owner.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<double>((instrument, ms, tags, _) =>
+        {
+            if (instrument.Name == "nexddd.queue.wait")
+            {
+                foreach (var tag in tags) waits.Enqueue(tag.Value?.ToString() ?? "");
+                return;
+            }
+            holds.Enqueue(tags.IsEmpty ? ms : -1);
+            throw new InvalidOperationException("模拟持有时长监听失败");
+        });
+        listener.Start();
+        await using var host = Create(1, TimeSpan.FromMilliseconds(250));
+        using var owner = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var stop = new CancellationTokenSource();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = Send(host, new Write("hot", async ct =>
+        {
+            entered.SetResult();
+            await release.Task.WaitAsync(ct);
+            Assert.Equal(owner.Token, ct);
+            return 7;
+        }), ct: owner.Token);
+        var calls = 0;
+        var next = new Write("hot", _ => Task.FromResult(++calls));
+        try
+        {
+            await entered.Task.WaitAsync(owner.Token);
+            await Assert.ThrowsAsync<LockUnavailableException>(() => Send(host, next).WaitAsync(owner.Token));
+            var pending = Send(host, next, ct: stop.Token);
+            Assert.False(pending.IsCompleted);
+            await stop.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending);
+            Assert.Equal(0, calls);
+            Assert.Empty(holds);
+        }
+        finally { release.TrySetResult(); }
+        Assert.Equal(7, await first);
+        Assert.Equal(1, await Send(host, next));
+        Assert.Equal(new[] { "acquired", "timeout", "cancelled", "acquired" }, waits);
+        Assert.Equal(2, holds.Count);
+        Assert.All(holds, ms => Assert.True(ms >= 0));
     }
 
     /// <summary>验证业务失败释放许可，同一作用域的子命令不会等待父命令持有的资源。</summary>
@@ -117,9 +221,13 @@ public sealed class CommandQueueTests
     public void RejectInvalidRegistrations()
     {
         var builder = new ServiceCollection().AddNexDDD();
+        foreach (var value in new[] { TimeSpan.Zero, TimeSpan.FromTicks(1), Timeout.InfiniteTimeSpan, TimeSpan.MaxValue })
+            Assert.Throws<ArgumentOutOfRangeException>(() => builder.AddCommandQueue<Write>(x => x.Key, 1, value));
         Assert.Throws<ArgumentOutOfRangeException>(() => builder.AddCommandQueue<Write>(x => x.Key, -1));
         Assert.Throws<ArgumentException>(() => builder.AddCommandQueue<string>(x => x));
         builder.AddCommandQueue<Write>(x => x.Key);
+        Assert.Throws<InvalidOperationException>(() =>
+            builder.AddCommandQueue<Write>(x => x.Key, 1, TimeSpan.FromSeconds(1)));
         Assert.Throws<InvalidOperationException>(() => builder.AddCommandQueue<Write>(x => x.Key));
     }
 }

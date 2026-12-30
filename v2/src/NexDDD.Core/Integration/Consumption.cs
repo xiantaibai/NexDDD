@@ -28,37 +28,35 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
     {
         var parent = ActivityContext.TryParse(message.TraceParent, null, out _) ? message.TraceParent : null;
         using var measurement = NexDiagnostics.Begin("message.consume", ActivityKind.Consumer, parent);
-        if (message.Data.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ||
-            message.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(message.Source) || message.OccurredAt == default ||
-            !_routes.TryGetValue((group, message.Topic), out var route))
-            return ConsumptionResult.PermanentFailure;
+        var outcome = ConsumptionResult.PermanentFailure;
         try
         {
+            if (message.Data.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ||
+                message.MessageId == Guid.Empty || string.IsNullOrWhiteSpace(message.Source) || message.OccurredAt == default ||
+                !_routes.TryGetValue((group, message.Topic), out var route))
+                return outcome;
             ct.ThrowIfCancellationRequested();
             await using var entry = scopes.CreateAsyncScope();
             var root = entry.ServiceProvider;
             var identity = await root.GetRequiredService<IMessageAuthorizer>().VerifyAsync(group, message, ct);
             if (identity.Actor.Kind == ActorKind.Anonymous || identity.Tenant.Id != message.TenantId)
-                return ConsumptionResult.PermanentFailure;
+                return outcome;
             var trace = Activity.Current?.TraceId.ToString();
             if (trace == null && ActivityContext.TryParse(parent, null, out var upstream))
                 trace = upstream.TraceId.ToString();
             using var actor = root.GetRequiredService<IActorScope>().Enter(identity.Actor, trace ?? ActivityTraceId.CreateRandom().ToString());
             var tenants = root.GetService<ITenantScope>();
             if (tenants is null && identity.Tenant.Kind != TenantKind.Unresolved)
-                return ConsumptionResult.PermanentFailure;
+                return outcome;
             using var target = tenants?.Change(identity.Tenant);
             // 先建立可信范围，再创建业务作用域，确保依赖租户解析的服务不会捕获未验证上下文。
             await using var scope = scopes.CreateAsyncScope();
-            var result = await Execute(scope.ServiceProvider, route, message, ct);
-            measurement.Succeed();
-            return result;
+            outcome = await Execute(scope.ServiceProvider, route, message, ct);
+            return outcome;
         }
         catch (Exception ex)
         {
-            if (ex is CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain })
-                measurement.Unknown();
-            return ex switch
+            outcome = ex switch
             {
                 CommitOutcomeUnknownException or IdempotencyException { Status: ClaimStatus.Uncertain }
                     => ConsumptionResult.UnknownOutcome,
@@ -66,6 +64,14 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
                     IdempotencyException { Status: ClaimStatus.Conflict } => ConsumptionResult.PermanentFailure,
                 _ => ConsumptionResult.RetryableFailure
             };
+            return outcome;
+        }
+        finally
+        {
+            // 等所有作用域释放后再记录适配器最终收到的结果，避免提前报告成功。
+            if (outcome is ConsumptionResult.Success or ConsumptionResult.AlreadyProcessed) measurement.Succeed();
+            else if (outcome == ConsumptionResult.UnknownOutcome) measurement.Unknown();
+            NexDiagnostics.Consumed(outcome);
         }
     }
 
@@ -89,6 +95,7 @@ internal sealed class IntegrationConsumer(IServiceScopeFactory scopes, IEnumerab
             if (route.Transaction != store.Transactional)
                 throw new InvalidOperationException("消费事务与幂等存储能力不匹配。");
             var state = await store.ClaimAsync(claim, false, ct);
+            NexDiagnostics.Claim("message.claim", state);
             if (state == ClaimStatus.Completed) return ConsumptionResult.AlreadyProcessed;
             if (state != ClaimStatus.Acquired) throw new IdempotencyException(state);
         }

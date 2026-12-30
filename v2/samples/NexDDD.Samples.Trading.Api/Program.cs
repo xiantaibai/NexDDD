@@ -50,7 +50,8 @@ public static class TradingApi
         builder.Services.AddScoped<IActorMapper, TradingActors>();
         builder.Services.AddScoped<IPermissionPolicy<PostPayment>, PostingAccess>();
         builder.Services.AddTrading(configure).UsePostgreSqlClaimInsert()
-            .AddCommandQueue<PostPayment>(static command => command.AccountId.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .AddCommandQueue<PostPayment>(static command => command.AccountId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                maxWaiting: 64, maxWait: TimeSpan.FromSeconds(2))
             .AddWeb();
         var app = builder.Build();
         app.UseAuthentication();

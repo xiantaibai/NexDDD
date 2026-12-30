@@ -40,16 +40,27 @@ internal sealed class Profiles : DbTransactionInterceptor
         return Task.CompletedTask;
     }
 
-    private async Task<object> Sample(Payments pay, DeliveryLog log, string number, long account)
+    /// <summary>记录单笔入账、投递和回执的阶段耗时，核实两个消费组实际完成。任一步超时或不符都中止计量。</summary>
+    /// <param name="pay">交易写入宿主。</param>
+    /// <param name="log">等待两个消费组完成的观察器。</param>
+    /// <param name="writes">只在入账期间归集当前调用链的等待和数据库事件。</param>
+    /// <param name="number">本轮唯一的合成付款号。</param>
+    /// <param name="account">被修改的测试账户。</param>
+    /// <returns>供离线校验和计算分位数的单次观测。</returns>
+    private async Task<object> Sample(Payments pay, DeliveryLog log, WriteTiming writes, string number, long account)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         var counter = new Counter();
         _active.Value = counter;
+        var write = writes.Start();
         var start = Stopwatch.GetTimestamp();
+        // 将同一请求的各个完成时间换算成相对起点的毫秒数。
         double Ms(long stamp) => Stopwatch.GetElapsedTime(start, stamp).TotalMilliseconds;
         var result = await pay.Post(1, new PostPayment(account, "P", "M", number, 1), timeout.Token);
         var returned = Ms(Stopwatch.GetTimestamp());
+        writes.Finish();
         _active.Value = null;
+        Check(write.QueueSamples > 0 && write.FirstPermit >= start, "入账缺少排队观测");
         Check(result.PaymentNo == number, "支付号");
         var message = await log.Wait(1, number, "device");
         var sending = Stopwatch.GetTimestamp();
@@ -65,6 +76,8 @@ internal sealed class Profiles : DbTransactionInterceptor
         return new
         {
             number, account, commit = Ms(_commit[number]), returned,
+            queue = write.QueueMs, permit = Ms(write.FirstPermit), queueSamples = write.QueueSamples,
+            transaction = write.TransactionMs, commands = write.CommandMs,
             device = Ms(_device[command.BusinessKey]), report = Ms(_report[command.BusinessKey]),
             receipt = Ms(arrived), meterWrite = Stopwatch.GetElapsedTime(sending, arrived).TotalMilliseconds,
             verify = Stopwatch.GetElapsedTime(checking, finish).TotalMilliseconds, end = Ms(finish), retries = counter.Retries
@@ -103,9 +116,15 @@ internal sealed class Profiles : DbTransactionInterceptor
         return counts;
     }
 
+    /// <summary>按并发度分别采集分散和热点账户的交易样本，同时核对投递及数据库统计。</summary>
+    /// <param name="output">保存每轮原始记录的隔离文件。</param>
+    /// <param name="smoke">仅验证连通性时使用缩小的矩阵，不能作为正式计量。</param>
+    /// <returns>全部轮次正常完成并停机后结束，有未决消费则抛错。</returns>
     internal static async Task Run(string output, bool smoke)
     {
         var timing = new Profiles();
+        using var writes = new WriteTiming(includeQueue: true);
+        using var process = Process.GetCurrentProcess();
         var log = new DeliveryLog();
         using var writer = Payments.CreateBatch(timing);
         using var consumers = ConsumerHost.Create(log.Register, timing);
@@ -131,6 +150,7 @@ internal sealed class Profiles : DbTransactionInterceptor
                 var samples = new List<object>(count);
                 var before = GC.GetTotalAllocatedBytes(true);
                 var retries = log.Retries;
+                var cpu = process.TotalProcessorTime;
                 var start = Stopwatch.GetTimestamp();
                 foreach (var batch in Enumerable.Range(0, count).Chunk(width))
                 {
@@ -138,12 +158,13 @@ internal sealed class Profiles : DbTransactionInterceptor
                     var jobs = batch.Select(async i =>
                     {
                         await gate.Task;
-                        return await timing.Sample(pay, log, prefix + i.ToString("D4"), hot ? 101 : 102 + i % 32);
+                        return await timing.Sample(pay, log, writes, prefix + i.ToString("D4"), hot ? 101 : 102 + i % 32);
                     }).ToArray();
                     gate.SetResult();
                     samples.AddRange(await Task.WhenAll(jobs));
                 }
                 var elapsedMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                var cpuMs = (process.TotalProcessorTime - cpu).TotalMilliseconds;
                 var allocated = GC.GetTotalAllocatedBytes(true) - before;
                 var sql = await Calls(db);
                 Check(log.Errors == 0 && log.Unknown == 0, "意外失败或未决，停止计量");
@@ -153,7 +174,7 @@ internal sealed class Profiles : DbTransactionInterceptor
                 var notice = await pay.Notice(prefix + "0000", 1);
                 var noticeMs = Stopwatch.GetElapsedTime(probe).TotalMilliseconds;
                 Check(notice.MessageId == (await log.Wait(1, prefix + "0000", "device")).MessageId, "CAP 通知核对");
-                rounds.Add(new { hot, width, warmup, round, elapsedMs, allocated, sql, samples, noticeMs,
+                rounds.Add(new { hot, width, warmup, round, elapsedMs, cpuMs, allocated, sql, samples, noticeMs,
                     deliveryRetries = log.Retries - retries, unknown = log.Unknown, errors = log.Errors });
                 await File.WriteAllTextAsync(output, JsonSerializer.Serialize(rounds));
                 Console.WriteLine($"计量 {prefix} {count} 笔 {elapsedMs:F0} ms {JsonSerializer.Serialize(sql)}");
