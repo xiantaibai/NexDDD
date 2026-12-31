@@ -45,14 +45,20 @@ internal sealed class CapOutbox(IServiceProvider services, IUnitOfWorkManager ma
     }
 
     /// <summary>只在确认提交后刷新 CAP 内存队列，退出时解除对 EF 所有事务的引用。</summary>
+    /// <param name="dispatcher">接收已经持久化消息的 CAP 调度器。</param>
     private sealed class Registration(IDispatcher dispatcher) : PostgreSqlCapTransaction(dispatcher)
     {
         /// <summary>只在确认提交后刷新消息，始终解除事务引用并释放登记对象。</summary>
+        /// <param name="outcome">工作单元的最终结论，回滚和未知结果都不能提前转交消息。</param>
+        /// <returns>转交及清理结束后完成。转交异常交给事务结束通知处理，不改变已提交的账务结果。</returns>
         internal async ValueTask FinishAsync(TransactionOutcome outcome)
         {
             try
             {
-                if (outcome == TransactionOutcome.Committed) await FlushAsync();
+                if (outcome != TransactionOutcome.Committed) return;
+                using var measurement = NexDiagnostics.Begin("cap.flush");
+                await FlushAsync();
+                measurement.Succeed();
             }
             finally
             {

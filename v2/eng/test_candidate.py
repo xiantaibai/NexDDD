@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 import json
 from test_handoff import HandoffTests
-from verify_metrics import check_contention, percentiles, queue_profile, summarize
+from verify_metrics import check_contention, percentiles, queue_profile, spread, summarize, verify_wave
 from verify_cluster import check_cost, cluster, expected, profile, soak
 from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
@@ -183,6 +183,43 @@ class CandidateTests(unittest.TestCase):
                        dict(queue=-1), dict(transaction=8), dict(commands=float("nan")), dict(permit=None)):
             with self.assertRaises(ValueError):
                 queue_profile([first, {**first, **change}])
+
+    # <summary>生成一批可核对同时请求数的分散账户计时，包含排队后的实际许可持有区间。</summary>
+    @staticmethod
+    def spread_wave(cycle, offset):
+        limit = (0, 12, 16, 24)[(cycle + offset) % 4]
+        samples = []
+        for index in range(32):
+            admitted = 10 * (index // (limit or 32))
+            samples.append(dict(number=f"spread-{cycle}-{limit}-{index}", account=102 + index,
+                                scheduled=0, admitted=admitted, permit=admitted + 2, queue=1,
+                                commit=admitted + 6, posted=admitted + 8, returned=admitted + 9,
+                                transaction=4, commands=3, outsideMs=1, commitMs=1, openMs=1, flushMs=1,
+                                commandCount=5, opens=2, queueSamples=1, flushSamples=1, retries=0,
+                                device=32, report=34, receipt=36, end=40))
+        return dict(round=cycle, offset=offset, limit=limit, samples=samples, retries=0, gcPauseMs=1,
+                    resources=dict(elapsedMs=45, cpuMs=12, rss=100, threads=8, allocated=512, threadQueue=0))
+
+    # <summary>首批不计入稳态，入口等待计入入账，重复账户、并发超限、错误时序及未知结果都必须被拦截。</summary>
+    def test_spread_evidence(self):
+        rows = [self.spread_wave(i, j) for i in range(49) for j in range(4)]
+        end = dict(completed=True, parallelSend=True, count=6272, rounds=48, retries=0, errors=0, unknown=0)
+        result = spread([*rows, end])
+        self.assertTrue(result["parallelSend"])
+        self.assertEqual([1536] * 4, [r["count"] for r in result["profiles"]])
+        self.assertEqual(20, result["profiles"][1]["ms"]["admission"]["p99"])
+        self.assertEqual(29, result["profiles"][1]["ms"]["returned"]["p99"])
+        for invalid in (rows, [*rows, dict(end, unknown=1)], [*rows, dict(end, count=6144)],
+                        [*rows, dict(end, parallelSend=None)], [rows[1], rows[0], *rows[2:], end]):
+            with self.assertRaises(ValueError):
+                spread(invalid)
+        limited = rows[1]
+        for change in (dict(admitted=0), dict(account=102), dict(permit=99), dict(commandCount=6),
+                       dict(flushSamples=0), dict(flushMs=10), dict(openMs=-1), dict(posted=42), dict(retries=1)):
+            samples = list(limited["samples"])
+            samples[12] = dict(samples[12], **change)
+            with self.assertRaises(ValueError):
+                verify_wave(dict(limited, samples=samples))
 
     def test_nearest_rank(self):
         self.assertEqual(percentiles(range(100, 0, -1)), {"p50": 50, "p95": 95, "p99": 99})

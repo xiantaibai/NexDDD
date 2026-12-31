@@ -56,7 +56,7 @@ internal sealed class Telemetry : BaseExporter<Activity>
         Assert.All(_tags, pair =>
         {
             Assert.True(pair.Key is "stage" or "result");
-            Assert.Contains(pair.Value?.ToString(), new[] { "command", "query", "cap.register", "db.commit",
+            Assert.Contains(pair.Value?.ToString(), new[] { "command", "query", "cap.register", "cap.flush", "db.commit",
                 "message.publish", "message.consume", "success", "unknown", "error" });
         });
         var samples = _decisions.Select(tags =>

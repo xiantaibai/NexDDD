@@ -77,7 +77,7 @@ public sealed class PublicationTests
             var message = await host.Services.GetRequiredService<Deliveries>().NextAsync("ordinary");
             var journal = await db.Set<AuditEntry>().SingleAsync();
             var ledger = await db.Set<Ledger>().SingleAsync();
-            telemetry.AssertTrace(message.TraceParent, "command", "message.publish", "cap.register", "db.commit");
+            telemetry.AssertTrace(message.TraceParent, "command", "message.publish", "cap.register", "db.commit", "cap.flush");
             Assert.Equal(BusinessClock.Instant, message.OccurredAt);
             Assert.Equal(message.OccurredAt, journal.OccurredAt);
             Assert.Equal(message.OccurredAt, ledger.OccurredAt);

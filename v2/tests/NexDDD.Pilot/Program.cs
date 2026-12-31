@@ -52,9 +52,9 @@ if (args is ["review-child", var reviewId, var phase])
     await Review.Restart(Guid.Parse(reviewId), phase);
     return;
 }
-if (args is ["metrics" or "metrics-smoke", var target])
+if (args is ["metrics" or "metrics-smoke" or "spread" or "spread-serial", var target])
 {
-    await Profiles.Run(target, args[0] == "metrics-smoke");
+    await Profiles.Run(target, args[0]);
     return;
 }
 await Pilot.Run(args.SingleOrDefault());

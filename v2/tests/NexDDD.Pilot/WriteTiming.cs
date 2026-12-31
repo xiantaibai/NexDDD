@@ -9,9 +9,10 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
     internal sealed class Attempt
     {
         internal int Commands, Opens, Rollbacks;
-        internal double CommandMs, OpenMs, TransactionMs, QueueMs;
-        internal int QueueSamples;
-        internal long Began, Commit, FirstPermit;
+        internal double CommandMs, OpenMs, TransactionMs, QueueMs, BeforeTransactionMs, CommitMs;
+        internal int QueueSamples, FlushSamples;
+        internal double FlushMs;
+        internal long Began, Commit, FirstPermit, Committing;
     }
 
     private readonly AsyncLocal<Attempt?> _current = new();
@@ -19,21 +20,34 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
 
     /// <summary>观察本进程的 EF 调用，长测和并发计量时一并收集同一入账调用链上的本机排队时间。</summary>
     /// <param name="includeQueue">只在需要分段定位时启用，独立写入基准保持原有采集范围。</param>
-    internal WriteTiming(bool includeQueue = false)
+    /// <param name="includeFlush">分散账户专项才订阅阶段耗时，识别数据库已提交后向 CAP 转交的时间。</param>
+    internal WriteTiming(bool includeQueue = false, bool includeFlush = false)
     {
         _subscriptions.Add(DiagnosticListener.AllListeners.Subscribe(this));
-        if (!includeQueue) return;
+        if (!includeQueue && !includeFlush) return;
         var listener = new MeterListener
         {
-            InstrumentPublished = static (instrument, target) =>
+            InstrumentPublished = (instrument, target) =>
             {
-                if (instrument.Meter.Name == NexDiagnostics.Name && instrument.Name == "nexddd.queue.wait")
+                if (instrument.Meter.Name == NexDiagnostics.Name &&
+                    (includeQueue && instrument.Name == "nexddd.queue.wait" ||
+                     includeFlush && instrument.Name == "nexddd.duration"))
                     target.EnableMeasurementEvents(instrument);
             }
         };
-        listener.SetMeasurementEventCallback<double>((_, ms, _, _) =>
+        listener.SetMeasurementEventCallback<double>((instrument, ms, tags, _) =>
         {
             if (_current.Value is not { } attempt) return;
+            if (instrument.Name == "nexddd.duration")
+            {
+                foreach (var tag in tags)
+                {
+                    if (tag.Key != "stage" || tag.Value is not "cap.flush") continue;
+                    attempt.FlushMs += ms;
+                    attempt.FlushSamples++;
+                }
+                return;
+            }
             if (attempt.QueueSamples == 0) attempt.FirstPermit = Stopwatch.GetTimestamp();
             attempt.QueueSamples++;
             attempt.QueueMs += ms;
@@ -57,6 +71,7 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
             _subscriptions.Add(source.Subscribe(this, name =>
                 name == RelationalEventId.ConnectionOpened.Name || name == RelationalEventId.CommandExecuted.Name ||
                 name == RelationalEventId.CommandError.Name || name == RelationalEventId.TransactionStarted.Name ||
+                name == RelationalEventId.TransactionCommitting.Name ||
                 name == RelationalEventId.TransactionCommitted.Name || name == RelationalEventId.TransactionRolledBack.Name));
     }
 
@@ -69,6 +84,7 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
         {
             state.Commands++;
             state.CommandMs += command.Duration.TotalMilliseconds;
+            if (state.Began == 0) state.BeforeTransactionMs += command.Duration.TotalMilliseconds;
         }
         else if (item.Value is ConnectionEndEventData connection)
         {
@@ -77,6 +93,8 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
         }
         else if (item.Key == RelationalEventId.TransactionStarted.Name)
             state.Began = Stopwatch.GetTimestamp();
+        else if (item.Key == RelationalEventId.TransactionCommitting.Name)
+            state.Committing = Stopwatch.GetTimestamp();
         else if (state.Began != 0 && (item.Key == RelationalEventId.TransactionCommitted.Name ||
                  item.Key == RelationalEventId.TransactionRolledBack.Name))
         {
@@ -84,7 +102,13 @@ internal sealed class WriteTiming : IObserver<DiagnosticListener>, IObserver<Key
             state.TransactionMs += Stopwatch.GetElapsedTime(state.Began, now).TotalMilliseconds;
             state.Began = 0;
             if (item.Key == RelationalEventId.TransactionRolledBack.Name) state.Rollbacks++;
-            else state.Commit = now;
+            else
+            {
+                state.Commit = now;
+                if (state.Committing != 0)
+                    state.CommitMs += Stopwatch.GetElapsedTime(state.Committing, now).TotalMilliseconds;
+            }
+            state.Committing = 0;
         }
     }
 

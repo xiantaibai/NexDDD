@@ -46,7 +46,13 @@ public static class TradingApi
         builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
         builder.Services.AddAuthentication(BearerTokenDefaults.AuthenticationScheme).AddBearerToken();
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddSingleton(_ => new PaymentAdmission());
+        var concurrent = builder.Configuration.GetValue("Trading:ConcurrentPayments", 12);
+        var waitMs = builder.Configuration.GetValue("Trading:AdmissionWaitMs", 2000);
+        if (concurrent <= 0 || concurrent > int.MaxValue - 64)
+            throw new InvalidOperationException("Trading:ConcurrentPayments 必须为正数，并为 64 个等待名额预留容量。");
+        if (waitMs <= 0)
+            throw new InvalidOperationException("Trading:AdmissionWaitMs 必须为正整数毫秒数。");
+        builder.Services.AddSingleton(_ => new PaymentAdmission(concurrent));
         builder.Services.AddScoped<IActorMapper, TradingActors>();
         builder.Services.AddScoped<IPermissionPolicy<PostPayment>, PostingAccess>();
         builder.Services.AddTrading(configure).UsePostgreSqlClaimInsert()
@@ -61,7 +67,7 @@ public static class TradingApi
             HttpContext http, CancellationToken ct) =>
         {
             // 入口拒绝发生在创建业务事务和登记幂等键之前，不把已有交易的结果未知误报为过载。
-            using var slot = await admission.EnterAsync(ct);
+            using var slot = await admission.EnterAsync(waitMs, ct);
             if (slot == null)
                 return Results.Problem(statusCode: StatusCodes.Status429TooManyRequests, title: "入账繁忙，请稍后重试。",
                     extensions: new Dictionary<string, object?>

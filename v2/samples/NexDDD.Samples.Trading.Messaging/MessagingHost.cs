@@ -111,6 +111,8 @@ public static class MessagingHost
         services.AddTransient<DeliveryProbe>();
         services.AddCap(options =>
         {
+            // 事务提交后交给 CAP 并行发送。发件箱持久登记和 RabbitMQ 确认仍然保留。
+            options.EnablePublishParallelSend = true;
             options.UsePostgreSql(Connection);
             options.UseRabbitMQ(rabbit =>
             {

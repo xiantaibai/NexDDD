@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using NexDDD.Diagnostics;
+
 namespace NexDDD.Samples.Trading.Infrastructure;
 
 /// <summary>在入账入口控制单实例的在途数量。由宿主单例持有，等待期间不会创建业务事务或占用数据库连接。</summary>
@@ -34,23 +37,52 @@ public sealed class PaymentAdmission : IDisposable
     /// <summary>先限制总在途量，再异步等待可用名额。取消的请求不会占用后续容量。</summary>
     /// <param name="ct">由 HTTP 请求或作业期限提供的取消信号。</param>
     /// <returns>成功时调用者必须释放许可。已满返回空，等待被取消时抛出取消异常。</returns>
-    public async ValueTask<IDisposable?> EnterAsync(CancellationToken ct)
+    public ValueTask<IDisposable?> EnterAsync(CancellationToken ct) => AcquireAsync(Timeout.Infinite, ct);
+
+    /// <summary>为交易入口单独设置排队时限。取得许可后不再计时，也不会缩短业务事务的取消期限。</summary>
+    /// <param name="maxWaitMs">等待名额的正整数毫秒数，必须在一至 2147483647 之间。</param>
+    /// <param name="ct">请求取消时中止等待并抛出取消异常。</param>
+    /// <returns>成功时由调用者在入账结束后释放许可。队满或等待超时返回空，均未申请幂等键。</returns>
+    public ValueTask<IDisposable?> EnterAsync(int maxWaitMs, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxWaitMs);
+        return AcquireAsync(maxWaitMs, ct);
+    }
+
+    /// <summary>先登记在途名额，再等待执行许可。只把成功交给调用者的名额留给租约释放。</summary>
+    /// <param name="maxWaitMs">排队毫秒数，无限等待时仅响应调用者取消。</param>
+    /// <param name="ct">请求的取消信号，取消优先于超时判断。</param>
+    /// <returns>可重复释放的许可，超限时为空，取消异常直接传给调用者。</returns>
+    private async ValueTask<IDisposable?> AcquireAsync(int maxWaitMs, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
+        using var measure = NexDiagnostics.Begin("trading.admission");
+        var started = maxWaitMs == Timeout.Infinite ? 0 : Stopwatch.GetTimestamp();
         if (Interlocked.Increment(ref _users) > _capacity)
         {
             Interlocked.Decrement(ref _users);
             return null;
         }
+        var acquired = false;
+        Slot? slot = null;
         try
         {
-            await _slots.WaitAsync(ct);
-            return new Slot(this);
+            acquired = await _slots.WaitAsync(maxWaitMs, ct);
+            ct.ThrowIfCancellationRequested();
+            // 定时器和许可可能同时唤醒，恢复执行时已超时的请求不能开始付款。
+            if (!acquired || started != 0 && Stopwatch.GetElapsedTime(started).TotalMilliseconds >= maxWaitMs)
+                return null;
+            slot = new Slot(this);
+            measure.Succeed();
+            return slot;
         }
-        catch
+        finally
         {
-            Interlocked.Decrement(ref _users);
-            throw;
+            if (slot == null)
+            {
+                if (acquired) _slots.Release();
+                Interlocked.Decrement(ref _users);
+            }
         }
     }
 

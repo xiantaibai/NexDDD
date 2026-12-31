@@ -39,9 +39,15 @@ internal sealed class Payments(IHost host)
 
     /// <summary>启动前组装可分配批量账户的交易消息写入端。</summary>
     /// <param name="timing">可选的数据库计量拦截器。</param>
+    /// <param name="serialPublish">仅在对照组关闭 CAP 并行发送，保留相同的业务处理和消息确认方式。</param>
     /// <returns>由调用方启动和销毁的交易宿主。</returns>
-    internal static IHost CreateBatch(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? timing = null) =>
-        MessagingHost.Create(ConfigureBatch, timing, exchange: "nexddd.consumers");
+    internal static IHost CreateBatch(Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? timing = null,
+        bool serialPublish = false) => MessagingHost.Create(nex =>
+    {
+        ConfigureBatch(nex);
+        if (serialPublish)
+            nex.Services.PostConfigure<DotNetCore.CAP.CapOptions>(options => options.EnablePublishParallelSend = false);
+    }, timing, exchange: "nexddd.consumers");
 
     /// <summary>试点预置账户清单。租户号与账户主键相互独立。</summary>
     private sealed class BatchAccounts(ICurrentContext current) : IDataRule<Account>

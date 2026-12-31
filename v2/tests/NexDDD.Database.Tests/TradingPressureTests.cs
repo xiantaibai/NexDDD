@@ -119,6 +119,71 @@ public sealed partial class TradingTests
         Assert.NotNull(lease);
     }
 
+    /// <summary>超时和取消都要归还等待名额，不能释放持有者的许可。入场后不受原等待时限约束。</summary>
+    /// <returns>检查超时、取消、后续请求和重复释放后的许可计数。</returns>
+    [Fact]
+    public async Task AdmissionDeadlineDoesNotReleaseTheCurrentPayment()
+    {
+        using var entry = new PaymentAdmission(1, 1);
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => entry.EnterAsync(0, default).AsTask());
+        using var first = await entry.EnterAsync(100, watchdog.Token);
+        Assert.NotNull(first);
+        Assert.Null(await entry.EnterAsync(150, watchdog.Token));
+        using var stop = new CancellationTokenSource();
+        var waiting = entry.EnterAsync(5000, stop.Token).AsTask();
+        Assert.False(waiting.IsCompleted);
+        Assert.Null(await entry.EnterAsync(1000, watchdog.Token));
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        var retry = entry.EnterAsync(5000, watchdog.Token).AsTask();
+        Assert.False(retry.IsCompleted);
+        first.Dispose();
+        first.Dispose();
+        using var next = await retry;
+        Assert.NotNull(next);
+    }
+
+    /// <summary>部署时并发数与等待毫秒数必须有效，启动错误应指出应修复的配置键。</summary>
+    /// <param name="key">故意设置错误的入口配置项。</param>
+    /// <param name="value">超出可用范围的值。</param>
+    [Theory]
+    [InlineData("Trading:ConcurrentPayments", "0")]
+    [InlineData("Trading:ConcurrentPayments", "2147483647")]
+    [InlineData("Trading:AdmissionWaitMs", "-1")]
+    public void TradingAdmissionRejectsInvalidConfiguration(string key, string value)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            TradingApi.Create(["--" + key, value], TestDatabase.Configure));
+        Assert.Contains(key, error.Message);
+    }
+
+    /// <summary>只有一个名额时让真实请求在入口超时，检查过载响应、名额回收和再次请求的授权检查。</summary>
+    /// <returns>归还名额后匿名请求应被授权层拒绝，不能继续收到队满响应。</returns>
+    [DatabaseFact]
+    public async Task TradingEndpointTimesOutBeforeIdempotencyAndReclaimsSlot()
+    {
+        await using var app = TradingApi.Create(["--urls", "http://127.0.0.1:0",
+            "--Trading:ConcurrentPayments", "1", "--Trading:AdmissionWaitMs", "100"], TestDatabase.Configure);
+        await app.StartAsync();
+        using var held = await app.Services.GetRequiredService<PaymentAdmission>().EnterAsync(default);
+        Assert.NotNull(held);
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()), Timeout = TimeSpan.FromSeconds(10) };
+        var payment = new PostPayment(21, "P", "M", "deadline-before-claim", 1);
+        using var rejected = await client.PostAsJsonAsync("/payments", payment);
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        var problem = await rejected.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Trading.Busy", problem.GetProperty("code").GetString());
+        Assert.False(string.IsNullOrWhiteSpace(problem.GetProperty("traceId").GetString()));
+        held.Dispose();
+        using var retry = await client.PostAsJsonAsync("/payments", payment);
+        Assert.Equal(HttpStatusCode.Forbidden, retry.StatusCode);
+        await using var scope = app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TradingContext>();
+        var key = new PaymentPolicy().Describe(payment).Key("single");
+        Assert.False(await db.Set<NexDDD.Idempotency.ExecutionRecord>().AnyAsync(x => x.Key == key));
+    }
+
     /// <summary>真实 HTTP 请求在本机容量已满时应收到带追踪标识的过载响应，不进入入账处理器。</summary>
     /// <returns>检查过载协议并释放所有等待者后完成。</returns>
     [DatabaseFact]
