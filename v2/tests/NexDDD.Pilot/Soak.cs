@@ -47,12 +47,12 @@ internal static class Soak
         });
 
     /// <summary>每秒最多一批十笔，八笔写同一账户。上一批未结束时不追赶补发，记录慢批次和实际完成量。</summary>
-    /// <param name="minutes">隔离压测的分钟数，一至六十，正式长测至少三十。</param>
+    /// <param name="minutes">隔离压测的分钟数，一至一百二十，正式长测至少三十。</param>
     /// <param name="output">按分钟写入的独立证据文件，禁止覆盖已有文件。</param>
     /// <returns>停机后全部检查通过才写入完成标记，业务失败立即停止。</returns>
     internal static async Task Run(int minutes, string output)
     {
-        Check(minutes is >= 1 and <= 60, "持续分钟数");
+        Check(minutes is >= 1 and <= 120, "持续分钟数");
         await using var file = new StreamWriter(new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             { AutoFlush = true };
         var log = new DeliveryLog();

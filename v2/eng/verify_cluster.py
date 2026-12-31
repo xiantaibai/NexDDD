@@ -147,26 +147,41 @@ def check_timeline(row):
             "最慢交易分段超过入账、整批或窗口的耗时")
 
 
-def soak(rows):
+def soak(rows, expected_minutes=None):
     """核对连续分钟记录、累计笔数和资源趋势。短跑、缺窗、异常停机及未决交易均拒绝通过。"""
     require(rows and rows[-1].get("completed") is True, "长测未正常结束")
     minutes = rows[-1]["minutes"]
     windows = rows[:-1]
-    require(30 <= minutes <= 60 and len(windows) == minutes, "长测窗口不足")
+    require(expected_minutes is None or minutes == expected_minutes, "实际持续时间与指定时长不符")
+    require(type(minutes) is int and 30 <= minutes <= 120 and len(windows) == minutes,
+            "长测须包含连续的 30 至 120 个完整分钟窗口")
     previous = 0
+    counters = [0] * 6
     for minute, row in enumerate(windows, 1):
+        require(all(type(row.get(k)) is int and row[k] >= 0 for k in
+                    ("minute", "batches", "count", "threads", "pending", "rss", "managed", "allocated", "retries"))
+                and row["threads"] > 0 and len(row["gc"]) == 3
+                and all(type(n) is int and n >= 0 for n in row["gc"])
+                and all(type(row.get(k)) in (float, int) and math.isfinite(row[k])
+                        for k in ("cpuMs", "seconds", "maxMs", "batchP95")), "缺少有效的线程、内存、回收或时间观测")
+        actual = [row["cpuMs"], row["allocated"], row["retries"], *row["gc"]]
+        require(all(a >= b for a, b in zip(actual, counters)), "累积资源计数回退")
+        counters = actual
         require(row["minute"] == minute and 60 * minute <= row["seconds"] < 60 * (minute + 1)
                 and row["errors"] == row["unknown"] == 0 and row["batches"] > 0
                 and row["count"] == previous + 10 * row["batches"] and 0 < row["batchP95"] <= row["maxMs"]
                 and row["rss"] > 0 and row["managed"] > 0, "窗口计数、耗时或资源异常")
         check_timeline(row)
         previous = row["count"]
-    require(rows[-1]["count"] == previous, "停机后计数不符")
+    require(rows[-1]["count"] == previous and counters[0] > 0 and counters[1] > 0, "停机后计数或资源总量不符")
     first = median(x["rss"] for x in windows[:5])
     last = median(x["rss"] for x in windows[-5:])
     require(last <= 2 * first, "末五分钟工作集中位数超过最初五分钟的两倍，请复查保留对象")
     worst = max(windows, key=lambda x: x["maxMs"])
     return dict(minutes=minutes, count=previous, seconds=windows[-1]["seconds"],
+                cpuMsPerOp=round(counters[0] / previous, 4), bytesPerOp=round(counters[1] / previous, 2),
+                peakThreads=max(x["threads"] for x in windows), peakThreadQueue=max(x["pending"] for x in windows),
+                peakManaged=max(x["managed"] for x in windows),
                 firstFiveRss=first, lastFiveRss=last, worstBatch=worst["maxMs"],
                 worstMinute=worst["minute"], slowest=worst["slowest"],
                 peakRss=max(x["rss"] for x in windows), worstBatchP95=max(x["batchP95"] for x in windows),
@@ -177,7 +192,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["cluster", "cluster-smoke", "soak"])
     parser.add_argument("path", type=Path)
+    parser.add_argument("--minutes", type=int, help="要求长测严格匹配本轮计划时长，防止用短测替代两小时负载")
     args = parser.parse_args()
     raw = [json.loads(line) for line in args.path.read_text(encoding="utf-8-sig").splitlines()]
-    result = soak(raw) if args.mode == "soak" else cluster(raw, args.mode == "cluster-smoke")
+    if args.minutes is not None and args.mode != "soak":
+        parser.error("--minutes 仅适用于 soak")
+    result = soak(raw, args.minutes) if args.mode == "soak" else cluster(raw, args.mode == "cluster-smoke")
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))

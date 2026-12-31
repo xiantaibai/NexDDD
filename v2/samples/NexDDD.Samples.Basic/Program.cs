@@ -8,7 +8,7 @@ using NexDDD.Validation;
 
 var services = new ServiceCollection();
 services.AddScoped<Catalog>();
-services.AddNexDDD().AddHandlersFrom(typeof(CreateProduct).Assembly).AddValidation()
+services.AddNexDDD<CreateProduct>()
     .AddProvider<IIdGenerator<Guid>, GuidGenerator>("random", ServiceLifetime.Singleton).UseCompanyGuids()
     .AddCompanyIds().AddCompanyIds("preview").RequireProvider<IIdGenerator<long>>("preview");
 await using var host = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

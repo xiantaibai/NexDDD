@@ -88,6 +88,12 @@ jobs:
         run: |
           bash eng/run-pilot.sh cluster "$PWD/artifacts/cluster.jsonl"
           python3 eng/verify_cluster.py cluster artifacts/cluster.jsonl > artifacts/cluster-summary.json
+      - name: 核对交易入口容量、消息中断恢复与逐台重启
+        run: |
+          for mode in capacity broker rolling; do
+            bash eng/run-pilot.sh "$mode" "$PWD/artifacts/$mode.jsonl"
+            python3 eng/verify_stability.py "$mode" "artifacts/$mode.jsonl" > "artifacts/$mode-summary.json"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,12 +102,19 @@ jobs:
             v2/artifacts/dispatch/
             v2/artifacts/metrics*.json*
             v2/artifacts/cluster*.json*
+            v2/artifacts/capacity*.json*
+            v2/artifacts/broker*.json*
+            v2/artifacts/rolling*.json*
           retention-days: 14
 
   soak:
     if: github.event_name == 'schedule' || inputs.suite == 'soak'
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        minutes: [30, 120]
+    timeout-minutes: 155
     defaults:
       run:
         working-directory: v2
@@ -113,15 +126,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: v2/global.json
-      - name: 持续核对三十分钟混合热点交易
+      - name: 持续核对混合热点交易
+        env:
+          MINUTES: ${{ matrix.minutes }}
         run: |
           mkdir -p artifacts
           dotnet build tests/NexDDD.Pilot -c Release -m:1
-          bash eng/run-pilot.sh soak 30 "$PWD/artifacts/soak.jsonl"
-          python3 eng/verify_cluster.py soak artifacts/soak.jsonl > artifacts/soak-summary.json
+          bash eng/run-pilot.sh soak "$MINUTES" "$PWD/artifacts/soak-$MINUTES.jsonl"
+          python3 eng/verify_cluster.py soak "artifacts/soak-$MINUTES.jsonl" --minutes "$MINUTES" > "artifacts/soak-$MINUTES-summary.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: nexddd-soak
+          name: nexddd-soak-${{ matrix.minutes }}
           path: v2/artifacts/soak*.json*
           retention-days: 14

@@ -27,9 +27,19 @@ if (args is ["writer"])
     await Writer.Run();
     return;
 }
-if (args is ["cluster" or "cluster-smoke", var clusterPath])
+if (args is ["cluster" or "cluster-smoke" or "rolling", var clusterPath])
 {
-    await Cluster.Run(clusterPath, args[0] == "cluster-smoke");
+    await Cluster.Run(clusterPath, args[0] == "cluster-smoke", args[0] == "rolling");
+    return;
+}
+if (args is ["broker", var brokerPath, var signal])
+{
+    await BrokerDrill.Run(brokerPath, signal);
+    return;
+}
+if (args is ["capacity", var capacityPath])
+{
+    await Capacity.Run(capacityPath);
     return;
 }
 if (args is ["soak", var minutes, var soakPath])

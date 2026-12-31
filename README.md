@@ -2,7 +2,7 @@
 
 NexDDD 是面向 .NET 10 的轻量级领域驱动设计框架。用一个 Core 包就能建立领域模型、分发命令与查询、处理本地事件。Web、数据库、缓存与消息组件按需接入。
 
-**[五分钟写一个查询](docs/使用说明.md#first-query)** · [使用说明](docs/使用说明.md) · [示例源码](v2/samples/) · 预览版 `2.0.0-alpha.3`（[10 个包](v2/eng/candidate-packages.txt)，尚未公开发布）
+**[五分钟写一个查询](docs/使用说明.md#first-query)** · [使用说明](docs/使用说明.md) · [示例源码](v2/samples/) · 预览版 `2.0.0-rc.1`（[10 个包](v2/eng/candidate-packages.txt)，仅供本地验证，尚未公开发布）
 
 ## 整体架构
 

@@ -175,6 +175,56 @@ public sealed class RedisTests(ITestOutputHelper output)
         Assert.Equal(ClaimStatus.Acquired, await store.ClaimAsync(claim, false, default));
     }
 
+    /// <summary>暂停本次隔离实例直到续期超过租期，随后断开专用客户端连接并核对新持有者不受旧租约影响。</summary>
+    /// <returns>旧持有者必须观察到取消，重连后同一资源可以重新申请且只能由新持有者释放。</returns>
+    [RedisFact]
+    public async Task TimedOutRenewalAndClientDisconnectPreserveTheReplacementLease()
+    {
+        await using var redis = await Connect();
+        await using var control = await ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions
+        {
+            EndPoints = { { "127.0.0.1", int.Parse(Environment.GetEnvironmentVariable("NEXDDD_REDIS_PORT")!) } },
+            Password = Environment.GetEnvironmentVariable("NEXDDD_REDIS_PASSWORD"),
+            AllowAdmin = true
+        });
+        var services = new ServiceCollection();
+        services.AddSingleton<IConnectionMultiplexer>(redis);
+        services.AddNexDDD().AddRedisLock();
+        await using var host = services.BuildServiceProvider();
+        var locks = host.GetProvider<IDistributedLock>();
+        var rule = new LockRule("pause", "isolated", TimeSpan.FromSeconds(1));
+        var db = redis.GetDatabase();
+        var admin = control.GetDatabase();
+        var client = (long)await db.ExecuteAsync("CLIENT", "ID");
+        await using var old = await locks.TryAcquireAsync(rule);
+        Assert.NotNull(old);
+        var lost = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = old.Lost.Register(() => lost.TrySetResult());
+        await admin.ExecuteAsync("CLIENT", "PAUSE", 2500, "ALL");
+        await lost.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(old.Lost.IsCancellationRequested);
+        // 服务恢复后只断开本用例的数据连接，独立控制连接负责确认断开而不参与锁操作。
+        Assert.Equal(1, (long)await admin.ExecuteAsync("CLIENT", "KILL", "ID", client));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            await Task.Delay(100, deadline.Token);
+            try
+            {
+                if ((long)await db.ExecuteAsync("CLIENT", "ID").WaitAsync(deadline.Token) != client) break;
+            }
+            catch (RedisConnectionException) { /* 重连尚未完成，仍受本轮期限约束。 */ }
+        }
+        await using var replacement = await locks.TryAcquireAsync(rule);
+        Assert.NotNull(replacement);
+        await old.DisposeAsync();
+        Assert.Null(await locks.TryAcquireAsync(rule));
+        Assert.False(replacement.Lost.IsCancellationRequested);
+        await replacement.DisposeAsync();
+        await using var next = await locks.TryAcquireAsync(rule);
+        Assert.NotNull(next);
+    }
+
     [RedisFact]
     public async Task RenewalAndLossNeverReleaseANewerLease()
     {

@@ -9,12 +9,87 @@ from verify_cluster import check_cost, cluster, expected, profile, soak
 from verify_dispatch import compare as compare_dispatch, read as read_dispatch
 from regression import regression, check_docs, version
 
-from candidate_evidence import stage, archived, history
+from candidate_evidence import stage, archived, history, local_preview, digest
+from verify_stability import capacity, broker, rolling
 from unittest.mock import patch
 
 
 # <summary>核对候选包归档、文档链接与分组回归，防止同版覆盖和漏跑用例。</summary>
 class CandidateTests(unittest.TestCase):
+    # <summary>旧版演练包逐项验摘要，缺包、变更内容或其他版本都不能进入缓存。</summary>
+    def test_local_preview_checks_the_retained_packages(self):
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            package = directory / "NexDDD.Core.2.0.0-alpha.3.nupkg"
+            package.write_bytes(b"test")
+            hashes = {package.name: digest(package)}
+            metadata = directory / "packages.json"
+            metadata.write_text(json.dumps(dict(version="2.0.0-alpha.3", sha256=hashes)))
+            self.assertEqual(hashes, local_preview(directory, ["NexDDD.Core"])[2])
+            with self.assertRaises(ValueError):
+                local_preview(directory, ["NexDDD.Core", "NexDDD.Web"])
+            package.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                local_preview(directory, ["NexDDD.Core"])
+            metadata.write_text(json.dumps(dict(version="2.0.0-alpha.2", sha256=hashes)))
+            with self.assertRaises(ValueError):
+                local_preview(directory, ["NexDDD.Core"])
+
+    # <summary>核对限流不增加成功吞吐，缺档、超预算、被拒却已开连接以及未决均要拦截。</summary>
+    def test_burst_capacity(self):
+        rows, balances = [], {}
+        host = dict(cores=2, elapsedMs=100, cpuMs=10, allocated=100000, rss=2000, gc=[0, 0, 0],
+                    threads=4, threadQueue=0, poolObserved=True, busyConnections=4, poolPending=0)
+        for shape in ("spread", "hot"):
+            for width in (12, 32, 64, 128, 256, 512):
+                for turn in range(1, 2 if width == 12 else 4):
+                    samples = []
+                    for index in range(width):
+                        key = 101 if shape == "hot" else 102 + index % 32
+                        if index < 76:
+                            balances[key] = balances.get(key, 200) + 1
+                            samples.append(dict(Account=key, Balance=balances[key], Returned=50, End=80,
+                                                Commands=5, Opens=2, Rollbacks=0))
+                        else:
+                            samples.append(dict(Account=key, Balance=None, Returned=1, End=None,
+                                                Commands=0, Opens=0, Rollbacks=0))
+                    rows.append(dict(shape=shape, width=width, round=turn, host=host, gcPauseMs=0, samples=samples))
+        rows.append(dict(completed=True, count=1968, errors=0, unknown=0))
+        last = capacity(rows)["profiles"][-1]
+        self.assertEqual((228, 1308, 1520, 950), tuple(last[k] for k in
+                         ("accepted", "rejected", "paymentsPerSec", "verifiedPerSec")))
+        for change in (dict(host=dict(host, allocated=200_000_000)), dict(host=dict(host, poolObserved=False)),
+                       dict(round=2), dict(samples=rows[-2]["samples"][:-1])):
+            with self.assertRaises(ValueError):
+                capacity([*rows[:-2], {**rows[-2], **change}, rows[-1]])
+        rows[-2]["samples"][-1]["Opens"] = 1
+        with self.assertRaises(ValueError):
+            capacity(rows)
+        with self.assertRaises(ValueError):
+            capacity(rows[1:])
+
+    # <summary>积压必须确实发生并清空，两个原始进程都需轮换，切换后不允许再次提交。</summary>
+    def test_interruption_and_rollout(self):
+        offline = dict(offline=True, backlog=[8, 16, 16], limit=16, paused=8, offlineMs=7000, retried=16)
+        after = dict(completed=True, count=25, published=25, recoveryMs=100, pending=0, errors=0, unknown=0)
+        broker([offline, after])
+        for change in (dict(pending=1), dict(recoveryMs=60001), dict(published=26), dict(unknown=1)):
+            with self.assertRaises(ValueError):
+                broker([offline, {**after, **change}])
+        for change in (dict(backlog=[0, 0, 0]), dict(offlineMs=999), dict(retried=15)):
+            with self.assertRaises(ValueError):
+                broker([{**offline, **change}, after])
+        first = dict(stopped=1, survivor=2, started=3, written=8, replayed=8, replayCommits=0)
+        second = dict(first, stopped=2, survivor=3, started=4)
+        fault = dict(failover=True, winnerCount=1, changed="Conflict", interrupted=4, replayed=3, balance=201)
+        end = dict(completed=True, count=20, errors=0, unknown=0)
+        rolling([first, second, fault, end])
+        for change in (dict(survivor=1), dict(started=1), dict(replayCommits=1), dict(written=0)):
+            with self.assertRaises(ValueError):
+                rolling([first, {**second, **change}, fault, end])
+        with self.assertRaises(ValueError):
+            rolling([first, second, dict(fault, winnerCount=2), end])
+
     # <summary>核对正式矩阵档数，防止冒烟样本或单个进程冒充跨实例竞争。</summary>
     def test_cluster_guards(self):
         self.assertEqual(146, len(set(expected(False))))
@@ -38,15 +113,23 @@ class CandidateTests(unittest.TestCase):
                      queueMs=5, transactionMs=4, commandMs=3, openMs=1)
         rows = [dict(minute=i, seconds=60*i, batches=60, count=600*i, batchP95=10, maxMs=20,
                      slowest=dict(trace, batchSeconds=60*i-5),
-                     errors=0, unknown=0, rss=100, managed=20, retries=0, gc=[1, 0, 0]) for i in range(1, 31)]
+                     errors=0, unknown=0, rss=100, managed=20, retries=0, gc=[1, 0, 0],
+                     cpuMs=i*100, allocated=i*6000, pending=0, threads=8) for i in range(1, 122)]
+        self.assertEqual(10, soak([*rows[:120], dict(completed=True, minutes=120, count=72000)])["bytesPerOp"])
+        with self.assertRaises(ValueError):
+            soak([*rows, dict(completed=True, minutes=121, count=72600)])
+        rows = rows[:30]
         end = dict(completed=True, minutes=30, count=18000)
         self.assertEqual(18000, soak([*rows, end])["count"])
+        with self.assertRaises(ValueError):
+            soak([*rows, end], 120)
         with self.assertRaises(ValueError):
             soak([*rows[:-5], *(dict(r, rss=201) for r in rows[-5:]), end])
         for broken in (rows, [*rows[:-1], end], [*rows, dict(end, count=1)]):
             with self.assertRaises(ValueError):
                 soak(broken)
-        for change in (dict(unknown=1), dict(errors=1), dict(seconds=5), dict(count=10), dict(minute=2)):
+        for change in (dict(unknown=1), dict(errors=1), dict(seconds=5), dict(count=10), dict(minute=2),
+                       dict(gc=[2, 1, 1]), dict(pending=-1), dict(cpuMs=float("inf")), dict(allocated=90000)):
             with self.assertRaises(ValueError):
                 soak([{**rows[0], **change}, *rows[1:], end])
         rows[14]["maxMs"] = 500

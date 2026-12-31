@@ -12,8 +12,9 @@ internal sealed class Cluster(DeliveryLog log, Payments pay, StreamWriter file, 
     /// <summary>在全新容器内测量独立进程。仅在各组、故障恢复与最终对账均通过时输出完成标记。</summary>
     /// <param name="output">未被使用的结果路径。</param>
     /// <param name="smoke">为真时只覆盖两实例的小规模流程，不能代替完整矩阵。</param>
+    /// <param name="rolling">只轮换两个独立写入实例并核对停机期间受理的交易及原号重放。</param>
     /// <returns>完成或抛出首个异常，任何中断都尝试清理全部子进程。</returns>
-    internal static async Task Run(string output, bool smoke)
+    internal static async Task Run(string output, bool smoke, bool rolling)
     {
         await using var file = new StreamWriter(new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             { AutoFlush = true };
@@ -29,7 +30,8 @@ internal sealed class Cluster(DeliveryLog log, Payments pay, StreamWriter file, 
         var cluster = new Cluster(log, coordinator, file, db);
         try
         {
-            await cluster.Matrix(smoke);
+            if (rolling) await cluster.Rotate();
+            else await cluster.Matrix(smoke);
             await cluster.Failover();
             await Soak.Reconcile(coordinator, cluster._counts);
         }
@@ -141,6 +143,44 @@ internal sealed class Cluster(DeliveryLog log, Payments pay, StreamWriter file, 
         await file.WriteLineAsync(JsonSerializer.Serialize(new { nodes, pids = _nodes.Select(n => n.Id), mode, shape,
             width, count, operations, elapsedMs, host, statements, rounds, retries = log.Retries - retries }));
         Console.WriteLine($"多实例 {nodes} {mode} {shape} {width} {operations} 次 {elapsedMs:F1} ms");
+    }
+
+    /// <summary>逐个关闭已预热的写入进程，在替代进程就绪前由存活节点收款，再向新进程重交同号付款。</summary>
+    /// <returns>每个节点轮换一次，全部回执、余额和投递核对通过后才能进入异常退出演练。</returns>
+    private async Task Rotate()
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            var node = new WriterNode();
+            _nodes.Add(node);
+            await node.Ready();
+            var order = new Writer.Order($"warm-{i}", 101 + i);
+            var result = await node.Send(new Writer.Batch("full", Stopwatch.GetTimestamp(), [order]));
+            CheckReceipts([order], result.Samples);
+            await Soak.Verify(log, order.Number, order.Account);
+        }
+        for (var index = 0; index < 2; index++)
+        {
+            var previous = _nodes[index];
+            var stopped = previous.Id;
+            _nodes.RemoveAt(index);
+            await previous.DisposeAsync();
+            var active = _nodes.Single();
+            var orders = Enumerable.Range(0, 8).Select(i => new Writer.Order($"roll-{index}-{i}", 101 + i)).ToArray();
+            var written = await active.Send(new Writer.Batch("full", Stopwatch.GetTimestamp(), orders));
+            CheckReceipts(orders, written.Samples);
+            var replacement = new WriterNode();
+            _nodes.Insert(index, replacement);
+            await replacement.Ready();
+            var replay = await replacement.Send(new Writer.Batch("full", Stopwatch.GetTimestamp(), orders));
+            Check(replay.Samples.Zip(written.Samples).All(x => x.First.Status == "ok" && x.First.Commit == 0 &&
+                x.First.Balance == x.Second.Balance), "新进程未返回持久回执或重复提交");
+            await Task.WhenAll(orders.Select(x => Soak.Verify(log, x.Number, x.Account)));
+            await Soak.Reconcile(pay, _counts);
+            await file.WriteLineAsync(JsonSerializer.Serialize(new { stopped, survivor = active.Id, started = replacement.Id,
+                written = written.Samples.Length, replayed = replay.Samples.Length,
+                replayCommits = replay.Samples.Count(x => x.Commit > 0) }));
+        }
     }
 
     /// <summary>验证同键并发、换参拒绝、进程丢失确认后的原号重放和两个消费组的唯一效果。</summary>

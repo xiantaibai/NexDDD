@@ -7,6 +7,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from tempfile import TemporaryDirectory
 from threading import Timer
+from time import monotonic
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import UUID
@@ -177,6 +178,7 @@ def verify_examples(feed, engine=None):
             if engine == "postgres":
                 cases += [("web", "GuideDatabase"), ("web", "GuideRetry")]
         for template, name in cases:
+            started = monotonic()
             project = work / name
             is_guide = template == "web"
             options = ["--no-restore"] if is_guide else []
@@ -197,7 +199,7 @@ def verify_examples(feed, engine=None):
                            "--version", version, "--no-restore")
                     dotnet("add", project, "package", driver, "--version", driver_version, "--no-restore")
                 tutorial(project, name == "Hello", bool(engine), retry)
-            dotnet("restore", project, "--configfile", config)
+            dotnet("restore", project, "--configfile", config, "-warnaserror:NU1603")
             dotnet("build", project, "--no-restore", "-c", "Release", "-m:1")
             assets = json.loads((project / "obj/project.assets.json").read_bytes())
             expected = {"NexDDD.Core"} if template == "nexddd" else {"NexDDD.Core", "NexDDD.Web"}
@@ -210,6 +212,8 @@ def verify_examples(feed, engine=None):
                 picked = {d for d in drivers.values() if f"{d}/{versions[d]}" in assets["libraries"]}
                 if picked != {drivers[engine]}:
                     raise RuntimeError(f"{engine} 项目的驱动版本或选择不匹配")
+                if engine == "sqlserver" and "System.Configuration.ConfigurationManager/10.0.8" not in assets["libraries"]:
+                    raise RuntimeError("SQL Server 模板未还原已验证的配置依赖")
             if ({n for n in assets["libraries"] if n.startswith("NexDDD.")} != {f"{n}/{version}" for n in expected}
                     or any(info["type"] != "package" for info in assets["libraries"].values())):
                 raise RuntimeError(f"{template} 的本地还原图不匹配")
@@ -227,6 +231,10 @@ def verify_examples(feed, engine=None):
                     check_blog(project, settings, previous=key)
                 else:
                     check_blog(project, env, hello=name == "Hello")
+            elapsed = monotonic() - started
+            print(f"从生成到运行核对 {name} {elapsed:.2f} 秒", flush=True)
+            if engine is None and elapsed > 300:
+                raise RuntimeError(f"{name} 使用本地包从生成到运行超过五分钟")
 
 
 # <summary>只连接隔离脚本的本机映射端口，两个模板变体分别使用独立数据库。</summary>

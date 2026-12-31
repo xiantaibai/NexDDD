@@ -150,7 +150,7 @@ internal sealed class Dispatcher(IServiceProvider services, DispatchFeatures fea
         if (_lastPlan is not RequestPlan<TContract, T> plan || plan.RequestType != type)
             _lastPlan = plan = Features.Find<TContract, T>(type)
                 ?? throw NexDiagnostics.Failure("NEX1001", $"未注册{(request is IQuery<T> && typeof(TContract) == typeof(IQuery<T>) ? "查询" : "命令")}处理器，" +
-                    $"请求类型 {type.FullName}，返回类型 {typeof(T).FullName}。请使用 AddHandler 显式注册，或通过 AddHandlersFrom 扫描处理器所在程序集。");
+                    $"请求类型 {type.FullName}，返回类型 {typeof(T).FullName}。请确认 AddNexDDD<TMarker>() 或 AddNexDDDWeb<TMarker>() 的标记类型和处理器在同一程序集。跨程序集时请追加 AddHandlersFrom，或用 AddHandler 显式注册。");
         return plan.Invoke(services, request, ct);
     }
 

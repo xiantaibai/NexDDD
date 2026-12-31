@@ -43,6 +43,8 @@ public sealed class RegistrationDiagnosticTests
             Assert.Equal("NEX1001", failure.Data["NexDDD.Code"]);
             Assert.DoesNotContain("RequestPlan", failure.Message);
             Assert.Contains("AddHandlersFrom", failure.Message);
+            Assert.Contains("AddNexDDD<TMarker>()", failure.Message);
+            Assert.Contains("AddNexDDDWeb<TMarker>()", failure.Message);
         }
     }
 

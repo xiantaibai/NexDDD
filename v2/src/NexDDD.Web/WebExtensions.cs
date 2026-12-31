@@ -79,7 +79,7 @@ public static class WebExtensions
     /// <param name="services">宿主服务集合，不会创建额外容器。</param>
     /// <returns>可继续登记数据访问等能力的构建器。重复启用验证或重复登记处理器会提示冲突。</returns>
     public static INexDddBuilder AddNexDDDWeb<TMarker>(this IServiceCollection services) =>
-        services.AddNexDDD().AddWeb().AddValidation().AddHandlersFrom(typeof(TMarker).Assembly);
+        services.AddNexDDD<TMarker>().AddWeb();
 
     /// <summary>登记默认身份映射、响应协议与宿主启动检查，保留调用方已选的实现。</summary>
     /// <param name="builder">已注册 Core 的应用构建器。</param>
@@ -116,7 +116,7 @@ public static class WebExtensions
     {
         var catalog = app.ApplicationServices.GetRequiredService<IServiceProviderIsService>();
         if (!catalog.IsService(typeof(IActorMapper)) || !catalog.IsService(typeof(IResponseStrategy)))
-            throw new InvalidOperationException("NEX1201 缺少 Web 服务，请在构建应用前调用 AddNexDDD().AddWeb()。") { Data = { ["NexDDD.Code"] = "NEX1201" } };
+            throw new InvalidOperationException("NEX1201 UseNexDDD 缺少 Web 服务。请在 Build() 前调用 builder.Services.AddNexDDDWeb<TMarker>()，标记类型选用业务处理器。已有 Core 注册时在原构建器上追加 AddWeb()。") { Data = { ["NexDDD.Code"] = "NEX1201" } };
         if (resolveTenant && !catalog.IsService(typeof(ITenantScope)))
             throw new InvalidOperationException("NEX1202 已启用租户解析，请先调用 AddMultiTenancy。") { Data = { ["NexDDD.Code"] = "NEX1202" } };
         if (resolveTenant && !catalog.IsService(typeof(ITenantResolver)))

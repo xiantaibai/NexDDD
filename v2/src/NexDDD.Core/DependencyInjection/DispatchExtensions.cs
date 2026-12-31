@@ -226,7 +226,7 @@ public static class DispatchExtensions
             var request = plan.RequestType;
             if (typeof(IValidatableObject).IsAssignableFrom(request) || request.IsDefined(typeof(ValidationAttribute), true) ||
                 request.GetProperties().Any(p => p.IsDefined(typeof(ValidationAttribute), true)))
-                warning($"NEX1007 请求 {request} 声明了输入校验规则，但未启用验证行为。请调用 AddValidation() 或 AddNexDDDWeb<T>()。");
+                warning($"NEX1007 请求 {request} 声明了输入校验规则，但未启用验证行为。请在原构建器上追加 AddValidation()，或使用已启用验证的 AddNexDDD<T>() 或 AddNexDDDWeb<T>()。");
         }
         var last = -1;
         foreach (var step in provider.GetServices<BehaviorRegistration>())

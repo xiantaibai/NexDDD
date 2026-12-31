@@ -71,8 +71,22 @@ def archived(root):
     return old, origin, hashes
 
 
-def seed(root, work, invoke):
-    old, origin, hashes = archived(root)
+def local_preview(origin, manifest):
+    """仅用于本地升级演练。逐个核对旧包目录与其留存清单，禁止作为正式历史归档。"""
+    previous = json.loads((origin / "packages.json").read_bytes())
+    old = previous["version"]
+    hashes = previous["sha256"]
+    if old != "2.0.0-alpha.3" or set(hashes) != {f"{name}.{old}.nupkg" for name in manifest}:
+        raise ValueError("本地升级演练需要完整的 alpha.3 包清单")
+    for file, expected in hashes.items():
+        package = origin / file
+        if not package.is_file() or digest(package) != expected:
+            raise ValueError("本地升级演练的旧包缺失或摘要不符 " + file)
+    return old, origin, hashes
+
+
+def seed(root, work, invoke, preview=None):
+    old, origin, hashes = archived(root) if preview is None else preview
     references = []
     for file in hashes:
         shutil.copy(origin / file, work / "feed")

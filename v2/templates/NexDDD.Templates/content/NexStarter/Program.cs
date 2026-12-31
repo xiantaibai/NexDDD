@@ -1,11 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using NexDDD.DependencyInjection;
 using NexDDD.Dispatching;
-using NexDDD.Validation;
 using NexStarter.Products;
 
 var services = new ServiceCollection();
-services.AddNexDDD().AddValidation().AddHandler<Catalog>();
+services.AddNexDDD<Catalog>();
 services.AddScoped<Dictionary<Guid, string>>();
 await using var app = services.BuildServiceProvider(true);
 app.ValidateNexDDD();

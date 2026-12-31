@@ -14,6 +14,37 @@ namespace NexDDD.Web.Tests;
 /// <summary>通过真实 Web 宿主验证启动错误、模型绑定失败和业务响应的边界。</summary>
 public sealed class WebStartupTests
 {
+    /// <summary>后台服务沿用同一标记类型即可完成查询与校验，避免依赖 Web 或扫描其他程序集。</summary>
+    /// <returns>校验合法查询、错误输入与未启用的 Web 响应服务。</returns>
+    [Fact]
+    public async Task CoreShortcutFindsValidatedQueriesWithoutWebServices()
+    {
+        var services = new ServiceCollection();
+        Assert.Same(services, services.AddNexDDD<WebStartupTests>().Services);
+        await using var host = services.BuildServiceProvider(true);
+        host.ValidateNexDDD();
+        await using var scope = host.CreateAsyncScope();
+        Assert.Null(scope.ServiceProvider.GetService<IResponseStrategy>());
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+        Assert.Equal("测试", await dispatcher.QueryAsync(new NameQuery("测试")));
+        await Assert.ThrowsAsync<InputValidationException>(() => dispatcher.QueryAsync(new NameQuery("")));
+        Assert.DoesNotContain(services, d => !d.IsKeyedService && d.ImplementationType?.Assembly == typeof(BasicApi).Assembly);
+    }
+
+    /// <summary>只注册 Core 就接入 Web 中间件时，错误应同时给出首次接入和已有注册的修复方法。</summary>
+    /// <returns>在开始监听前捕获启动错误并释放应用。</returns>
+    [Fact]
+    public async Task MissingWebModulePointsToBothRegistrationPaths()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddNexDDD<WebStartupTests>();
+        await using var app = builder.Build();
+        var error = Assert.Throws<InvalidOperationException>(() => app.UseNexDDD());
+        Assert.Equal("NEX1201", error.Data["NexDDD.Code"]);
+        Assert.Contains("AddNexDDDWeb<TMarker>()", error.Message);
+        Assert.Contains("AddWeb()", error.Message);
+    }
+
     /// <summary>一行注册应保留自定义响应、仅发现指定程序集内的处理器并默认启用输入检查。</summary>
     /// <returns>验证正确请求和不合法请求均使用真实管线的任务。</returns>
     [Fact]

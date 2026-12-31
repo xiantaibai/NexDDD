@@ -125,7 +125,8 @@ public static class MessagingHost
             });
             options.FailedRetryInterval = 2;
             options.FallbackWindowLookbackSeconds = 1;
-            options.FailedRetryCount = 5;
+            // 并行发送会在一次断线期间连续尝试多次，给恢复后的发件箱扫描保留重试机会。
+            options.FailedRetryCount = 32;
         });
         var nex = services.AddTrading(o =>
         {

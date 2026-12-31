@@ -1,6 +1,6 @@
 """在仓库外生成本地候选、隔离缓存和消费项目，全程不访问发布服务。"""
 import argparse
-from candidate_evidence import archived, history, describe, resolved, seed, stage
+from candidate_evidence import archived, history, describe, resolved, seed, stage, local_preview
 from candidate_version import version
 import json
 import os
@@ -93,11 +93,12 @@ def sample(work, name, publisher=False):
     return project
 
 
-def verify(work, output, clean_only=False):
+def verify(work, output, clean_only=False, previous=None):
     target = work / "packages"
     target.mkdir()
     reuse = False
-    if not clean_only:
+    preview = local_preview(previous, manifest) if previous is not None else None
+    if not clean_only and preview is None:
         old, origin, hashes = archived(root)
         reuse = old == version
     if reuse:
@@ -107,6 +108,9 @@ def verify(work, output, clean_only=False):
         pack(target)
     evidence = describe(target, root)
     evidence["mode"] = "temporary" if clean_only else "original" if reuse else "upgrade"
+    if preview is not None:
+        evidence["mode"] = "local-preview"
+        evidence["previousSha256"] = preview[2]
     if reuse:
         previous = json.loads(history.read_text())
         require(evidence["sha256"] == hashes, "原包复制后摘要不一致")
@@ -179,7 +183,22 @@ def verify(work, output, clean_only=False):
     if not reuse and not clean_only:
         # 更换缓存与模板目录，先安装已归档旧版，保留它再强制解析全部消费项目。
         env.update(NUGET_PACKAGES=str(work / "warm"), DOTNET_CLI_HOME=str(work / "upgrade-home"))
-        evidence["previousVersion"] = seed(root, work, invoke)
+        old = evidence["previousVersion"] = seed(root, work, invoke, preview)
+        if preview is not None:
+            # 用旧模板生成并运行真实项目，然后仅替换包版本，保留原业务代码和缓存重新运行。
+            invoke("new", "nexddd", "-n", "Existing", "-o", "Existing", "--no-update-check")
+            project = work / "Existing/Existing.csproj"
+            source = project.read_text(encoding="utf-8-sig")
+            require(f'Version="[{old}]"' in source, "旧模板未固定旧版包")
+            for release in (old, version):
+                if release == version:
+                    project.write_text(source.replace(f'Version="[{old}]"', f'Version="[{version}]"'), encoding="utf-8")
+                invoke("restore", project, "--force", "--configfile", work / "NuGet.config", "-m:1")
+                assets = json.loads((project.parent / "obj/project.assets.json").read_bytes())
+                require(f"NexDDD.Core/{release}" in assets["libraries"], "原项目未加载预期版本")
+                invoke("run", "--project", project, "--no-restore", "-c", "Release")
+            evidence["existingProject"] = resolved(project, work / "warm", feed, evidence)
+            require(evidence["existingProject"] == evidence["clean"]["WaterWorks"], "原项目升级与全新模板解析图不同")
         # 模板名称相同会产生歧义。只移除旧模板注册，保留全部旧包和还原缓存。
         invoke("new", "uninstall", "NexDDD.Templates")
         invoke("new", "install", target / f"NexDDD.Templates.{version}.nupkg")
@@ -204,7 +223,10 @@ def verify(work, output, clean_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", type=Path, help="本次验证的独立输出目录")
-    parser.add_argument("--clean-only", action="store_true", help="只验证临时包的干净还原，不作交接")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--clean-only", action="store_true", help="只验证临时包的干净还原，不作交接")
+    mode.add_argument("--local-upgrade-from", type=Path, help="指定带清单的本地 alpha.3 旧包目录，仅作演练，不能交接")
     args = parser.parse_args()
     with TemporaryDirectory() as temp:
-        verify(Path(temp), args.run.resolve() if args.run else Path(temp) / "verified", args.clean_only)
+        verify(Path(temp), args.run.resolve() if args.run else Path(temp) / "verified", args.clean_only,
+               args.local_upgrade_from.resolve() if args.local_upgrade_from else None)

@@ -37,6 +37,20 @@ public sealed class MessagingFactAttribute : FactAttribute
 /// <summary>从真实交易及 CAP 待发表验证回滚、即时发布、提交后进程退出和重启投递。</summary>
 public sealed class PublicationTests
 {
+    /// <summary>无效容量、超大批次和调用方取消均须在读取发件箱之前返回，不能调用付款逻辑。</summary>
+    /// <returns>未分配数据库的常规测试也应完成，任何业务调用都会导致失败。</returns>
+    [Fact]
+    public async Task InvalidOrCancelledOutboxBatchesNeverBeginPayment()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OutboxAdmission(0));
+        var admission = new OutboxAdmission(8);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            admission.TrySubmitAsync(0, _ => throw new InvalidOperationException()));
+        Assert.False(await admission.TrySubmitAsync(9, _ => throw new InvalidOperationException()));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            admission.TrySubmitAsync(1, _ => throw new InvalidOperationException(), new CancellationToken(true)));
+    }
+
     /// <summary>在隔离消息服务中检查遥测注册、业务提交和进程恢复后的可靠投递。</summary>
     [MessagingFact]
     public async Task T04T07T09T12AtomicPublicationAndProcessRecovery()
@@ -60,6 +74,13 @@ public sealed class PublicationTests
             await db.SaveChangesAsync();
             await host.StartAsync();
             await MessagingHost.WaitForQueuesAsync("verification.v1");
+            // 同一个发件箱入口不能并发分配相同余量，业务异常后原批次占用的名额必须归还。
+            var admission = new OutboxAdmission(8);
+            await Assert.ThrowsAsync<IOException>(() => admission.TrySubmitAsync(8, async ct =>
+            {
+                Assert.False(await admission.TrySubmitAsync(1, _ => throw new InvalidOperationException(), ct));
+                throw new IOException("模拟入账前的本地异常");
+            }));
             await Assert.ThrowsAsync<RollbackOnlyException>(() => Post(host, "nested"));
             await VerifyRolledBack(db, "nested");
             failure.Enabled = true;
@@ -72,7 +93,10 @@ public sealed class PublicationTests
             var rejected = await Assert.ThrowsAnyAsync<Exception>(() => Post(host, "reject-registration"));
             Assert.Contains("simulated_rejection", rejected.ToString());
             await VerifyRolledBack(db, "reject-registration");
-            Assert.Equal(300, (await Post(host, "ordinary")).Balance);
+            Assert.True(await admission.TrySubmitAsync(1, async _ =>
+            {
+                Assert.Equal(300, (await Post(host, "ordinary")).Balance);
+            }));
             Assert.True(ordinary.Attempts > 0);
             var message = await host.Services.GetRequiredService<Deliveries>().NextAsync("ordinary");
             var journal = await db.Set<AuditEntry>().SingleAsync();
